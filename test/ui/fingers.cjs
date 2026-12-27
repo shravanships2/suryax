@@ -130,6 +130,8 @@ async function session(browser, fn, name) {
     tables: () => p.evaluate(() => RP.app.state.res.tables.map((g) => ({ size: g.size, id: g.id, ours: g.ours, on: g.on, cx: g.t.cx, cy: g.t.cy, az: g.t.az, count: g.count, ok: g.fit.ok, why: g.fit.why, base: g.base, back: g.back, rows: g.rows, cols: g.cols, foot: g.foot }))),
     st: () => p.evaluate(() => { const s = RP.app.state; return { sel: s.sel, tab: s.tab, mode: s.mode, busy: s.busy, count: s.res.count, solar: s.plan.solar.mode, target: s.plan.solar.target, undo: s.undo.length, cam: RP.cam.state() }; }),
     idle: () => p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy, null, { timeout: 30000 }),
+    // 7.0.0: an option of the view (3D, Plan, Structure, Irradiance): they stand folded at the edge of the view, a tap on the tab opens them
+    opt: async (id) => { if (!(await p.evaluate(() => RP.app.viewBar()))) { await p.locator('#barTab').click(); await wait(350); } await p.locator(id).click(); },
     // 6.17.0: a sample opened by a link is laid out first (the layout weighs options now and takes more than the 900 ms
     // this used to wait); without a sample the page is ready on Home
     open: async (query) => { const demo = /(^|&)demo=1/.test(query || ''); await p.goto(BASE + (query ? '?' + query : '')); await p.waitForFunction((demo) => { if (!window.RP || !RP.app) return false; const s = RP.app.state, laid = s.screen === 'edit' && s.res && !s.busy && s.res.count > 0; return demo ? laid : s.screen === 'home' || laid; }, demo, { timeout: 120000 }); await wait(900); },
@@ -409,9 +411,9 @@ async function kit(T) {
   ok('the card of existing panels has its cells and no structure', theirs.join() === 'Columns,Rows,Low edge,High edge,Azimuth,Panels', theirs);
   // Steel view
   await p.evaluate(() => RP.app.select(null));
-  await p.locator('#btnSteel').click(); await wait(300);
+  await T.opt('#btnSteel'); await wait(300);
   ok('Steel view shows the steel through the glass', await p.evaluate(() => RP.app.state.steel === true));
-  await p.locator('#btnSteel').click(); await wait(300);
+  await T.opt('#btnSteel'); await wait(300);
   // a parapet wall by wall
   const ids = await p.evaluate(() => { const W = RP.app.state.res.W; return { house: W.house.id, mumty: W.list.find((w) => w.kind === 'mumty' && w.own).id }; });
   await p.evaluate((id) => { RP.app.state.tab = 'build'; RP.app.select({ kind: 'block', id }); }, ids.house);
@@ -728,7 +730,7 @@ async function camera(T) {
   ok('the camera never went inside a block on the way', await p.evaluate(() => { const c = RP.cam.state(), x = c.pos[0] * 1000, y = -c.pos[2] * 1000, z = c.pos[1] * 1000; return !RP.app.state.res.W.list.some((w) => w.shape === 'prism' && z < w.z1 && z > w.z0 && RP.geo.inPoly(w.poly, x, y)); }));
   // Fit and Play: the best view, worked out by the app, wherever the camera was
   const turned = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
-  await p.locator('#btnFit').click(); await wait(900);
+  await T.opt('#btnFit'); await wait(900);
   let v = await p.evaluate(() => { const b = RP.views.best(RP.app.state.res, RP.views.how()); return { c: RP.cam.state(), b: { yaw: b.yaw, pitch: b.pitch, seen: b.seen } }; });
   ok('Fit goes to the best view of the roof', turned(v.c.yaw, v.b.yaw) < 1e-3 && Math.abs(v.c.pitch - v.b.pitch) < 1e-3 && v.b.seen > 0.8, v);
   const g = await p.evaluate(() => { const t = RP.app.state.res.ours[0]; return RP.views.yawTo(t.v); });
@@ -738,13 +740,13 @@ async function camera(T) {
   v = await p.evaluate(() => { const b = RP.views.best(RP.app.state.res, RP.views.how(true)); return { c: RP.cam.state(), b: { yaw: b.yaw, pitch: b.pitch } }; });
   ok('playing the day turns the view to the best angle for the shadows', turned(v.c.yaw, v.b.yaw) < 1e-3 && Math.abs(v.c.pitch - v.b.pitch) < 1e-3, v);
   // the Steel view: a worker under the panels for scale
-  await p.locator('#btnSteel').click(); await wait(500);
+  await T.opt('#btnSteel'); await wait(500);
   const man = await p.evaluate(() => { let n = 0; RP.scene.three.scene.traverse((o) => { if (o.isMesh && !o.userData.kind && o.parent && o.parent.type === 'Group' && o.parent.parent && o.parent.children.length > 20) n++; }); return { n, spot: RP.views.personSpot(RP.app.state.res, 'under') }; });
   ok('the Steel view shows a worker standing under the panels', man.n >= 20 && man.spot && man.spot.under, man);
-  await p.locator('#btnSteel').click(); await wait(300);
+  await T.opt('#btnSteel'); await wait(300);
   // Top: a flat plan, straight down with no perspective. The fingers work in it as in 3D.
   await p.evaluate(() => RP.app.select(null)); await wait(300);
-  await p.locator('#btnTop').click(); await wait(1000);
+  await T.opt('#btnTop'); await wait(1000);
   const fl = await p.evaluate(() => ({ flat: RP.scene.isFlat(), pitch: RP.cam.state().pitch }));
   ok('Top shows a flat plan', fl.flat && fl.pitch > 1.56, fl);
   const W0 = await T.blocks(), house0 = find(W0, 'house'), ac0 = find(W0, 'ac');
@@ -3377,14 +3379,14 @@ async function build6160(T) {
   // ---- the Sun map: only while its button is on
   s = await p.evaluate(() => ({ map: RP.scene.hasSunMap(), legend: document.getElementById('sunLegend').hidden, on: document.getElementById('btnMap').classList.contains('on') }));
   ok('the Sun map is off until its button is tapped', !s.map && s.legend && !s.on, s);
-  await p.locator('#btnMap').click(); await mapped();
+  await T.opt('#btnMap'); await mapped();
   s = await p.evaluate(() => ({ map: RP.scene.hasSunMap(), legend: !document.getElementById('sunLegend').hidden, text: document.getElementById('sunLegend').innerText.replace(/\s+/g, ' '), on: document.getElementById('btnMap').classList.contains('on'), best: (document.querySelector('#overlay [data-best]') || {}).dataset, tag: (document.querySelector('#overlay [data-best]') || {}).textContent, roofs: RP.sunmap.data().roofs.map((r) => ({ id: r.id, n: r.nx * r.ny, max: r.max })) }));
   ok('Sun map on: the roof coloured, its key, the best position of the table marked', s.map && s.legend && s.on && /Solar access at panel height/.test(s.text) && /Tap the mark to move the table/.test(s.text) && s.best && s.best.best === 'move' && /^Optimised position \+\d/.test(s.tag) && s.roofs.length >= 1 && s.roofs[0].max > 0.97, s);
   await p.locator('#overlay [data-best="move"]').click(); await wait(400); await calm(); await mapped();
   a = await now();
   s = await p.evaluate(() => (document.querySelector('#overlay [data-best]') || { dataset: {} }).dataset.best);
   ok('a tap on the mark puts the table there; the mark then says it stands there', a.dec === 0 && a.units >= a0.units - 10 && s === 'here', [a, s]);
-  await p.locator('#btnMap').click(); await wait(400);
+  await T.opt('#btnMap'); await wait(400);
   s = await p.evaluate(() => ({ map: RP.scene.hasSunMap(), legend: document.getElementById('sunLegend').hidden, tag: document.querySelectorAll('#overlay [data-best]').length }));
   ok('tapped again, the map, its key and the mark are gone', !s.map && s.legend && s.tag === 0, s);
 
@@ -3708,19 +3710,20 @@ async function build6171(T) {
   await p.setViewportSize({ width: 360, height: 740 });
   await T.open('demo=1'); await calm();
 
-  // ---- the view's tools: one bar, each with its name; 3D and Plan are the two views
-  let s = await p.evaluate(() => { const b = document.getElementById('viewBar'); return { names: [...b.querySelectorAll('button:not(.fold)')].filter((x) => !x.hidden).map((x) => x.textContent.trim()), on: [...b.querySelectorAll('button.on')].map((x) => x.id), w: Math.round(b.getBoundingClientRect().width), svg: b.querySelectorAll('button:not(.fold) svg.ic').length, round: document.querySelectorAll('.view-tr .cb').length }; });
+  // ---- the view's tools: one bar, each with its name; 3D and Plan are the two views (7.0.0: opened from its tab)
+  await p.locator('#barTab').click(); await wait(400);
+  let s = await p.evaluate(() => { const b = document.getElementById('viewBar'); return { names: [...b.querySelectorAll('button')].filter((x) => !x.hidden).map((x) => x.textContent.trim()), on: [...b.querySelectorAll('button.on')].map((x) => x.id), w: Math.round(b.getBoundingClientRect().width), svg: b.querySelectorAll('button svg.ic').length, round: document.querySelectorAll('.view-tr .cb').length }; });
   ok('the view\'s tools are one bar with names: 3D, Plan, Structure, Irradiance; 3D is the view shown', s.names.join() === '3D,Plan,Structure,Irradiance' && s.on.join() === 'btnFit' && s.w === 58 && s.svg === 4 && s.round === 0, s);
-  await p.locator('#btnTop').click(); await wait(1200);
+  await T.opt('#btnTop'); await wait(1200);
   s = await p.evaluate(() => ({ on: [...document.querySelectorAll('#viewBar button.on')].map((x) => x.id), flat: RP.scene.isFlat() }));
   ok('Plan: the camera looks straight down and the bar shows Plan', s.flat && s.on.join() === 'btnTop', s);
-  await p.locator('#btnFit').click(); await wait(1400);
+  await T.opt('#btnFit'); await wait(1400);
   s = await p.evaluate(() => ({ on: [...document.querySelectorAll('#viewBar button.on')].map((x) => x.id), flat: RP.scene.isFlat() }));
   ok('3D: back to the view from the side, and the bar shows 3D', !s.flat && s.on.join() === 'btnFit', s);
-  await p.locator('#btnSteel').click(); await wait(500);
+  await T.opt('#btnSteel'); await wait(500);
   s = await p.evaluate(() => ({ on: [...document.querySelectorAll('#viewBar button.on')].map((x) => x.id).sort(), steel: RP.app.state.steel }));
   ok('Structure is a layer of the view: on with 3D', s.steel === true && s.on.join() === 'btnFit,btnSteel', s);
-  await p.locator('#btnSteel').click(); await wait(400);
+  await T.opt('#btnSteel'); await wait(400);
 
   // ---- the tabs: the selected one filled
   // 6.18.0: the icons of the tabs two-tone, one drawing each: green on the selected tab, grey on the others
@@ -4659,11 +4662,11 @@ async function build6180(T) {
   ok('in 3D the tag is not shown', m.own.tag === 'Existing · 6 panels' && m.own.shown === false, m.own);
   // (the view is flat when its glide to the Plan view has ended: waited for, not timed; with FINGERS_FRAME=800 1.6 s
   // was not enough)
-  await p.locator('#btnTop').click(); await p.waitForFunction(() => RP.scene.isFlat() && !RP.cam.gliding(), null, { timeout: 20000 }).catch(() => {}); await wait(400);
+  await T.opt('#btnTop'); await p.waitForFunction(() => RP.scene.isFlat() && !RP.cam.gliding(), null, { timeout: 20000 }).catch(() => {}); await wait(400);
   m = await marks();
   ok('in the Plan view the table carries its tag, Existing · 6 panels', m.own.shown === true && (await p.evaluate(() => RP.scene.isFlat())), m.own);
   if (process.env.FINGERS_SHOTS) await p.screenshot({ path: path.join(process.env.FINGERS_SHOTS, '6180-existing-plan.png') });
-  await p.locator('#btnFit').click(); await wait(1600);
+  await T.opt('#btnFit'); await wait(1600);
   m = await marks();
   ok('and back in 3D it is gone again', m.own.shown === false && !(await p.evaluate(() => RP.scene.isFlat())), m.own);
   if (process.env.FINGERS_SHOTS) await p.screenshot({ path: path.join(process.env.FINGERS_SHOTS, '6180-existing-3d.png') });
@@ -5026,6 +5029,8 @@ async function build6190(T) {
   ok('after a pinch the finger that lifts last does not shift the view', JSON.stringify(a0.pos) === JSON.stringify(z0.pos), [a0.pos, z0.pos]);
 
   // ---- a finger that comes down on a button of the view and moves is a finger on the view; a tap is still a tap
+  // (7.0.0: while building the time does not stand on the view: on the Solar tab it does)
+  await p.evaluate(() => RP.app.setTab('solar')); await wait(300);
   await at(30);
   const chip = await p.locator('#sunChip').boundingBox(), tab0 = (await T.st()).tab;
   a0 = await see();
@@ -5066,25 +5071,22 @@ async function build6190(T) {
   // ---- the bar of the view: a tab at the edge, by itself in the full view
   const barAt = () => p.evaluate(() => { const v = document.getElementById('view').getBoundingClientRect(), b = document.getElementById('viewBar').getBoundingClientRect(), t = document.getElementById('barTab'), r = t.getBoundingClientRect(); return { open: RP.app.viewBar(), bar: b.right <= v.right + 1 && getComputedStyle(document.getElementById('viewBar')).visibility === 'visible', tab: !t.hidden && r.right <= v.right + 1 && r.width >= 40, on: t.classList.contains('on'), low: RP.app.trayLow() }; });
   let s = await barAt();
-  ok('with the tray raised the bar of the view stands open', s.open && s.bar && !s.tab && !s.low, s);
-  await p.locator('#btnFold').click(); await wait(500); s = await barAt();
-  ok('the arrow at its foot folds it to a tab at the edge of the screen', !s.open && !s.bar && s.tab, s);
+  // (7.0.0: with the tray raised too, "While building, controls fold away when not needed"; to 6.21.0 it stood open there until it was folded)
+  ok('the bar of the view is a tab at the edge of the screen', !s.open && !s.bar && s.tab && !s.low, s);
   await p.locator('#barTab').click(); await wait(400); s = await barAt();
-  ok('the tab opens it again', s.open && s.bar && !s.tab, s);
+  ok('the tab opens it', s.open && s.bar && !s.tab, s);
   await p.evaluate(() => RP.app.trayLow(true)); await wait(900); s = await barAt();
   ok('the full view begins with the bar folded', s.low && !s.open && !s.bar && s.tab, s);
   await p.locator('#barTab').click(); await wait(400); s = await barAt();
   const opened = s.open && s.bar;
-  await p.locator('#btnSteel').click(); await wait(500);
+  await T.opt('#btnSteel'); await wait(500);
   const v2 = await p.locator('#view').boundingBox();
   await T.drag(v2.x + 90, v2.y + v2.height * 0.6, v2.x + 170, v2.y + v2.height * 0.6 + 20, 8); s = await barAt();
   ok('opened there, it folds again when a finger moves the view, and the tab tells that a layer is on', opened && !s.open && s.tab && s.on, [opened, s]);
   await p.evaluate(() => { document.getElementById('btnSteel').click(); RP.app.trayLow(false); }); await wait(900); s = await barAt();
-  ok('back in the half view it stands as it stood there', s.open && s.bar && !s.on, s);
-  await p.locator('#btnFold').click(); await wait(400);
-  await p.reload(); await p.waitForFunction(() => window.RP && RP.app && RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 60000 }); await calm(); s = await barAt();
-  ok('folded in the half view it is folded at the next start too', !s.open && s.tab, s);
-  await p.locator('#barTab').click(); await wait(400);
+  ok('back in the half view it is folded, and no layer is on', !s.open && !s.bar && s.tab && !s.on, s);
+  await p.locator('#barTab').click(); await wait(400); await p.locator('#btnFit').click(); await wait(1700); s = await barAt();
+  ok('a choice folds it a moment later', !s.open && s.tab, s);
 
   // ---- the shading line: a round mark while the tray is raised
   const pill = () => p.evaluate(() => { const e = document.getElementById('statePill'), r = e.getBoundingClientRect(); return { mini: e.classList.contains('mini'), cls: e.className, text: e.innerText.trim(), said: e.getAttribute('aria-label') || '', w: Math.round(r.width), h: Math.round(r.height), hidden: e.hidden }; });
