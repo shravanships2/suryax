@@ -1320,7 +1320,7 @@
   }
   function typeDist(w, d, run) {
     pad({ run, dim: () => dimDist(w, d), title: (d.inside ? 'From ' : 'Gap to ') + PL.sideName(d) + (d.inside ? ' to ' + PL.theName(w.label) : ''), sub: d.line ? 'End of the area in use to its nearest side.' : d.inside ? null : 'Wall of the house to its nearest side.', value: Math.max(0, d.d), min: 0, max: 100000,
-      link: d.inside ? () => { const o = across(w, d); return o ? { text: '', label: 'From wall ' + (o.i + 1) + ' instead', run: (api) => { typeDist(A.block(w.id) || w, o, run ? Object.assign({}, run, { name: 'From wall ' + (o.i + 1) + ' to ' + PL.theName(w.label) }) : null); setTimeout(() => api.close(), 0); } } : null; } : null,
+      link: d.inside ? () => { const o = across(w, d); return o ? { text: '', label: 'From wall ' + (o.i + 1), run: (api) => { typeDist(A.block(w.id) || w, o, run ? Object.assign({}, run, { name: 'From wall ' + (o.i + 1) + ' to ' + PL.theName(w.label) }) : null); setTimeout(() => api.close(), 0); } } : null; } : null,
       check: fitCheck(w, Math.max(0, Math.round(d.d)), (x, p, v) => { const mv = v - d.d, nn = d.inside ? [-d.e.n[0], -d.e.n[1]] : d.e.n; PL.moveBy(p, [w.id].concat(PL.descendants(p, w.id)), nn[0] * mv, nn[1] * mv); }),
       onDone: (v) => {
       const move = v - d.d;
@@ -1511,7 +1511,7 @@
     sheet({ title: 'House facing', sub: (run ? runWord(run) + '. ' : '') + 'Direction the front of the house (wall 1, gate side) faces.', onClose: () => { if (run && !kept && run.stop) run.stop(); }, content: (api) => [
       h('div', { class: 'dirs' }, pts.map(([n, b]) => h('button', { class: 'chip' + (p.site.faces === b ? ' on' : ''), text: n, onclick: () => { kept = true; api.close(); setFaces(b, 'chip'); } }))),
       // 6.15.1 (the seventh paper, P2): a chip is a start, 45° wide; the facing stays to measure until typed or measured
-      h('p', { class: 'hint', style: { margin: '6px 16px 0' }, text: 'A direction chip is accurate to 22.5° and remains under To measure. Counted as measured: a shadow on the roof, the compass, degrees entered, or the satellite image.' }),
+      h('p', { class: 'hint', style: { margin: '6px 16px 0' }, text: 'One of eight directions: ±22.5°, a measurement is required.' }),
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
         // 6.16.0: by the sun, from a shadow on the roof: no sensor, and steel does not disturb it
         h('button', { class: 'bt f bl', data: { act: 'sunface' }, onclick: () => { const H = A.state.res && A.state.res.W.house; if (!H) return; kept = true; api.close(); RP.tools.sunFacing({ poly: H.poly, faces: p.site.faces, location: A.PS().location, onDone: (v) => setFaces(v, 'sun'), onCancel: run ? () => B.direction(run) : null }); } }, ic('sun', 20), 'By the sun, from a shadow'),
@@ -1519,7 +1519,7 @@
         // the degrees are the choice made: Done closes both; Back from the pad comes back to the directions
         h('button', { class: 'bt tn bl', onclick: () => pad({ back: api, kind: 'num', unit: '°', title: 'House facing, degrees from north', sub: 'East is 90, south 180, west 270.', value: p.site.faces == null ? 180 : p.site.faces, min: 0, max: 359.9, onDone: (v) => { kept = true; api.close(); setFaces(v, 'typed'); } }) }, ic('pencil', 20), 'Enter degrees')),
       run ? h('div', { class: 'acts pad' }, h('button', { class: 'bt gy bl', data: { act: 'skip' }, onclick: () => { kept = true; api.close(); run.skip(); } }, 'Skip')) : null,
-      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'A phone compass near steel or a car can deviate by 10°. A shadow matched on the roof is accurate to about 2°, as is a satellite image with north at the top: Satellite image, then North is up.' })),
+      h('div', { class: 'nt gold' }, h('span', { html: icon('info', 18) }), h('span', { text: 'Compass: up to 10° off near steel or a car. Shadow, or satellite image with north at the top: about 2°.' })),
     ] });
   };
   // 6.15.1: how the facing was taken (site.facesHow): 'chip', 'compass', 'typed', 'picture', 'sun' (6.16.0); a chip stays to measure

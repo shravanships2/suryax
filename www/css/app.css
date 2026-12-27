@@ -273,8 +273,9 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .kv.ok .vv{color:var(--tintd)}.kv.no .vv{color:var(--late);font-weight:500}
 .kv.no{opacity:1}.kv.no .k{color:var(--ink2)}
 .kv .k small.why{color:var(--ink)}.kv.no .k small.why{color:var(--late)}
-.chipl{min-width:108px}
-.sheet .chips .chipl~.chip{padding:0 12px}
+.chipl{min-width:104px}
+.sheet .chips .chipl~.chip{padding:0 10px}
+.sheet .chips.models{gap:6px;flex-wrap:nowrap}
 /* Draw: the walls so far, the arrows and the pad on the tray */
 .dw-top{padding:6px 16px 0;display:flex;flex-direction:column;gap:6px}
 .dw-say{display:flex;align-items:baseline;gap:10px;background:#FFFFFF;border-radius:14px;padding:7px 14px;min-height:44px}
@@ -790,18 +791,20 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .tray>.sv-row{margin:0 12px 8px}
 /* Layout options: each option with its plan, its shade on 21 December, its generation */
 .sv-opts{margin:0 16px;background:var(--card);border-radius:16px;overflow:hidden}
-.sv-opt{display:grid;grid-template-columns:76px 1fr auto;gap:12px;align-items:center;width:100%;padding:10px 14px 10px 10px;background:none;text-align:left;border-top:1px solid var(--sep2,#EDEDF0);color:var(--ink)}
+.sv-opt{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:0 12px;align-items:center;width:100%;padding:10px 14px 10px 10px;background:none;text-align:left;border-top:1px solid var(--sep2,#EDEDF0);color:var(--ink)}
 .sv-opt:first-child{border-top:0}
 .sv-opt:active{background:#F1F1F5}
 .sv-opt:disabled{opacity:1}
 .sv-thumb{display:block;border-radius:8px;background:#E6E3DC}
 .sv-opt .sv-thumb{width:100%;height:auto}
-.sv-opt .m{min-width:0;display:block}
-.sv-opt .m b{display:block;font-size:15px;line-height:20px;font-weight:600}
-.sv-opt .m span{display:block;font-size:13px;line-height:17px;font-weight:600;margin-top:1px}
+/* 7.0.0: the name of an option has the line to itself, over its shade and its units: beside the units "1 table · 12 panels (8 + 4)" took two lines at 360 px */
+.sv-opt .sv-thumb{grid-column:1;grid-row:1/4}
+.sv-opt .m{display:contents}
+.sv-opt .m b{grid-column:2/4;grid-row:1;display:block;font-size:15px;line-height:20px;font-weight:600}
+.sv-opt .m span{grid-column:2;grid-row:2;display:block;font-size:13px;line-height:17px;font-weight:600;margin-top:1px}
 .sv-opt .m span.ok{color:var(--tintd)}.sv-opt .m span.amb{color:var(--goldink)}
-.sv-opt .m small{display:block;font-size:12px;line-height:16px;color:var(--ink2);margin-top:1px}
-.sv-opt .val{text-align:right;display:block;white-space:nowrap}
+.sv-opt .m small{grid-column:2;grid-row:3;align-self:start;display:block;font-size:12px;line-height:16px;color:var(--ink2);margin-top:1px}
+.sv-opt .val{grid-column:3;grid-row:2/4;text-align:right;display:block;white-space:nowrap}
 .sv-opt .val b{display:block;font-size:16px;line-height:20px;font-weight:600}
 .sv-opt .val small{display:block;font-size:12px;line-height:14px;color:var(--ink2)}
 .sv-opt .val i{display:inline-block;font-style:normal;font-size:12.5px;line-height:17px;font-weight:600;margin-top:2px;color:var(--ink2)}
@@ -825,7 +828,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sv-sz.cur{background:var(--mint)}
 .sv-sz:not(.head):not(.wait):active{background:#F1F1F5}
 @media (max-width:340px){.sv-strip>*{padding-left:8px;padding-right:4px}}
-@media (max-width:380px){.sv-strip b{font-size:16.5px}.sv-tb .sv-tr{font-size:14px}.sv-row b{font-size:14.5px}.sv-sz{font-size:14px;padding:0 10px}.sv-opt{grid-template-columns:64px 1fr auto;gap:9px}}
+@media (max-width:380px){.sv-strip b{font-size:16.5px}.sv-tb .sv-tr{font-size:14px}.sv-row b{font-size:14.5px}.sv-sz{font-size:14px;padding:0 10px}.sv-opt{grid-template-columns:64px minmax(0,1fr) auto;gap:0 9px}.sv-opt .m span{font-size:12.5px}}
 
 /* 6.17.1: an object by a picture of its own 3D model (js/thumbs.js): in the Add sheet, on the tiles of Build, in a
    card's head. Until the picture is made, and for a kind that has none, the icon of the kind */

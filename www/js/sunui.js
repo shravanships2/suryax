@@ -120,7 +120,7 @@
     const D = SH.dayOf(A.state.plan.view.day);
     let m = D.m, d = D.d;
     const set = () => A.setDay(m + '-' + d);
-    sheet({ title: 'Date', sub: 'The sun of any day of the year.', content: (api) => {
+    sheet({ title: 'Date', content: (api) => {
       d = Math.min(d, R.DAYS[m - 1]);
       const word = h('b', { class: 'num', text: d + ' ' + R.MONTHS[m - 1] }), inp = h('input', { type: 'range', min: '1', max: String(R.DAYS[m - 1]), step: '1', value: String(d), 'aria-label': 'Day of the month' });
       inp.addEventListener('input', () => { d = Number(inp.value); word.textContent = d + ' ' + R.MONTHS[m - 1]; });
@@ -141,7 +141,7 @@
     const row = (label, sub, x, data) => { const cut = none ? 1 - x.access / w.now.access : w.now.units > 0 ? 1 - x.units / w.now.units : 0; return h('div', { class: 'kv', data }, h('span', { class: 'k' }, label, h('small', { text: sub + ' · ' + yearOf(x.year) })), h('span', { class: 'vv' + (cut > 0.05 ? ' red' : cut > 0.005 ? ' gold' : ' dark'), text: val(x) + (cut > 0.0005 ? ' (' + (cut * 100).toFixed(cut < 0.1 ? 1 : 0) + '% less)' : '') })); };
     sheet({ title: 'Neighbours one floor higher', sub: (none ? 'Solar access now ' + pc(w.now.access) : 'Generation* now ' + r10(w.now.units) + ' units a year') + ', ' + yearOf(w.now.year) + '.', tall: true, content: () => [
       h('div', { class: 'g' }, w.list.map((x) => row(x.label, 'One floor more, ' + U.mm(x.floorH) + ' mm', x, { what: x.id })), w.all ? row('All of them', 'One floor more each', w.all, { what: 'all' }) : null),
-      h('p', { class: 'hint', text: 'The plan is not changed. For the customer: the stated generation holds while the buildings around the roof remain as they are.' }),
+      h('p', { class: 'hint', text: 'The plan is not changed. Its generation holds while the buildings around the roof remain as they are.' }),
       h('p', { class: 'hint', text: RP.doc.estimate(A.PS()) }),
     ] });
   };

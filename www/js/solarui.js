@@ -601,7 +601,7 @@
       for (const g of K.groups(lib)) {
         const n = K.carried(kit, s.structure.set, g.W);
         out.push(h('div', { class: 'lbl', text: U.mm(g.L) + ' × ' + U.mm(g.W) + ' mm' + (s.structure.kind === 'prefab' ? ' · ' + n.join(', ') + ' panels a table' : '') }));
-        for (const x of g.panels) out.push(h('div', { class: 'chips' }, [h('span', { class: 'chipl', text: x.make + ' ' + x.name })].concat((x.watts || [x.watt]).map((w) => h('button', { class: 'chip' + (s.panel === x.id && s.watt === w ? ' on' : ''), text: String(w), onclick: () => pickPanel(x, w, api) })))));
+        for (const x of g.panels) out.push(h('div', { class: 'chips' + ((x.watts || []).length < 5 ? ' models' : '') }, [h('span', { class: 'chipl', text: x.make + ' ' + x.name })].concat((x.watts || [x.watt]).map((w) => h('button', { class: 'chip' + (s.panel === x.id && s.watt === w ? ' on' : ''), text: String(w), onclick: () => pickPanel(x, w, api) })))));
       }
       out.push(h('div', { class: 'lbl', text: 'Custom size' }));
       out.push(h('div', { class: 'g' },
@@ -631,7 +631,7 @@
       prods.sort((a, b) => (Math.min(...a.types.map((t) => (TY.stockOf(t) === 'stock' ? 0 : 1))) - Math.min(...b.types.map((t) => (TY.stockOf(t) === 'stock' ? 0 : 1)))));
       const out = [];
       const mine = prefab && !prods.some((x) => x.types.some((t) => t.id === now.id));
-      if (mine) out.push(h('div', { class: 'lbl', text: 'Structure of this plan' }), h('div', { class: 'g' }, h('div', { class: 'c st-prod on', data: { product: 'own', type: now.id } }, h('div', { class: 'm' }, h('div', { class: 't', text: now.name }), h('div', { class: 's', text: TY.columnsText(now.front, now.back) }), h('div', { class: 's', text: 'Column section ' + (kit.sets[S.set] || Object.values(kit.sets)[0]).column }), h('div', { class: 's', data: { sets: 1 }, text: 'Tables of ' + SO.sizesOf(p).map((k) => K.panelsOfKey(k)).join(', ') + ' panels' }), h('div', { class: 's', text: 'This plan\'s copy. Not offered for new plans' })), h('span', { class: 'ck on', html: icon('check', 14, 3.2) }))));
+      if (mine) out.push(h('div', { class: 'lbl', text: 'Structure of this plan' }), h('div', { class: 'g' }, h('div', { class: 'c st-prod on', data: { product: 'own', type: now.id } }, h('div', { class: 'm' }, h('div', { class: 't', text: now.name }), h('div', { class: 's', text: TY.columnsText(now.front, now.back) }), h('div', { class: 's', text: 'Column ' + (kit.sets[S.set] || Object.values(kit.sets)[0]).column }), h('div', { class: 's', data: { sets: 1 }, text: 'Tables of ' + SO.sizesOf(p).map((k) => K.panelsOfKey(k)).join(', ') + ' panels' }), h('div', { class: 's', text: 'This plan\'s copy. Not offered for new plans' })), h('span', { class: 'ck on', html: icon('check', 14, 3.2) }))));
       for (const grp of Object.keys(TY.GROUPS)) {
         const list = prods.filter((x) => x.group === grp);
         if (!list.length) continue;
@@ -641,7 +641,7 @@
           const col = shown.parts.column, twice = (t) => x.types.filter((y) => y.coat === t.coat).length > 1;
           const pick1 = () => { if (!cur || now.changed || now.old) useType(cur || x.types.find((t) => t.coat === now.coat && TY.stockOf(t) !== 'none') || shown); };
           return h('div', { class: 'c st-prod' + (cur ? ' on' : ''), data: { product: x.name }, onclick: pick1 },
-            h('div', { class: 'm' }, h('div', { class: 't', text: x.name }), h('div', { class: 's', text: TY.columnsText(x.front, x.back) }), h('div', { class: 's', text: 'Column section ' + RP.prof.code(col.kind, col.d) }), h('div', { class: 's', data: { sets: 1 }, text: TY.setText(shown) })),
+            h('div', { class: 'm' }, h('div', { class: 't', text: x.name }), h('div', { class: 's', text: TY.columnsText(x.front, x.back) }), h('div', { class: 's', text: 'Column ' + RP.prof.code(col.kind, col.d) }), h('div', { class: 's', data: { sets: 1 }, text: TY.setText(shown) })),
             h('div', { class: 'st-side' },
               h('div', { class: 'st-seg', data: { coats: x.types.length } }, x.types.map((t) => h('button', { class: 'st-coat' + (cur && cur.id === t.id ? ' on' : ''), data: { type: t.id }, text: t.named && t.name ? TY.coatAbbr(t.coat) : TY.coatAbbr(t.coat) + (twice(t) ? ' ' + Math.round(TY.depthOf(t.parts.column)) : ''), onclick: (e) => { e.stopPropagation(); if (!cur || cur.id !== t.id || now.changed || now.old) useType(t); } }))),
               stockPill(TY.stockOf(cur || shown))));

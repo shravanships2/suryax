@@ -1313,7 +1313,7 @@
     try {
       for (let i = 0; i < list.length; i++) {
         const [title, draw] = list[i];
-        say('page', 'Composing pages · ' + (i + 1) + ' of ' + list.length, i / list.length);
+        say('page', 'Page ' + (i + 1) + ' of ' + list.length, i / list.length);
         marks = { logo: false, credit: false };
         frame(ctx, title, p, i + 1, list.length, o.sheet);
         try { draw(ctx, x); } catch (e) { console.log('ROOFAPP error doc page ' + title + ' ' + (e && e.stack)); text(ctx, 'This page could not be drawn.', MX, TOP + 60, { c: C.red }); }
@@ -1494,7 +1494,7 @@
         if (k.sheet) sheetEls(k.sheet);
         mine.kept = k.at;
         el.dataset.kept = '1';
-        ready(count() + ' · rendered ' + whenText(k.at) + '. Review, then share.');
+        ready(count() + ' · rendered ' + whenText(k.at));
         return;
       }
       work.classList.remove('gone');
@@ -1518,7 +1518,7 @@
         if (view !== mine) { if (q) URL.revokeObjectURL(q.url); return; }
         sheetEls(q);
       }
-      ready(count() + '. Review, then share.');
+      ready(count() + ' · ready');
       console.log('ROOFAPP document ready, ' + mine.pages.length + ' pages in ' + Math.round((performance.now() - t0) / 1000) + ' s');
       // done: a tick in the outline, then the line gives its place to the pages
       wk.set('page', null, 1).done('Design document ready');

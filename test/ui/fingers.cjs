@@ -1051,7 +1051,7 @@ async function build662(T) {
   // Solar, Structure names the sets of the steel
   await p.locator('#tray .sv-cell[data-cell="structure"]').click(); await wait(800);
   const sets = await p.locator('.sheet.in .st-prod.on').first().innerText().catch(() => '');
-  ok('Solar, Structure: the plan\'s own structure, its column section, its tables by their panels', /Column section C 160[^\n]*\nTables of 6, 8, 10 panels/.test(sets), sets);
+  ok('Solar, Structure: the plan\'s own structure, its column section, its tables by their panels', /Column C 160[^\n]*\nTables of 6, 8, 10 panels/.test(sets), sets);
 }
 
 /* 6.8: the Electrical layout, laid by hand: switched on in the plan's menu, a tab of its own, the parts placed by a
@@ -2381,12 +2381,12 @@ async function phone(T) {
   await p.evaluate(() => RP.doc.open());
   await p.waitForFunction(() => { const b = document.querySelector('.docv-foot .bt.f'); return b && !b.disabled; }, null, { timeout: 240000 });
   const keptDoc = await p.evaluate(() => ({ kept: document.querySelector('.docv').dataset.kept || '', note: document.querySelector('.docv-note').textContent, pages: document.querySelectorAll('.docv-page img').length, again: document.querySelector('[data-act="docagain"]').disabled, work: document.querySelector('.docv-work').className }));
-  ok('the design document opens at once from the pages kept, with the time they were rendered and Render again', keptDoc.kept === '1' && /^\d+ pages · rendered \d+ [A-Z][a-z]{2}, \d+:\d\d [ap]m\. Review, then share\.$/.test(keptDoc.note) && keptDoc.pages >= 8 && keptDoc.again === false && /gone/.test(keptDoc.work), [keptDoc, Date.now() - t0]);
+  ok('the design document opens at once from the pages kept, with the time they were rendered and Render again', keptDoc.kept === '1' && /^\d+ pages · rendered \d+ [A-Z][a-z]{2}, \d+:\d\d [ap]m$/.test(keptDoc.note) && keptDoc.pages >= 8 && keptDoc.again === false && /gone/.test(keptDoc.work), [keptDoc, Date.now() - t0]);
   await p.evaluate(() => RP.doc.close()); await wait(300);
   await p.evaluate(() => RP.app.change((q) => { q.site.address = 'Dayal Bagh, Agra'; })); await wait(400);
   await p.evaluate(() => { RP.video.quick = true; RP.doc.open(); });
   await p.waitForFunction(() => { const b = document.querySelector('.docv-foot .bt.f'); return b && !b.disabled; }, null, { timeout: 240000 }); await wait(400);
-  ok('after a change of the plan the document is rendered again', (await p.evaluate(() => document.querySelector('.docv').dataset.kept || '')) === '' && /^\d+ pages\. Review, then share\.$/.test(await p.evaluate(() => document.querySelector('.docv-note').textContent)));
+  ok('after a change of the plan the document is rendered again', (await p.evaluate(() => document.querySelector('.docv').dataset.kept || '')) === '' && /^\d+ pages · ready$/.test(await p.evaluate(() => document.querySelector('.docv-note').textContent)));
   await p.locator('.docv-foot .bt.f').click(); await wait(600);
   await p.locator('.sheet.in .c', { hasText: /^Design PDF$/ }).first().click(); await wait(1500);
   // the sheet's own button: the message through the share sheet of the phone
@@ -4312,12 +4312,12 @@ async function build6180(T) {
   await openStructure();
   let st = await read();
   ok('Structure: one group, Elevated; the product ASK 6 × 8 ft is one row with HDG and ZAM as a choice on it, In stock; no site-cut size is listed', st.groups === 'elevated' && st.prods.join(' / ') === 'ASK 6 × 8 ft *: HDG*|ZAM (In stock)' && !st.cuts.length, st);
-  ok('the row says the columns in mm, the column section and the tables', st.lines.join(' / ') === 'Columns 1,800 / 2,400 mm / Column section C 150×60×15×2 / Tables of 4, 6, 8, 10 panels', st.lines);
+  ok('the row says the columns in mm, the column section and the tables', st.lines.join(' / ') === 'Columns 1,800 / 2,400 mm / Column C 150×60×15×2 / Tables of 4, 6, 8, 10 panels', st.lines);
   ok('the column extension stands with its availability, To order; no "raised", no "standard", no "Prefab kit"', st.ext === 'To order | None' && !/[Rr]aised|[Ss]tandard|Prefab kit|Column height adjustment/.test(st.text), { ext: st.ext, bad: (st.text.match(/[Rr]aised|[Ss]tandard|Prefab kit|Column height adjustment/) || [])[0] });
   // the other coating: a tap on it
   await p.locator('.sheet.in .st-coat[data-type="ask-160-zam"]').click(); await calm(); await wait(400);
   st = await read(); c = await cell();
-  ok('ZAM tapped: the plan takes ASK 6 × 8 ft · ZAM, its row says the plain C section of 160', c === 'ASK 6 × 8 ft · ZAM | Prefabricated kit' && st.prods[0] === 'ASK 6 × 8 ft *: HDG|ZAM* (In stock)' && st.lines[1] === 'Column section C 160×60×2' && (await p.evaluate(() => RP.app.state.plan.solar.kit.type.id)) === 'ask-160-zam', { c, st: st.prods, line: st.lines[1] });
+  ok('ZAM tapped: the plan takes ASK 6 × 8 ft · ZAM, its row says the plain C section of 160', c === 'ASK 6 × 8 ft · ZAM | Prefabricated kit' && st.prods[0] === 'ASK 6 × 8 ft *: HDG|ZAM* (In stock)' && st.lines[1] === 'Column C 160×60×2' && (await p.evaluate(() => RP.app.state.plan.solar.kit.type.id)) === 'ask-160-zam', { c, st: st.prods, line: st.lines[1] });
   await p.locator('.sheet.in .st-coat[data-type="ask-150-hdg"]').click(); await calm(); await wait(400);
 
   // ---- Company settings, Structure types: by height, with the availability of each type, each site-cut size and the extension
@@ -4531,7 +4531,7 @@ async function build6181(T) {
     document.body.appendChild(w.el);
     const mn = w.el.querySelector('.mn'), loops = () => mn.getAnimations({ subtree: true }).filter((a) => a.effect.getComputedTiming().iterations === Infinity).length, bar = () => w.el.querySelector('.wk-b i').style.transform, wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const out = { scene0: mn.dataset.scene, loops0: loops(), bar0: w.el.querySelector('.wk-b').hidden, stage0: w.stage() };
-    w.set('page', 'Composing pages · 3 of 12', 0.25);
+    w.set('page', 'Page 3 of 12', 0.25);
     out.same = w.el.querySelector('.mn') === mn; out.scene = mn.dataset.scene; out.loops = loops();
     out.stage = w.stage(); out.text = w.el.querySelector('.wk-t').textContent; out.bar = bar(); out.barShown = !w.el.querySelector('.wk-b').hidden;
     // (waited for, not timed: build 179 was held back because the tick was not all there after a second on the build machine, twice)
@@ -4555,7 +4555,7 @@ async function build6181(T) {
     w.el.remove();
     return out;
   });
-  ok('work in progress: the small house plays the scene of its kind of work and goes over into the next one, itself the same house; the words, the share done as a bar', mk.scene0 === 'sun' && mk.loops0 > 4 && mk.bar0 && mk.stage0 === 'sun' && mk.same && mk.scene === 'page' && mk.loops > 4 && mk.stage === 'page' && mk.text === 'Composing pages · 3 of 12' && mk.barShown && mk.bar === 'translateX(-75%)', mk);
+  ok('work in progress: the small house plays the scene of its kind of work and goes over into the next one, itself the same house; the words, the share done as a bar', mk.scene0 === 'sun' && mk.loops0 > 4 && mk.bar0 && mk.stage0 === 'sun' && mk.same && mk.scene === 'page' && mk.loops > 4 && mk.stage === 'page' && mk.text === 'Page 3 of 12' && mk.barShown && mk.bar === 'translateX(-75%)', mk);
   ok('done: the house stands with a tick, nothing runs on, the bar full', mk.done && mk.after === 0 && mk.full === 'none', mk);
   ok('no loader for everything: seven small ones, five scenes', mk.kinds === 7 && mk.scenes.every((n) => n >= 4) && mk.small && mk.parts < 110, mk);
   ok('in a button: the small loader and the words, the button off; then as it was', mk.btn && mk.btn2 === 'Still on it' && mk.btn3, mk);
@@ -4564,10 +4564,10 @@ async function build6181(T) {
   await T.open('demo=1');
   await p.waitForFunction(() => RP.app.state.res && !RP.app.state.busy && !RP.app.state.shadeDue, null, { timeout: 60000 }); await wait(400);
   await p.evaluate(() => { window.__wk = []; RP.doc.open(); const t = setInterval(() => { const w = document.querySelector('.docv-work .wk'); if (!w) { clearInterval(t); return; } const k = w.dataset.work + '|' + w.querySelector('.wk-t').textContent.replace(/\d+/g, 'N') + '|' + (w.classList.contains('done') ? 'done' : 'run'); if (window.__wk[window.__wk.length - 1] !== k) window.__wk.push(k); }, 30); });
-  await p.waitForFunction(() => /Review, then share/.test((document.querySelector('.docv-note') || {}).textContent || ''), null, { timeout: 180000 });
+  await p.waitForFunction(() => / · (ready$|rendered )/.test((document.querySelector('.docv-note') || {}).textContent || ''), null, { timeout: 180000 });
   await wait(300);
   const seen = await p.evaluate(() => ({ list: window.__wk, gone: document.querySelector('.docv-work').classList.contains('gone') }));
-  ok('the viewer says what is being made: the model or the year\'s shade first, then the pages by their number, then ready', seen.list.length >= 3 && /^(roof\|Rendering the model|sun\|Calculating annual shade)\|run$/.test(seen.list[0]) && seen.list.includes('page|Composing pages · N of N|run') && seen.list[seen.list.length - 1] === 'page|Design document ready|done' && !seen.gone, seen);
+  ok('the viewer says what is being made: the model or the year\'s shade first, then the pages by their number, then ready', seen.list.length >= 3 && /^(roof\|Rendering the model|sun\|Calculating annual shade)\|run$/.test(seen.list[0]) && seen.list.includes('page|Page N of N|run') && seen.list[seen.list.length - 1] === 'page|Design document ready|done' && !seen.gone, seen);
   await wait(1900);
   ok('and then gives its place to the pages', await p.evaluate(() => document.querySelector('.docv-work').classList.contains('gone') && document.querySelector('.docv-work').getBoundingClientRect().height < 2));
   await p.evaluate(() => RP.doc.close());
@@ -5109,7 +5109,7 @@ async function build6191(T) {
     await p.evaluate(() => { window.__d = { blank: 0, sky: false }; RP.doc.open({ again: true }); const t = setInterval(() => { const v = document.querySelector('.docv'); if (!v) { clearInterval(t); return; } window.__d.blank = Math.max(window.__d.blank, v.querySelectorAll('.docv-blank').length); window.__d.sky = window.__d.sky || !!v.querySelector('.docv-work:not(.gone) .docv-sky .mn'); }, 20); });
     await p.waitForFunction(() => document.querySelectorAll('.docv-page img').length >= 1, null, { timeout: 180000 }).catch(() => null);
     if (SHOT) await p.screenshot({ path: path.join(SHOT, '6191-doc.png') });
-    await p.waitForFunction(() => /Review, then share/.test((document.querySelector('.docv-note') || {}).textContent || ''), null, { timeout: 240000 }).catch(() => null);
+    await p.waitForFunction(() => / · (ready$|rendered )/.test((document.querySelector('.docv-note') || {}).textContent || ''), null, { timeout: 240000 }).catch(() => null);
     s = await p.evaluate(() => ({ d: window.__d, left: document.querySelectorAll('.docv-blank').length, order: [...document.querySelectorAll('.docv-pages > *')].map((x) => x.className.split(' ')[0]).filter((x, i, a) => !i || x !== a[i - 1]).join(), n: [...document.querySelectorAll('.docv-page small')].map((x) => parseInt(x.textContent, 10)).join() }));
     ok('the design document: two pages to come in their shape under the small house at work, none left at the end, the pages in their order', s.d.blank === 2 && s.d.sky && s.left === 0 && s.order === 'docv-work,docv-page' && s.n === s.n.split(',').map((x, i) => i + 1).join(), s);
     await p.evaluate(() => RP.doc.close());
