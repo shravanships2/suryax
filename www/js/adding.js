@@ -689,12 +689,12 @@
   function closed(p) { const n = sides().length, said = new Set(((p.site && p.site.sides) || []).map((x) => x.wall)); if (said.size >= n && !p.blocks.some((b) => b.own === false && !b.on)) p.site.open = true; else delete p.site.open; }
   function heightAt(i) {
     const at = sideAt(i), H = house(), now = at && at.w ? at.w.z1 - H.top : 3200;
-    pad({ title: 'Building at side ' + (i + 1) + ', height', sub: 'From the surface of this roof to the surface of its roof. Below zero: lower.', signed: true, value: Math.round(now), min: -H.top, max: 100000, onDone: (v) => answer(i, { kind: 'building', over: v }) });
+    pad({ title: 'Building at side ' + (i + 1) + ', height', sub: 'This roof to its roof. Below zero: lower.', signed: true, value: Math.round(now), min: -H.top, max: 100000, onDone: (v) => answer(i, { kind: 'building', over: v }) });
   }
   function gapPad(i) {
     const at = sideAt(i);
     if (!at || !at.w) return;
-    pad({ title: 'Gap at side ' + (i + 1), sub: house().cont && house().cont[i] ? 'From the edge of the area in use to the building.' : 'From the wall of the house to the building.', value: at.gap, min: 0, max: 100000, grid: true, presets: [['Adjoining', 0], ['Lane 3 m', 3000], ['Road 6 m', 6000]].map(([label, value]) => ({ label, value, on: at.gap === value && (!(house().cont && house().cont[i]) || !!(at.w.b.m && at.w.b.m.pos)) })), dim: () => { const w = A.block(at.w.id), d = w && PL.gapTo(world(), w, i); return d ? B().dims.dist(w, { i, e: d.e, inside: false, d: d.d }) : null; },
+    pad({ title: 'Gap at side ' + (i + 1), sub: house().cont && house().cont[i] ? 'Edge of the area in use to the building.' : 'Wall of the house to the building.', value: at.gap, min: 0, max: 100000, grid: true, presets: [['Adjoining', 0], ['Lane 3 m', 3000], ['Road 6 m', 6000]].map(([label, value]) => ({ label, value, on: at.gap === value && (!(house().cont && house().cont[i]) || !!(at.w.b.m && at.w.b.m.pos)) })), dim: () => { const w = A.block(at.w.id), d = w && PL.gapTo(world(), w, i); return d ? B().dims.dist(w, { i, e: d.e, inside: false, d: d.d }) : null; },
       onDone: (v) => { A.change((p) => { const b = p.blocks.find((x) => x.id === at.w.id); b.m = Object.assign({}, b.m, { pos: 1 }); if (b.side) { b.side = Object.assign({}, b.side, { gap: v }); PL.keepSides(p, A.S); } else { PL.holdTo(p, A.S, b.id, [{ i, d: v }]); } }, { keepPanels: first(), fitAgain: true }); A.redraw(); } });
   }
 
@@ -835,7 +835,7 @@
     const S = A.S, L = o.lead || null, f = L ? RP.arka.form(L) : {}, city = L ? RP.cities.match([L.city, L.area, L.address], S) || (L.lat != null && L.lng != null ? RP.cities.nearest(L.lat, L.lng, S).city : null) : null;
     const make = (name, c) => A.newPlan(Object.assign({ customer: name, mobile: '', address: '', floors: 2 }, f, name ? { customer: name } : {}, { floors: f.floors || 2, city: c }), { lead: L });
     if (L && city) return make('', city);
-    let c = city || RP.cities.home(S), name = f.customer || '';
+    let c = city || RP.settings.city(), name = f.customer || '';
     const s = sheet({ title: 'New plan', sub: L ? 'Lead ' + (L.code || '') + ': the city is not entered in Arka.' : null, content: (api) => [
       L ? null : h('div', { class: 'field' }, h('label', { text: 'Customer name' }), h('input', { class: 'inp', type: 'text', placeholder: 'Name', value: name, data: { f: 'name' }, oninput: (e) => { name = e.target.value; } })),
       h('div', { class: 'g', style: { marginTop: '6px' } }, h('button', { class: 'kv', data: { f: 'city' }, onclick: () => AD.citySheet({ id: c && c.id, onPick: (x) => { c = x; api.refresh(); } }) }, h('span', { class: 'k', text: 'City' }), h('span', { class: 'vv', text: c ? c.name : 'Select' }))),

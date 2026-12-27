@@ -141,7 +141,7 @@
     const files = await B.missing();
     if (!files.length || A.state.screen !== 'home' || document.querySelector('.sheet')) return;
     offered = true;
-    sheet({ title: 'Plans found on this phone', sub: files.length + (files.length === 1 ? ' plan' : ' plans') + ' in ' + B.path() + (files.length === 1 ? ' is' : ' are') + ' not in the plan list. Retained from an earlier installation.', content: (api) => [
+    sheet({ title: 'Plans found on this phone', sub: files.length + (files.length === 1 ? ' plan' : ' plans') + ' of an earlier installation, in ' + B.path() + '.', content: (api) => [
       h('div', { class: 'acts pad', data: { backup: 'offer' } },
         h('button', { class: 'bt f bl', onclick: async () => { api.close(); await B.restoreAll(files); } }, ic('download', 18), files.length === 1 ? 'Restore the plan' : 'Restore ' + files.length + ' plans'),
         h('button', { class: 'bt gy bl', style: { marginTop: '10px' }, text: 'Not now', onclick: () => api.close() })),
@@ -171,7 +171,7 @@
   B.sheet = function () {
     const st = B.state(), on = st === 'ok';
     const count = (part) => list(part).length;
-    sheet({ title: 'Backup folder', sub: on ? 'On. Copies are kept in ' + B.path() + ' on this phone.' : 'Off. Allow folder access once to enable automatic backup.', content: (api) => [
+    sheet({ title: 'Backup folder', sub: on ? 'On. Copies in ' + B.path() + '.' : 'Off. Folder access is required once.', content: (api) => [
       h('p', { class: 'cap', style: { margin: '0 18px 12px' }, text: 'A copy of every plan, shared design PDF and video is saved in ' + B.path() + '. The folder is retained after an uninstall, and plans are restored after a reinstall. No file in it is uploaded.' }),
       on ? h('div', { class: 'g', data: { backup: 'on' } },
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Plans' }), h('span', { class: 'vv dark', text: String(count('Plans')) })),

@@ -35,7 +35,7 @@ const SET = {
   // things of the app
   sun: ['sunny', 'fill'], panel: ['solar_power', 'fill'], site: ['home_work', 'fill'], bolt: ['bolt', 'fill'], user: 'person', gear: 'settings', phone: 'mobile',
   file: 'description', folder: 'folder', list: 'checklist', calendar: 'calendar_today', chat: 'chat', floors: 'layers', route: 'route',
-  training: 'school', guide: 'menu_book',
+  training: 'school', guide: 'menu_book', company: 'domain', tune: 'tune',
   // the kinds of object, where no picture of the model is at hand
   house: 'home', roof: 'roofing', stairs: 'stairs', gate: 'gate', tank: 'water_drop', ac: 'heat_pump', heater: 'water_heater', shed: 'warehouse',
   pot: 'potted_plant', tree: 'nature', tower: 'cell_tower',
