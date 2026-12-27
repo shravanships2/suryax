@@ -214,9 +214,11 @@
       if (stopped) return;
       if (i >= N) { stopped = true; whole = true; return end(); }
       const s = steps[i];
-      const run = { at: i + 1, of: N, name: s.name, how: s.how || '', link: i ? null : o.link || null, next: steps[i + 1] ? steps[i + 1].short || steps[i + 1].name : null,
-        then: () => { entered++; if (stopped) end(); else setTimeout(() => go(i + 1), 60); },
-        skip: () => { skipped++; setTimeout(() => go(i + 1), 160); },
+      // 7.0.0: what the pad can say of the next number before this one is worked out (ui.js, pad)
+      const nx = (k) => (steps[k] ? steps[k].short || steps[k].name : null), peek = steps[i + 1] ? { name: steps[i + 1].name, next: nx(i + 2), keys: steps[i + 1].keys || null } : null;
+      const run = { at: i + 1, of: N, name: s.name, how: s.how || '', link: i ? null : o.link || null, next: nx(i + 1), peek,
+        then: () => { entered++; if (stopped) end(); else RP.ui.later(() => go(i + 1), 60); },
+        skip: () => { skipped++; if (!stopped) RP.ui.later(() => go(i + 1), 160); },
         // Done on the pad keeps the number first (then is called after it); a pad closed keeps nothing
         stop: () => { if (stopped) return; stopped = true; endT = setTimeout(end, 500); } };
       if (s.sel) s.sel();
@@ -240,8 +242,8 @@
     for (const x of list) {
       const how = x.how + (x.margin ? ', ±' + (x.what === 'facing' ? x.margin + '°' : U.mm(x.margin) + ' mm') : '');
       const w = x.id ? W.by.get(x.id) : null, id = x.id;
-      const add = (name, open) => steps.push({ key: x.key, name, how, sel: id ? sel(id) : () => { if (st.tab !== 'build') A.setTab('build'); A.select(null); }, open: (run) => { const b = id ? A.block(id) : true; return b ? open(b, run) : false; } });
-      if (x.what === 'facing') add('House facing', (b, run) => B.direction(run));
+      const add = (name, open, keys) => steps.push({ key: x.key, name, how, keys, sel: id ? sel(id) : () => { if (st.tab !== 'build') A.setTab('build'); A.select(null); }, open: (run) => { const b = id ? A.block(id) : true; return b ? open(b, run) : false; } });
+      if (x.what === 'facing') add('House facing', (b, run) => RP.adding.facing(run), RP.adding.DEGREES);
       else if (!w) continue;
       else if (x.what === 'walls') {
         const miss = w.b.pts.map((_, i) => i).filter((i) => !(w.b.m && w.b.m['e' + i]));
@@ -258,8 +260,8 @@
       } else if (x.what === 'pos' && w.kind === 'neighbour') {
         add('Gap from ' + PL.theName(w.label) + ' to the house', (b, run) => { const d = PL.wallDists(A.state.res.W, b)[0]; return d ? typeDist(b, d, run) : false; });
       } else if (x.what === 'pos') {
-        add('Distance of ' + PL.theName(w.label), (b, run) => distancePad(b, PL.fromHouse(A.state.res.W, b), run));
-        add('Direction of ' + PL.theName(w.label), (b, run) => directionSheet(b, PL.fromHouse(A.state.res.W, b), run));
+        add('Distance of ' + PL.theName(w.label), (b, run) => distancePad(b, PL.fromHouse(A.state.res.W, b), run), { unit: 'm' });
+        add('Direction of ' + PL.theName(w.label), (b, run) => RP.adding.bearingPad(b, run), RP.adding.DEGREES);
       }
     }
     return steps;
@@ -352,7 +354,7 @@
       if (r && r.length === q.length) b.pts = G.round(r);
     }, o);
     // 6.15.1: the next number of a run, once the card shows this one
-    if (o && o.after) setTimeout(o.after, 120);
+    if (o && o.after) RP.ui.later(o.after, 120);
   }
   B.setBlock = setBlock;
   /* 6.14.1 (Bharat, 15 Dec: "these things here on the roof when colliding with parapet should stay inside"): the check
@@ -1319,14 +1321,14 @@
   const howLink = () => ({ text: 'Tape, laser or Google Maps', label: 'How to measure', run: (api) => { api.close(); RP.trainui.measure(); } });
   function distancePad(w, fh, run) {
     const t = RP.plan.low(w.label);
-    pad({ run, dim: () => dimGap(A.block(w.id) || w), title: 'Distance from the house', sub: 'The shortest gap from the outer wall of the house to the nearest side of the ' + t + ': perpendicular to the facing wall, or from the corner when it is beyond a corner.', unit: 'm', value: fh.d, min: 0, max: 500000, link: howLink, onDone: (v) => { placeFromHouse(w, v, fh.bearing); if (run && run.then) setTimeout(run.then, 120); } });
+    pad({ run, dim: () => dimGap(A.block(w.id) || w), title: 'Distance from the house', sub: 'The shortest gap from the outer wall of the house to the nearest side of the ' + t + ': perpendicular to the facing wall, or from the corner when it is beyond a corner.', unit: 'm', value: fh.d, min: 0, max: 500000, link: howLink, onDone: (v) => { placeFromHouse(w, v, fh.bearing); if (run && run.then) RP.ui.later(run.then, 120); } });
   }
   function directionSheet(w, fh, run) {
     const pts = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
     const t = RP.plan.low(w.label);
     // 6.17.4, in a run: the direction taken is kept and the next number opens; Skip leaves it; closing ends the run
     let kept = false;
-    const set = (b) => { placeFromHouse(w, fh.d, b, true); if (run && run.then) setTimeout(run.then, 160); };
+    const set = (b) => { placeFromHouse(w, fh.d, b, true); if (run && run.then) RP.ui.later(run.then, 160); };
     sheet({ title: 'Direction from the house', sub: (run ? runWord(run) + '. ' : '') + 'Compass direction from the centre of the roof to the centre of the ' + t + '. Now ' + Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) + '.', onClose: () => { if (run && !kept && run.stop) run.stop(); }, content: (api) => [
       h('div', { class: 'dirs' }, pts.map(([n, b]) => h('button', { class: 'chip' + (Math.abs(G.norm180(fh.bearing - b)) < 1 ? ' on' : ''), text: n, onclick: () => { kept = true; api.close(); set(b); } }))),
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
@@ -1339,7 +1341,7 @@
   }
   function typeDist(w, d, run) {
     pad({ run, dim: () => dimDist(w, d), title: (d.inside ? 'From wall ' : 'Gap to wall ') + (d.i + 1) + (d.inside ? ' to ' + PL.theName(w.label) : ''), sub: d.inside ? null : 'From the wall of the house to the nearest side of the ' + RP.plan.low(w.label) + '.', value: Math.max(0, d.d), min: 0, max: 100000,
-      link: d.inside ? () => { const o = across(w, d); return o ? { text: '', label: 'From wall ' + (o.i + 1) + ' instead', run: (api) => { typeDist(A.block(w.id) || w, o, run); setTimeout(() => api.close(), 0); } } : null; } : null,
+      link: d.inside ? () => { const o = across(w, d); return o ? { text: '', label: 'From wall ' + (o.i + 1) + ' instead', run: (api) => { typeDist(A.block(w.id) || w, o, run ? Object.assign({}, run, { name: 'From wall ' + (o.i + 1) + ' to ' + PL.theName(w.label) }) : null); setTimeout(() => api.close(), 0); } } : null; } : null,
       check: fitCheck(w, Math.max(0, Math.round(d.d)), (x, p, v) => { const mv = v - d.d, nn = d.inside ? [-d.e.n[0], -d.e.n[1]] : d.e.n; PL.moveBy(p, [w.id].concat(PL.descendants(p, w.id)), nn[0] * mv, nn[1] * mv); }),
       onDone: (v) => {
       const move = v - d.d;
@@ -1352,7 +1354,7 @@
         if (side && side.i === d.i) { b.side = Object.assign({}, side, { gap: Math.max(0, Math.round(v)) }); PL.keepSides(p, A.S); }
         b.m = Object.assign({}, b.m, { pos: 1 });
       });
-      if (run && run.then) setTimeout(run.then, 120);
+      if (run && run.then) RP.ui.later(run.then, 120);
     } });
   }
   /* 7.0.0: the wall across from the one a distance is named from, for a tape that starts there */
@@ -1527,7 +1529,7 @@
     // 6.17.4, in a run (To measure, Start): the facing taken is kept and the next number opens
     run = run && run.then ? run : null;
     let kept = false;
-    const setFaces = (v, how) => { setFacesNow(v, how); if (run) setTimeout(run.then, 200); };
+    const setFaces = (v, how) => { setFacesNow(v, how); if (run) RP.ui.later(run.then, 200); };
     sheet({ title: 'House facing', sub: (run ? runWord(run) + '. ' : '') + 'Direction the front of the house (wall 1, gate side) faces.', onClose: () => { if (run && !kept && run.stop) run.stop(); }, content: (api) => [
       h('div', { class: 'dirs' }, pts.map(([n, b]) => h('button', { class: 'chip' + (p.site.faces === b ? ' on' : ''), text: n, onclick: () => { kept = true; api.close(); setFaces(b, 'chip'); } }))),
       // 6.15.1 (the seventh paper, P2): a chip is a start, 45° wide; the facing stays to measure until typed or measured

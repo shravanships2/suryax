@@ -171,38 +171,42 @@
        is, the next opens), Next (kept, the next opens) and Done (kept, the run ends). Closing the pad ends the run.
      7.0.0, o.strip: the few numbers that belong together (Front, Side, Parapet, Facing) as cells in the place of the head, the one being entered marked, a tap goes to another:
        a function giving [{ label, value, on, usual (a value nobody has typed: grey), go }]. o.fn: { label, icon, run } in the place of the key 00 (the phone's compass). */
-  let lastUnit = 'mm';
+  let lastUnit = 'mm', stands = null, keyAt = 0;
   const UNITS = [['mm', 'mm'], ['ft', 'ft in'], ['m', 'm']];
-  function pad(o) {
-    const len = o.kind === 'len' || !o.kind;
-    let unit = len ? o.unit || RP.ui.lastUnit || lastUnit : null;
-    let raw = '';
-    let fresh = true; // the first key replaces the number shown
-    // 6.4.1: o.signed, a number that may be below zero (the column height adjustment): the +/- key sets
-    // the sign, the keys type its size; the key takes the bottom left place, so a signed pad has no ½
-    let neg = !!(o.signed && o.value < 0);
-    const disp = h('div', { class: 'kp-num num' });
-    const conv = h('div', { class: 'kp-conv num', hidden: !len });
-    const note = h('div', { class: 'kp-note' });
-    // 6.14.2: o.art(v) redrawn as a number is typed (the section of a part with the typed size); o.live(v), a line
-    // that says what the number would make (the tilt of a frame) before it is kept
-    let artNow = null;
+  // 7.0.0: a number has one form everywhere, on the pad as on the model and on a chip: 11,890
+  const grouped = (t) => (/^[1-9]\d{3,}$/.test(t) ? U.mm(Number(t)) : t);
+  /* 7.0.0 (the lead's test: "11890" typed right after Next came in as 1,890, in silence): THE PAD OF A RUN STANDS from the first number to the last. Next keeps the number and the
+     same keys take the next one at once; the change of the plan is worked out when the fingers rest (250 ms after the last key), or when the next number is confirmed; what was
+     typed meanwhile stays. While the number before is being worked out, only the name of the next one is known (run.peek, else run.next): its value, its chips and its link come
+     when it is there, in rows of a constant height, so that no key ever changes its place.
+     typing(): a key was pressed a moment ago, or a number waits: whatever is worked out in the background stands back.
+     later(fn, ms): what a run does next: at once while its pad stands, else after ms (a sheet slides out first). */
+  const REST = 250;
+  const typing = () => Date.now() - keyAt < REST || !!(stands && stands.waits());
+  const later = (fn, ms) => { if (stands) fn(); else setTimeout(fn, ms); };
+  function pad(o0) {
+    if (o0.run && stands && stands.takes(o0)) return stands.load(o0);
+    const isRun = !!o0.run, isStrip = !!o0.strip;
+    let o = null, run = null, len = true, unit = null, raw = '', fresh = true, neg = false, artNow = null, unusualOk = null, gen = 0;
+    let api = null, kept = false, shut = false, ready = true, commit = null, timer = 0, noteT = 0, queue = [];
+    const disp = h('div', { class: 'kp-num num' }), conv = h('div', { class: 'kp-conv num' }), note = h('div', { class: 'kp-note' }), top = h('div', { class: 'kp-top' }), segEl = h('div', { class: 'seg kp-seg' });
+    const above = h('div', { class: 'kp-above' }), askBox = h('div', { class: 'kp-ask', hidden: true }), keysEl = h('div', { class: 'kp' });
+    const place = isRun && !isStrip ? h('div', { class: 'small' }) : null, row = place ? h('div', { class: 'kp-row2' }) : null, stripEl = isStrip ? h('div', { class: 'kp-strip', data: { ask: 'strip' } }) : null;
+
     const parse = () => {
       if (!raw) return null;
-      let v = len ? U.parse(raw, unit) : Number(raw);
+      const v = len ? U.parse(raw, unit) : Number(raw);
       if (v == null || !isFinite(v)) return null;
       return neg ? -v : v;
     };
     const mag = (v) => (o.signed ? Math.abs(v) : v);
     const startText = () => (o.value == null || !isFinite(o.value) ? '' : len ? U.inUnit(mag(o.value), unit) : String(Math.round(mag(o.value) * 1000) / 1000));
     const showText = (t) => {
-      if (!len) return t + (o.unit ? ' ' + o.unit : '');
+      if (!len) return grouped(t) + (o.unit ? ' ' + o.unit : '');
       if (unit === 'ft') return t.indexOf("'") < 0 ? t + "'" : t.replace("'", "' ") + (/'\d/.test(t) ? '"' : '');
-      return t + (unit === 'm' ? ' m' : ' mm');
+      return grouped(t) + (unit === 'm' ? ' m' : ' mm');
     };
-    const segEl = len ? h('div', { class: 'seg kp-seg' }) : null;
     const drawSeg = () => {
-      if (!segEl) return;
       segEl.innerHTML = '';
       for (const [k, label] of UNITS) segEl.appendChild(h('button', { class: k === unit ? 'on' : '', text: label, onclick: () => {
         // the number typed so far stays, shown in the new unit
@@ -214,12 +218,15 @@
         drawSeg(); drawKeys(); show();
       } }));
     };
-    const show = () => {
+    const show = (rested) => {
       const t = raw ? raw : fresh ? startText() : '';
       const v = fresh ? o.value : parse();
       const sign = o.signed ? (neg ? '−' : v > 0 ? '+' : '') : '';
-      disp.textContent = sign + (t ? showText(t) : len ? showText('0') : '0');
+      // (a facing nobody has entered is not 0, which is north)
+      const text = sign + (t ? showText(t) : o.prov && fresh ? '\u00a0' : len ? showText('0') : fresh && o.value == null ? 'Not set' : '0');
+      if (disp.textContent !== text) disp.textContent = text;
       disp.classList.toggle('dim', !raw);
+      disp.classList.toggle('lng', text.length > 9);
       const av = v != null && o.signed ? Math.abs(v) : v, as = o.signed && v < 0 ? '−' : '';
       conv.textContent = len && v != null && isFinite(v) ? (unit === 'mm' ? '= ' + as + U.ft(av) + (av >= 1000 ? '  ·  ' + as + U.m(av) : '') : '= ' + as + U.mm(av) + ' mm') : '';
       let msg = o.hint || (len && unit === 'ft' ? "Feet, then ' and inches: 12'6 is 12 ft 6 in" : '');
@@ -228,21 +235,26 @@
       if (raw && v == null) msg = len && unit === 'ft' ? 'Not a valid length. Inches: 0 to 11.' : 'Not a valid number.';
       else if (raw && o.min != null && v < o.min) msg = o.signed ? range : 'At least ' + (len ? U.mm(o.min) + ' mm' : o.min + (o.unit ? ' ' + o.unit : ''));
       else if (raw && o.max != null && v > o.max) msg = o.signed ? range : 'At most ' + (len ? U.mm(o.max) + ' mm' : o.max + (o.unit ? ' ' + o.unit : ''));
-      // 6.14.1: o.check(v) says why a number cannot be kept ("At most 975: wall 2"), or nothing when it can
+      // 6.14.1: o.check(v) says why a number cannot be kept ("At most 975: wall 2"), or nothing when it can. 7.0.0: it is worked out on a copy of the site, so not between two keys:
+      // when the fingers rest, and always when the number is confirmed
       let refused = '';
-      if (raw && !bad && o.check) { refused = o.check(v) || ''; if (refused) msg = refused; }
-      if (!refused && !bad && o.live && v != null && isFinite(v)) { const t = o.live(v); if (t) msg = t; }
+      clearTimeout(noteT);
+      if (raw && !bad && o.check) { if (rested || Date.now() - keyAt >= REST) { refused = o.check(v) || ''; if (refused) msg = refused; } else noteT = setTimeout(() => { if (!shut) show(true); }, REST); }
+      if (!refused && !bad && o.live && v != null && isFinite(v)) { const t2 = o.live(v); if (t2) msg = t2; }
       if (artNow && typeof o.art === 'function') artNow.innerHTML = o.art(v != null && isFinite(v) && !bad ? v : o.value);
-      note.textContent = msg;
-      note.classList.toggle('bad', !!bad || !!refused);
+      const isBad = !!bad || !!refused;
+      note.textContent = row && !isBad && len && unit !== 'ft' ? '' : msg;   // in a run the line under the number has one height: the length in feet, or what is wrong with it
+      note.classList.toggle('bad', isBad);
+      if (row) conv.hidden = !!note.textContent;
       const fk = keysEl.querySelector('[data-key="ft"]');
       if (fk) fk.textContent = ftMark() === '½' ? '½' : "ft '";
       // the dimension on the model carries the number as it stands on the pad
-      if (o.dim && RP.edit && RP.edit.dim) { const d = typeof o.dim === 'function' ? o.dim() : o.dim; RP.edit.dim(d ? Object.assign({}, d, { text: len && v != null && isFinite(v) ? U.mm(Math.abs(v)) : disp.textContent, bad: !!bad || !!refused }) : null); }
+      if (o.dim && RP.edit && RP.edit.dim) { const d = typeof o.dim === 'function' ? o.dim() : o.dim; RP.edit.dim(d ? Object.assign({}, d, { text: len && v != null && isFinite(v) ? U.mm(Math.abs(v)) : disp.textContent, bad: isBad }) : null); }
     };
     const press = (k) => {
       // +/-: the number shown, or the one being typed, changes its sign
       if (k === 'pm') { neg = !neg; if (fresh && o.value) o.value = -o.value; show(); return; }
+      if (k === 'ft') k = ftMark();
       // 00 after nothing is nothing
       if (k === '00' && (fresh || !raw)) return;
       if (fresh) { raw = ''; fresh = false; }
@@ -254,64 +266,93 @@
       else if (raw.length < 9) { if (/½$/.test(raw)) return; raw += k; }
       show();
     };
-    let api;
-    const done = () => {
+    const no = () => { disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); };
+    /* the number confirmed. end: Done in a run, the run ends with it */
+    const done = (end) => {
       let v = fresh ? (o.value != null ? o.value : null) : parse();
       if (!fresh && !raw && o.allowEmpty) v = null;
-      else if (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max) || (!fresh && o.check && o.check(v))) { disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); stopping = false; return; }
+      else if (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max) || (!fresh && o.check && o.check(v))) { show(true); no(); return; }
       if (o.kind === 'int' && v != null) v = Math.round(v);
       // 6.15.1 (the sixth paper, G6): a number far from usual is asked about once before it is kept: Keep, or Change
-      if (o.usual && v != null && !fresh && (v < o.usual[0] || v > o.usual[1]) && unusualOk !== v) { askUnusual(v); return; }
+      if (o.usual && v != null && !fresh && (v < o.usual[0] || v > o.usual[1]) && unusualOk !== v) { askUnusual(v, end); return; }
+      take(v, { unit, typed: !fresh || !!o._typed }, end);
+    };
+    const take = (v, meta, end) => {
+      const q = o;
+      if (run && run.next && !end) { goOn(() => q.onDone(v, meta), nextOne(v)); return; }
       kept = true;
       // Done in a run: the number is kept and the run ends with it
-      if (stopping && run && run.stop) run.stop();
+      if (end && run && run.stop) run.stop();
       api.close();
-      o.onDone(v, { unit, typed: !fresh || !!o._typed });
+      q.onDone(v, meta);
     };
     // 6.17.4, in a run: Skip leaves this number as it is and opens the next; Done keeps it and ends the run
-    let kept = false, stopping = false;
-    const run = o.run || null;
-    const skip = () => { kept = true; api.close(); if (run.skip) run.skip(); };
-    const stop = () => { stopping = true; done(); };
-    let unusualOk = null;
-    const askBox = h('div', { class: 'kp-ask', hidden: true });
-    function askUnusual(v) {
-      askBox.innerHTML = '';
-      askBox.hidden = false;
+    const skip = () => { const r = run; if (r.next) { goOn(() => { if (r.skip) r.skip(); }, nextOne(null)); settle(); } else { kept = true; api.close(); if (r.skip) r.skip(); } };
+    /* the number that follows, as far as it is known before this one is worked out: its name, its unit, the name after it; in a strip the next cell */
+    const nextOne = (v) => {
+      const pk = run.peek || {}, r = Object.assign({}, run, { at: run.at + 1, name: pk.name || run.next, next: pk.next || null, peek: null, link: null });
+      const q = Object.assign({ value: null, prov: true, run: r }, pk.keys || {});
+      if (isStrip) { const l = o.strip(), i = l.findIndex((x) => x.on); r.cell = pk.cell || (l[i + 1] || {}).key || null; if (l[i]) { l[i] = Object.assign({}, l[i], { on: false, value: v == null ? l[i].value : o.text ? o.text(v) : len ? U.mm(v) : disp.textContent, usual: v == null && l[i].usual }); if (l[i + 1]) l[i + 1] = Object.assign({}, l[i + 1], { on: true }); } q.strip = () => l; }
+      return q;
+    };
+    const goOn = (work, q) => { gen++; ready = false; commit = work; setUp(q); raw = ''; fresh = true; neg = false; draw(); rest(); };
+    const rest = () => { clearTimeout(timer); timer = setTimeout(() => { if (commit) settle(); }, REST); };
+    /* the number before is worked out; what follows loads itself into this pad (load). Nothing loaded: the run went on with a sheet, or it is over */
+    const settle = () => { clearTimeout(timer); const c = commit, g = gen; commit = null; if (c) c(); if (g === gen && !shut) { kept = true; api.close(); } };
+    const DIGIT = /^(\d|00|del|\.|'|½|ft|pm)$/;
+    const act = (k) => { if (k === 'done') done(false); else if (k === 'skip') skip(); else if (k === 'stop') done(true); else if (k === 'clr') { const q = o; kept = true; api.close(); q.onDone(null, { unit }); } else if (k === 'own') { const q = o; kept = true; api.close(); q.fn.run(); } else if (k) press(k); };
+    const hit = (k) => {
+      if (!k || shut) return;
+      keyAt = Date.now();
+      // a key while "Outside the usual range" stands: the question is over, the number begins anew
+      if (!askBox.hidden && k !== 'done' && k !== 'stop') { askBox.hidden = true; raw = ''; fresh = false; if (k === 'del') { show(); return; } }
+      if (!ready) {
+        // digits of the next number are taken at once; whatever else is pressed waits until the number before is worked out, and what is typed after that with it
+        if (DIGIT.test(k) && !queue.length) { press(k); rest(); } else { queue.push(k); if (commit) settle(); }
+        return;
+      }
+      act(k);
+    };
+    const askUnusual = (v, end) => {
       const fmt = (x) => (len ? U.mm(x) + ' mm' : String(x));
+      askBox.innerHTML = ''; askBox.hidden = false;
       askBox.append(h('p', { text: 'Outside the usual range for ' + (o.usualName || 'this') + ': ' + fmt(o.usual[0]) + ' to ' + fmt(o.usual[1]) + '.' + (len && unit === 'mm' && v < 100 ? ' Entered in feet?' : '') }),
-        h('div', { class: 'row' }, h('button', { class: 'bt f', data: { act: 'keep' }, text: 'Keep ' + fmt(v), onclick: () => { unusualOk = v; askBox.hidden = true; done(); } }),
-          h('button', { class: 'bt gy', data: { act: 'change' }, text: 'Re-enter', onclick: () => { askBox.hidden = true; stopping = false; raw = ''; fresh = false; show(); } })));
-    }
-    const keysEl = h('div', { class: 'kp' });
-    const key = (label, k, cls) => h('button', { class: 'kp-k ' + (cls || ''), data: k ? { key: k } : {}, onclick: () => { if (k === 'done') done(); else if (k === 'skip') skip(); else if (k === 'stop') stop(); else if (k === 'clr') { kept = true; api.close(); o.onDone(null, { unit }); } else if (k) press(k); } }, label);
+        h('div', { class: 'row' }, h('button', { class: 'bt f', data: { act: 'keep' }, text: 'Keep ' + fmt(v), onclick: () => { unusualOk = v; askBox.hidden = true; done(end); } }),
+          h('button', { class: 'bt gy', data: { act: 'change' }, text: 'Re-enter', onclick: () => { askBox.hidden = true; raw = ''; fresh = false; show(); } })));
+    };
+
+    /* ---------- the keys: the same fifteen elements for as long as the pad stands ---------- */
+    const nodes = Array.from({ length: 15 }, () => h('button', { class: 'kp-k' }));
+    keysEl.append(...nodes);
+    // a digit counts when the finger comes down (two thumbs at once give no click), Next when it is lifted while the pad stands on; what closes the pad waits for the click, or the same
+    // tap would press what lies under it. A click without a finger (a key, a check) is taken as it is
+    const keyOf = (e) => { const b = e.target.closest && e.target.closest('.kp-k'); return b && !b.classList.contains('off') ? b : null; };
+    // (typed fast on a slow phone, the clicks of two taps come after both of them: a digit is never taken from a click of a finger, and the clicks still owed to Next are counted)
+    let touched = false;
+    keysEl.addEventListener('pointerdown', (e) => { const b = keyOf(e); if (!b) return; touched = true; b._p = e.pointerId; if (!(e.timeStamp - (b._up || 0) < 500)) b._owed = 0; if (DIGIT.test(b.dataset.key)) hit(b.dataset.key); });
+    keysEl.addEventListener('pointerup', (e) => { const b = keyOf(e); if (!b || b._p !== e.pointerId) return; const k = b.dataset.key; if ((k === 'done' || k === 'skip') && run && run.next) { b._up = e.timeStamp; b._owed = (b._owed || 0) + 1; hit(k); } });
+    keysEl.addEventListener('click', (e) => { const b = keyOf(e); if (!b) return; if (e.detail && touched) { if (DIGIT.test(b.dataset.key)) return; if (b._owed > 0) { b._owed--; return; } } hit(b.dataset.key); });
+    const setKey = (n, label, k, cls) => { const sig = (typeof label === 'string' ? label : label.map((x) => x.textContent || x.innerHTML).join('|')) + '#' + k + '#' + (cls || ''); if (n._sig === sig) return; n._sig = sig; n.className = 'kp-k' + (cls ? ' ' + cls : ''); if (k) n.dataset.key = k; else delete n.dataset.key; n.replaceChildren(...(typeof label === 'string' ? [document.createTextNode(label)] : label)); };
     // ft in, in a run: one key for both marks, the feet mark first and the half inch once the feet are marked
     const ftMark = () => (!fresh && raw.indexOf("'") >= 0 ? '½' : "'");
     function drawKeys() {
-      keysEl.innerHTML = '';
-      const ft = len && unit === 'ft', dec = (len && unit !== 'mm') || o.kind === 'num', off = () => key('', '', 'off');
+      const ft = len && unit === 'ft', dec = (len && unit !== 'mm') || o.kind === 'num', off = ['', '', 'off'];
       // 00: for mm and whole numbers, where a number is long and has no point
-      const zz = o.fn ? h('button', { class: 'kp-k fn sm own', data: { key: 'own' }, onclick: () => { kept = true; api.close(); o.fn.run(); } }, o.fn.icon ? ic(o.fn.icon, 20) : null, o.fn.label) : !dec && !ft ? key('00', '00', 'fn') : null;
+      const zz = o.fn ? [[o.fn.icon ? ic(o.fn.icon, 20) : null, h('span', { text: o.fn.label })].filter(Boolean), 'own', 'fn sm own'] : !dec && !ft ? ['00', '00', 'fn'] : null;
+      const d = (k) => [k, k], del = [[ic('bksp', 24)], 'del', 'fn'];
       let rows;
-      if (run) {
+      if (isRun) {
         // board 6: Skip beside the middle row, Next two rows high with the name of the number that follows, and 0, 00
         // and Done in the last row. On the last number the tall key is Done and there is no second one
-        const fn = o.signed ? key('+/−', 'pm', 'fn') : ft ? h('button', { class: 'kp-k fn', data: { key: 'ft' }, text: ftMark() === '½' ? '½' : "ft '", onclick: () => press(ftMark()) }) : dec ? key('.', '.', 'fn') : zz;
-        const go = h('button', { class: 'kp-k go tall', data: { key: 'done' }, onclick: () => done() }, h('b', { text: run.next ? 'Next' : 'Done' }), run.next ? h('small', { text: run.next }) : null);
-        rows = [
-          key('7', '7'), key('8', '8'), key('9', '9'), key(ic('bksp', 24), 'del', 'fn'),
-          key('4', '4'), key('5', '5'), key('6', '6'), key('Skip', 'skip', 'fn sm'),
-          key('1', '1'), key('2', '2'), key('3', '3'), go,
-          key('0', '0'), fn, run.next ? key('Done', 'stop', 'fn sm') : off(),
-        ];
+        const fn = o.signed ? ['+/−', 'pm', 'fn'] : ft ? [ftMark() === '½' ? '½' : "ft '", 'ft', 'fn'] : dec ? ['.', '.', 'fn'] : zz;
+        const go = [[h('b', { text: run.next ? 'Next' : 'Done' }), run.next ? h('small', { text: run.next }) : null].filter(Boolean), 'done', 'go tall'];
+        rows = [d('7'), d('8'), d('9'), del, d('4'), d('5'), d('6'), ['Skip', 'skip', 'fn sm'], d('1'), d('2'), d('3'), go, d('0'), fn, run.next ? ['Done', 'stop', 'fn sm'] : off];
       } else rows = [
-        key('7', '7'), key('8', '8'), key('9', '9'), key(ic('bksp', 24), 'del', 'fn'),
-        key('4', '4'), key('5', '5'), key('6', '6'), ft ? key("ft '", "'", 'fn') : zz || off(),
-        key('1', '1'), key('2', '2'), key('3', '3'), dec ? key('.', '.', 'fn') : off(),
-        o.signed ? key('+/−', 'pm', 'fn') : ft ? key('½', '½', 'fn') : o.allowEmpty ? key('Clear', 'clr', 'fn sm') : off(), key('0', '0'), key(o.next ? 'Next' : 'Done', 'done', 'go'),
+        d('7'), d('8'), d('9'), del, d('4'), d('5'), d('6'), ft ? ["ft '", "'", 'fn'] : zz || off, d('1'), d('2'), d('3'), dec ? ['.', '.', 'fn'] : off,
+        o.signed ? ['+/−', 'pm', 'fn'] : ft ? ['½', '½', 'fn'] : o.allowEmpty ? ['Clear', 'clr', 'fn sm'] : off, d('0'), [o.next ? 'Next' : 'Done', 'done', 'go'],
       ];
-      for (const k of rows) keysEl.appendChild(k);
-      if (run) fitNext();
+      rows.forEach((r, i) => setKey(nodes[i], ...r));
+      if (isRun) fitNext();
     }
     /* 6.17.4 (build 150): the name on the Next key has four lines and is made smaller until it fits them, never cut.
        Build 149 was not released: on the build machine the same font is drawn a little wider, the name took one line
@@ -326,67 +367,119 @@
       }
       if (!again) { requestAnimationFrame(() => fitNext(true)); setTimeout(() => fitNext(true), 320); }
     }
+
+    // the name of a number has one line: a long one is made smaller ("From wall 2 to the staircase headroom")
+    function fitTitle(n, again) { n.style.fontSize = ''; for (let fs = 17; fs > 13 && n.clientWidth && n.scrollWidth > n.clientWidth; fs -= 0.5) n.style.fontSize = fs - 0.5 + 'px'; if (!again) requestAnimationFrame(() => fitTitle(n, true)); }
+
+    /* ---------- what stands over the keys ---------- */
     /* o.presets: chips (a list, or a function giving it, drawn again when the pad comes back); o.grid:
        short chips side by side on one line (6.3.2: G to G+5), not a row that runs off the screen;
        o.link: a function giving { text, label, run }, one quiet line under the chips with a link that
        opens a step over the pad (6.3.2: the floor height); o.valueOf: the number shown when the pad
-       comes back from such a step */
-    // the number and its conversion at the left; at the right Measure with the phone (o.extra) and the units
-    const extraEl = o.extra ? h('button', { class: 'kp-x', 'aria-label': o.extra.label, title: o.extra.label, data: { act: 'extra' }, onclick: () => { kept = true; api.close(); o.extra.run(); } }, ic(o.extra.icon || 'camera', 22)) : null;
-    const top = h('div', { class: 'kp-top' }, h('div', { class: 'kp-val' }, disp, conv), extraEl, segEl);
+       comes back from such a step.
+       7.0.0, in a run: the chips and the link stand in the second line of the head, beside "1 of 3", and that line has one height with and without them */
     // in a run the head is the number's name in the run, its place and how it stands now. What to measure is drawn on
     // the model (o.dim); the pad's own line of words shows only for a number that has no dimension to draw
     const own = () => (typeof o.sub === 'function' ? o.sub() : o.sub) || '';
     const runSub = () => [run.of > 1 ? run.at + ' of ' + run.of : '', run.how || ''].filter(Boolean).join(' · ');
-    const back = backTo(o);
+    // what a link does may close this pad a tick later: not when the pad has another number by then
+    const facade = () => { const g = gen; return Object.assign({}, api, { close: (r) => { if (g === gen) api.close(r); }, el: api.el }); };
+    const stripTo = (k) => {
+      if (!ready) settle(); if (shut) return;
+      const l = o.strip(), q = l[k]; if (!q || q.on) return;
+      if (!run) { kept = true; api.close(); q.go(); return; }
+      const n = nextOne(null); n.strip = () => l.map((x, i) => Object.assign({}, x, { on: i === k })); n.run.cell = q.key; goOn(() => q.go(), n); settle();
+    };
+    function drawStrip() {
+      const l = o.strip(), cells = l.map((q, k) => h('button', { class: (q.on ? 'on' : '') + (q.usual ? ' usual' : ''), data: { strip: q.key || k }, onclick: () => stripTo(k) }, h('small', { text: q.label }), h('b', { class: 'num', text: q.value })));
+      const many = cells.length > 4 ? h('div', { class: 'kp-row' }, cells) : null;
+      if (many) requestAnimationFrame(() => { const c = cells[l.findIndex((q) => q.on)]; if (c) many.scrollLeft = c.offsetLeft - many.offsetLeft - (many.clientWidth - c.offsetWidth) / 2; });
+      stripEl.replaceChildren(...(many ? [many] : cells), h('button', { class: 'cb gray', 'aria-label': 'Close', html: icon('x', 18, 2.4), onclick: () => api.close() }));
+    }
+    function draw() {
+      if (o.valueOf && fresh) { const v = o.valueOf(); if (v != null && isFinite(v)) o.value = v; }
+      const list = (typeof o.presets === 'function' ? o.presets() : o.presets) || [];
+      // a run can have a link of its own on its first pad (a tank put onto the headroom at once: Other position)
+      const lk = o.link ? o.link() : run && run.link ? run.link : null;
+      // chips side by side (o.grid) take the link as their last cell, in its short form: one line less (board 6)
+      const inRow = !!(lk && o.grid && list.length && lk.short);
+      const linkEl = inRow ? h('button', { class: 'kp-lk', data: { act: 'link' }, text: lk.short, onclick: () => lk.run(facade()) }) : null;
+      const presets = list.length ? h('div', { class: 'kp-pre' + (o.grid ? ' grid' : ''), style: o.grid ? { gridTemplateColumns: 'repeat(' + list.length + ', minmax(0, 1fr))' + (inRow ? ' auto' : '') } : null }, list.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { keyAt = Date.now(); take(p.value, { unit, preset: true }); } })), linkEl) : null;
+      const line = lk && !inRow ? h('div', { class: 'kp-link' }, lk.text ? h('span', { text: lk.text }) : null, h('button', { data: { act: 'link' }, text: lk.label, onclick: () => lk.run(facade()) })) : null;
+      // the number and its conversion at the left; at the right Measure with the phone (o.extra) and the units
+      const extraEl = o.extra ? h('button', { class: 'kp-x', 'aria-label': o.extra.label, title: o.extra.label, data: { act: 'extra' }, onclick: () => { const q = o; kept = true; api.close(); q.extra.run(); } }, ic(o.extra.icon || 'camera', 22)) : null;
+      if (len) drawSeg();
+      // 6.13.0: o.art, a drawing over the number (the section of a part, the size being typed in green)
+      artNow = o.art ? h('div', { class: 'kp-art', html: typeof o.art === 'function' ? o.art(fresh ? o.value : parse()) : o.art }) : null;
+      conv.hidden = false;
+      if (row) {
+        // a number without units has the room beside it for the link, when the chips fill their line
+        const beside = line && list.length > 2 && !len;
+        const hd = api.el.querySelector('.sheet-head h2'); if (hd) { hd.textContent = run.name || o.title; fitTitle(hd); }
+        place.textContent = list.length > 4 ? '' : runSub() || (o.prov ? '' : own());
+        place.hidden = !place.textContent;
+        row.replaceChildren(...[place, presets, beside ? null : line].filter(Boolean));
+        top.replaceChildren(...[h('div', { class: 'kp-val' }, disp, conv, note), beside ? line : null, extraEl, len ? segEl : null].filter(Boolean));
+        above.replaceChildren(...[artNow, top].filter(Boolean));
+      } else {
+        const sm = !isStrip && api.el.querySelector('.sheet-head .small'); if (sm && typeof o.sub === 'function') sm.textContent = own();
+        if (stripEl) drawStrip();
+        top.replaceChildren(...[h('div', { class: 'kp-val' }, disp, len || isStrip ? conv : null), extraEl, len ? segEl : null].filter(Boolean));
+        above.replaceChildren(...[stripEl, artNow, top,
+          // 7.0.0: under the strip the line of words and its link stand side by side: one line, so the view keeps its height
+          stripEl ? h('div', { class: 'kp-one' }, note, line) : note,
+          presets, stripEl ? null : line,
+          // 6.15.1 (G4): in a run of numbers, what comes after this one; Back ends the run. 6.17.4: in a run the name
+          // stands on the Next key itself
+          o.next && !run ? h('div', { class: 'kp-next', data: { next: 1 }, text: 'Next: ' + o.next }) : null].filter(Boolean));
+      }
+      drawKeys(); show();
+    }
+    const setUp = (q) => { o = q; run = q.run || null; len = q.kind === 'len' || !q.kind; unit = len ? q.unit || RP.ui.lastUnit || lastUnit : null; unusualOk = null; askBox.hidden = true; };
+    const cellOn = (q) => { const c = q.strip && q.strip().find((x) => x.on); return c ? c.key : null; };
+    const me = {
+      takes: (q) => !shut && !!q.strip === isStrip && !!q.run,
+      waits: () => !ready || !!commit,
+      /* the next number of the run on this pad: with the digits already typed for it */
+      load(q) {
+        const typed = !ready && (isStrip ? cellOn(q) === o.run.cell : (q.run.name || q.title) === o.run.name);
+        gen++; setUp(q); ready = true; kept = false;
+        if (!typed) { raw = ''; fresh = true; queue = []; }
+        if (fresh) neg = !!(q.signed && q.value < 0);
+        draw();
+        while (ready && !shut && queue.length) act(queue.shift());
+        return api;
+      },
+    };
+    const back = backTo(o0);
     // the pad stands where the tray and the tabs are: with the tray lowered the view would run on under it, so the
     // tray is raised first and the view is the window the pad leaves
     if (RP.app && RP.app.trayLow && RP.app.trayLow()) RP.app.trayLow(false);
-    // 7.0.0: the strip has the place of the head, its cross at the end of the row
-    const strip = o.strip ? o.strip() : [], cells = strip.map((q, i) => h('button', { class: (q.on ? 'on' : '') + (q.usual ? ' usual' : ''), data: { strip: q.key || i }, onclick: () => { if (q.on) return; kept = true; api.close(); q.go(); } }, h('small', { text: q.label }), h('b', { class: 'num', text: q.value })));
-    const row = cells.length > 4 ? h('div', { class: 'kp-row' }, cells) : null;
-    if (row) requestAnimationFrame(() => { const c = cells[strip.findIndex((q) => q.on)]; if (c) row.scrollLeft = c.offsetLeft - row.offsetLeft - (row.clientWidth - c.offsetWidth) / 2; });
-    const stripEl = o.strip ? h('div', { class: 'kp-strip', data: { ask: 'strip' } }, row || cells,
-      h('button', { class: 'cb gray', 'aria-label': 'Close', html: icon('x', 18, 2.4), onclick: () => api.close() })) : null;
+    setUp(o0); neg = !!(o0.signed && o0.value < 0);
     api = sheet({
-      title: stripEl ? null : (run && run.name) || o.title, sub: run ? () => runSub() || own() : o.sub, clear: true, cls: 'kpad' + (run ? ' run' : '') + (stripEl ? ' strip' : ''),
+      title: isStrip ? null : (run && run.name) || o.title, sub: isRun ? null : o.sub, clear: true, cls: 'kpad' + (isRun ? ' run' : '') + (isStrip ? ' strip' : ''),
       // in a run a touch on the model does not close the pad (that would end the run): the cross, Back or Done do
-      modal: !!run,
-      onClose: (r) => { if (RP.edit && RP.edit.dim) RP.edit.dim(null); if (run && !kept && run.stop) run.stop(); if (back) back(r); },
-      content: () => {
-        if (o.valueOf && fresh) { const v = o.valueOf(); if (v != null && isFinite(v)) o.value = v; show(); }
-        const list = (typeof o.presets === 'function' ? o.presets() : o.presets) || [];
-        // 7.0.0: a run can have a link of its own on its first pad (a tank put onto the headroom at once: Other position)
-        const lk = o.link ? o.link() : run && run.link ? run.link : null, one = !!(lk && (stripEl || (run && lk === run.link)));
-        // chips side by side (o.grid) take the link as their last cell, in its short form: one line less (board 6)
-        const inRow = !!(lk && o.grid && list.length && lk.short);
-        const linkEl = inRow ? h('button', { class: 'kp-lk', data: { act: 'link' }, text: lk.short, onclick: () => lk.run(api) }) : null;
-        const presets = list.length ? h('div', { class: 'kp-pre' + (o.grid ? ' grid' : ''), style: o.grid ? { gridTemplateColumns: 'repeat(' + list.length + ', minmax(0, 1fr))' + (inRow ? ' auto' : '') } : null }, list.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { kept = true; api.close(); o.onDone(p.value, { unit, preset: true }); } })), linkEl) : null;
-        // 6.13.0: o.art, a drawing over the number (the section of a part, the size being typed in green)
-        const artEl = o.art ? h('div', { class: 'kp-art', html: typeof o.art === 'function' ? o.art(fresh ? o.value : parse()) : o.art }) : null;
-        artNow = artEl;
-        return [
-          stripEl,
-          artEl,
-          top,
-          // 7.0.0: under the strip the line of words and its link stand side by side: one line, so the view keeps its height
-          one && !inRow ? h('div', { class: 'kp-one' }, note, h('button', { data: { act: 'link' }, text: lk.label, onclick: () => lk.run(api) })) : note,
-          run && !o.dim && runSub() && own() ? h('div', { class: 'kp-what', text: own() }) : null,
-          presets,
-          lk && !inRow && !one ? h('div', { class: 'kp-link' }, h('span', { text: lk.text }), h('button', { text: lk.label, onclick: () => lk.run(api) })) : null,
-          // 6.15.1 (G4): in a run of numbers, what comes after this one; Back ends the run. 6.17.4: in a run the name
-          // stands on the Next key itself
-          o.next && !run ? h('div', { class: 'kp-next', data: { next: 1 }, text: 'Next: ' + o.next }) : null,
-          askBox,
-          keysEl,
-        ];
+      modal: isRun,
+      onClose: (r) => {
+        shut = true; clearTimeout(timer); clearTimeout(noteT);
+        if (stands === me) stands = null;
+        if (RP.edit && RP.edit.dim) RP.edit.dim(null);
+        // closed while a confirmed number waits: it is worked out, the run ends with it
+        const c = commit; commit = null;
+        if (run && !kept && run.stop) run.stop();
+        if (c) c();
+        if (back) back(r);
       },
+      content: () => [above, h('div', { class: 'kp-askw' }, askBox), keysEl],
     });
+    api.refresh = () => { if (!shut) draw(); };
+    if (row) { const hd = api.el.querySelector('.sheet-head .m'); hd.appendChild(row); }
+    if (isRun) stands = me;
     // as high as the tray and the tabs together, never less: the tray's own handle does not show above the pad, and
     // the keys take the room there is
     const vw = document.getElementById('view');
     if (vw && vw.clientHeight > 1) { const room = Math.round(window.innerHeight - vw.getBoundingClientRect().bottom); if (room > 200) api.el.style.minHeight = room + 'px'; }
-    drawSeg(); drawKeys(); show();
+    draw();
     return api;
   }
   const keypad = pad;
@@ -415,5 +508,5 @@
     return el;
   }
 
-  RP.ui = { h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, fitLabels, lastUnit: 'mm' };
+  RP.ui = { h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, typing, later, fitLabels, lastUnit: 'mm' };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -1452,7 +1452,7 @@
         b.m = Object.assign({}, b.m || {}, { ['e' + i]: 1 });
         if (w.k.room) PL.followWalls(p, b.id, old);
       });
-      if (run && run.then) setTimeout(run.then, 120);
+      if (run && run.then) RP.ui.later(run.then, 120);
     } });
   }
   E.typeEdge = typeEdge;

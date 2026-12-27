@@ -186,18 +186,20 @@
   /* one pad after the other, all of them in the strip over the keys. from: the key to begin with; alone: this one only (a number corrected) */
   function runRoof(from, alone) {
     const keys = numbers().map((x) => x.key), start = Math.max(0, from ? keys.indexOf(from) : 0);
+    let over = false;
     const open = (at) => {
+      if (over) return;
       const list = numbers(), x = list[at], H = house();
       if (!x) return endRun();
       if (x.key === 'shape') { if (alone) shapeSheet(); else open(at + 1); return; }
-      const step = (to) => setTimeout(() => open(to), 60), then = alone ? () => A.redraw() : () => step(at + 1);
-      const run = alone ? null : { at: at + 1, of: list.length, name: '', next: list[at + 1] ? list[at + 1].label : null, then, skip: () => step(at + 1), stop: () => { A.redraw(); } };
+      const step = (to) => RP.ui.later(() => open(to), 60), then = alone ? () => A.redraw() : () => step(at + 1), nx = list[at + 1];
+      const run = alone ? null : { at: at + 1, of: list.length, name: '', next: nx ? nx.label : null, peek: nx ? { name: nx.name, next: (list[at + 2] || {}).label || null, keys: nx.key === 'faces' ? DEGREES : null } : null, then, skip: () => step(at + 1), stop: () => { over = true; A.redraw(); } };
       const strip = () => numbers().map((y, k) => ({ key: y.key, label: y.label, value: y.value, usual: y.usual, on: k === at, go: () => step(k) }));
       const len = (i) => ({ dim: () => B().dims.side(house(), i), min: 500, max: 300000, usual: [2000, 40000], usualName: 'a side of the roof', value: x.now, onDone: (v) => { setLen(i, v); then(); } });
       const o = x.i != null ? Object.assign(len(x.i), { title: x.name, hint: H.par ? 'Inside the parapet, wall to wall' : 'Edge to edge' }) :
         x.key === 'par' ? { title: x.name, hint: 'Roof surface to its top. 0: no parapet', value: x.now, min: 0, max: 3000, usual: [0, 1800], usualName: 'a parapet height', dim: () => parDim(), onDone: (v) => { setPar(v); then(); } } :
         x.key === 'rise' ? { title: x.name, hint: 'Top of the walls to the ridge', value: x.now, min: 50, max: 8000, onDone: (v) => { B().setBlock(H.id, (y) => { y.pitch = Object.assign({}, y.pitch, { rise: v }); }, { keepPanels: true }); then(); } } :
-        facesPad(then, step, at);
+        facesPad(then, step, at, () => { over = false; });
       if (x.key === 'l' && !alone) o.link = () => ({ text: '', label: shapeWord(H.b.pts) + ' \u203a', run: (api) => { shapeSheet(); setTimeout(() => api.close(), 0); } });
       pad(Object.assign({ run, strip }, o));
     };
@@ -208,14 +210,17 @@
   function parDim() { const H = house(), v = G.ccw(H.poly)[0], c = CAM.state().pos, q = H.poly.reduce((a, x) => (Math.hypot(x[0] - c[0] * 1000, x[1] + c[2] * 1000) < Math.hypot(a[0] - c[0] * 1000, a[1] + c[2] * 1000) ? x : a), v), hh = (H.par && H.par.h) || A.S.parapetH; return { a: [q[0], q[1], H.top], b: [q[0], q[1], H.top + hh], frame: H.poly.map((x) => [x[0], x[1], H.top]) }; }
   function setLen(i, v) { B().setBlock(house().id, (x, p) => { const old = x.pts.map((q) => q.slice()), rect = PL.isRect(x.pts); x.pts = PL.edgeLenPts(x.pts, i, v); x.m = Object.assign({}, x.m, { ['e' + i]: 1 }, rect ? { ['e' + (i + 2) % 4]: 1 } : {}); PL.followWalls(p, x.id, old); }, first() ? { keepPanels: true } : undefined); }
   function setPar(v) { B().setBlock(house().id, (x) => { if (!v) x.par = null; else { x.par = Object.assign({ t: A.S.parapetT }, x.par || {}, { h: v }); delete x.par.hs; } x.m = Object.assign({}, x.m, { par: 1 }); }, first() ? { keepPanels: true } : undefined); }
+  const DEGREES = (AD.DEGREES = { kind: 'int', unit: '\u00b0', fn: { label: 'Compass', icon: 'compass' } });
+  // the facing as one of the numbers still to be measured
+  AD.facing = (run) => pad(Object.assign({ run }, facesPad(() => run.then(), () => AD.facing(run), 0, () => {})));
   /* the way the front looks out: degrees typed, or read with the phone, or one of eight directions (rough: it stays to measure) */
-  function facesPad(then, step, at) {
+  function facesPad(then, step, at, on) {
     const back = () => step(at);
     return { kind: 'int', unit: '\u00b0', title: 'House facing', value: plan().site.faces == null ? null : Math.round(plan().site.faces), min: 0, max: 360,
       hint: 'Degrees from north the front faces', live: (v) => (v == null ? '' : Math.round(v) + '\u00b0 is ' + RP.sun.compass(v % 360)),
       fn: { label: 'Compass', icon: 'compass', run: () => RP.tools.compass({ title: 'House facing', sub: 'Hold the phone flat, away from steel. Point its top edge straight out from the front of the house.', onDone: (v) => { setFaces(v, 'compass'); then(); }, onCancel: back }) },
       // the eight directions, the shadow of the sun, the satellite image
-      link: () => ({ text: '', label: 'Other ways \u203a', run: (api) => { B().direction({ then, skip: then, stop: back }); setTimeout(() => api.close(), 0); } }),
+      link: () => ({ text: '', label: 'Other ways \u203a', run: (api) => { B().direction({ then, skip: then, stop: back }); setTimeout(() => { api.close(); on(); }, 0); } }),
       onDone: (v) => { setFaces(v % 360, 'typed'); then(); } };
   }
   function setFaces(v, how) { A.change((p) => { PL.setFaces(p, Math.round(v * 10) / 10, A.S); p.site.facesHow = how; }, first() ? { keepPanels: true } : { placeAgain: true }); }
@@ -245,10 +250,13 @@
   }
   /* numbers that make an outline together: asked one by one with all of them in the strip; the outline follows each */
   function shapeRun(list, draw, done) {
+    let over = false;
+    const roof = pitched(house().b) ? ['rise', 'Ridge'] : ['par', 'Parapet'];
     const open = (at) => {
-      const x = list[at], step = (k) => setTimeout(() => open(k), 60);
-      const then = () => (at + 1 < list.length ? step(at + 1) : done());
-      pad({ run: { at: at + 1, of: list.length, name: '', next: at + 1 < list.length ? list[at + 1].label : 'Parapet', then, skip: then, stop: () => A.redraw() },
+      if (over) return;
+      const x = list[at], step = (k) => RP.ui.later(() => open(k), 60), nx = list[at + 1];
+      const then = () => { if (over) return; if (nx) step(at + 1); else done(); };
+      pad({ run: { at: at + 1, of: list.length, name: '', next: nx ? nx.label : roof[1], peek: { name: nx ? nx.name : roof[1], cell: nx ? nx.key : roof[0], next: (list[at + 2] || {}).label || (nx ? roof[1] : 'Facing') }, then, skip: then, stop: () => { over = true; A.redraw(); } },
         strip: () => list.map((y, k) => ({ key: y.key, label: y.label, value: mm(y.v), usual: !y.typed, on: k === at, go: () => step(k) })),
         title: x.name, hint: x.hint, value: x.v, min: 200, max: 300000, dim: x.dim ? () => x.dim() : null, check: (v) => { const o = x.v; x.v = v; const r = draw(false); x.v = o; return r || ''; }, onDone: (v) => { x.v = Math.round(v); x.typed = true; draw(true); then(); } });
     };
@@ -319,7 +327,7 @@
 
   /* ---------- 2: on the roof ---------- */
   const countOf = (kind) => { const W = world(); if (kind === 'theirs') return st.res.tables.filter((g) => !g.ours && (W.by.get(g.on) || {}).own).length; const pre = PL.PRESETS[kind]; return W.list.filter((w) => (w.own || onGround(kind)) && (kind === 'tank' ? w.kind === 'tank' || w.kind === 'stand' : kind === 'palm' ? w.kind === 'tree' && w.b.form === 'palm' : pre ? w.b.name === pre.label : w.kind === kind) && !(kind === 'neighbour' && w.parent)).length; };
-  const tile = (kind, o) => { const n = countOf(kind); return h('button', { class: 'tile' + (o && o.on ? ' on' : ''), data: { kind }, onclick: () => (o && o.on ? A.setMode(null) : AD.choose(kind)) }, kind === 'theirs' || kind === 'table' ? h('i', { class: 'th', html: icon(kind === 'theirs' ? 'panel' : 'table', 26) }) : RP.thumbs.el(kind === 'palm' ? 'tree' : kind, 36), h('span', { text: nameOf(kind) }), n ? h('i', { class: 'n num', text: String(n) }) : null); };
+  const tile = (kind, o) => { const n = countOf(kind); return h('button', { class: 'tile' + (o && o.on ? ' on' : ''), data: { kind }, onclick: () => (o && o.on ? A.setMode(null) : AD.choose(kind)) }, kind === 'theirs' || kind === 'table' ? h('i', { class: 'th', html: icon(kind === 'theirs' ? 'panel' : 'table', 26) }) : RP.thumbs.el(kind, 36), h('span', { text: nameOf(kind) }), n ? h('i', { class: 'n num', text: String(n) }) : null); };
   const allTile = (o) => h('button', { class: 'tile', data: { kind: 'all' }, onclick: () => AD.all(o) }, ic('search', 24), h('span', { text: 'All objects' }));
   function onStep(t) {
     t.appendChild(h('div', { class: 'ad-g', data: { ask: 1 } }, AD.first(plan()).map((k) => tile(k)), allTile()));
@@ -356,7 +364,7 @@
   AD.all = function (o) {
     let q = '';
     const box = h('div', { class: 'ad-all' });
-    const one = (k) => h('button', { class: 'adt', data: { kind: k }, onclick: () => { api.close(); AD.choose(k); } }, k[0] === '@' || k === 'theirs' || k === 'table' ? h('i', { class: 'th', html: icon(k === 'theirs' ? 'panel' : k === 'table' ? 'table' : k === '@faces' ? 'compass' : k === '@rail' || k === '@open' || k === '@par' ? 'wall' : 'roof', 30) }) : RP.thumbs.el(k === 'palm' ? 'tree' : k, 56), h('span', { text: nameOf(k) }));
+    const one = (k) => h('button', { class: 'adt', data: { kind: k }, onclick: () => { api.close(); AD.choose(k); } }, k[0] === '@' || k === 'theirs' || k === 'table' ? h('i', { class: 'th', html: icon(k === 'theirs' ? 'panel' : k === 'table' ? 'table' : k === '@faces' ? 'compass' : k === '@rail' || k === '@open' || k === '@par' ? 'wall' : 'roof', 30) }) : RP.thumbs.el(k, 56), h('span', { text: nameOf(k) }));
     const draw = () => {
       const hit = AD.find(q);
       box.innerHTML = '';
@@ -530,7 +538,8 @@
   /* the numbers of a thing just placed, in the order a tape gives them. walls: the walls its distance is asked from; moved: only its place */
   function steps(id, walls, moved) {
     const w = A.block(id), b = w.b, P = B().pads, out = [], of = ' of ' + PL.theName(w.label), one = () => A.block(id);
-    const add = (short, open, name) => out.push({ name: name || short + of, short, open: (run) => (one() ? open(one(), run) : false) });
+    // keys: what the pad needs to know of a number before it is its turn, where it is no length in mm
+    const add = (short, open, name, keys) => out.push({ name: name || short + of, short, keys, open: (run) => (one() ? open(one(), run) : false) });
     const dist = (i) => add('From wall ' + (i + 1), (x, run) => { const d = PL.gapTo(world(), x, i); return d ? P.dist(x, { i, d: Math.round(d.d), e: d.e, inside: d.inside }, run) : false; }, 'From wall ' + (i + 1) + ' to ' + PL.theName(w.label));
     const size = (a, c) => { add(a || 'Length', (x, run) => P.side(x, 0, null, run)); add(c || 'Width', (x, run) => P.side(x, 1, null, run)); }, tall = () => add('Height', (x, run) => P.height(x, run));
     if (!moved) {
@@ -543,8 +552,8 @@
     }
     if (w.parent && !b.att && w.kind !== 'part') { if (w.own || w.shape === 'tower') for (const i of walls) dist(i); }
     else if (w.kind === 'neighbour') { const d = PL.wallDists(world(), w)[0]; if (d) add('Gap to wall ' + (d.i + 1), (x, run) => { const y = PL.wallDists(world(), x)[0]; return y ? P.dist(x, y, run) : false; }); }
-    else if (w.kind === 'powerline') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run)); }
-    else if (!w.parent && w.k.group === 'around') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run)); add('Direction', (x, run) => bearingPad(x, run)); }
+    else if (w.kind === 'powerline') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), null, { unit: 'm' }); }
+    else if (!w.parent && w.k.group === 'around') { add('Distance', (x, run) => P.distance(x, PL.fromHouse(world(), x), run), null, { unit: 'm' }); add('Direction', (x, run) => bearingPad(x, run), null, DEGREES); }
     // the other columns stand where this one has its place: the grid is asked last
     if (w.kind === 'stub' && !moved && !b.set) add('Grid', (x, run) => gridPad(x, run), 'Columns in a grid');
     return out;
@@ -587,7 +596,7 @@
   }
   /* a compass direction from the house by degrees or the phone's compass; it is kept when the facing is corrected (b.dir) */
   function bearingPad(w, run) {
-    const at = PL.fromHouse(world(), w), t = PL.low(w.label), set = (v) => { AD.placeFrom(w, PL.fromHouse(world(), w).d, v % 360, true); if (run && run.then) setTimeout(run.then, 120); };
+    const at = PL.fromHouse(world(), w), t = PL.low(w.label), set = (v) => { AD.placeFrom(w, PL.fromHouse(world(), w).d, v % 360, true); if (run && run.then) RP.ui.later(run.then, 120); };
     pad({ run, kind: 'int', unit: '\u00b0', title: 'Direction of ' + PL.theName(w.label), hint: 'Compass direction from the centre of the roof', live: (v) => (v == null ? '' : Math.round(v) + '\u00b0 is ' + RP.sun.compass(v % 360) + ' of the house'), value: Math.round(at.bearing), min: 0, max: 360, dim: () => B().dims.gap(A.block(w.id) || w),
       fn: { label: 'Compass', icon: 'compass', run: () => RP.tools.compass({ title: 'Direction of the ' + t, sub: 'Stand at the centre of the roof. Hold the phone flat, at arm\u2019s length from steel. Point its top edge at the centre of the ' + t + '.', onDone: set, onCancel: () => { const b = A.block(w.id); if (b) bearingPad(b, run); else if (run && run.stop) run.stop(); } }) }, onDone: set });
   }
@@ -671,8 +680,9 @@
     for (const { i, e } of sides()) {
       const a = sideAt(i), s = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * 120, (e.a[1] + e.b[1]) / 2 + e.n[1] * 120, z);
       if (!s) continue;
-      const n = label(s, '<small>' + (i + 1) + '</small>' + (a ? a.text : ''), 'sd' + (i === st.side ? '' : ' w'), () => { st.side = i; A.redraw(); }); n.dataset.side = i;
-      if (a && a.w && (a.n == null || a.n > 0)) { const m = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * Math.max(1400, a.gap / 2 + 700), (e.a[1] + e.b[1]) / 2 + e.n[1] * Math.max(1400, a.gap / 2 + 700), z); if (m) { if (Math.hypot(m[0] - s[0], m[1] - s[1]) < 34) m[1] += m[1] < s[1] ? -30 : 30; const g = label(m, a.gap ? mm(a.gap) : 'Touching', 'dd' + (a.w.b.m && a.w.b.m.pos ? '' : ' g'), () => gapPad(i)); g.dataset.gap = i; } }
+      // the full label at the side that is asked only: at rest a small number, or the labels would lie over the panels
+      const n = label(s, i === st.side ? '<small>' + (i + 1) + '</small>' + (a ? a.text : '') : String(i + 1), i === st.side ? 'sd' : 'sn', () => { st.side = i; A.redraw(); }); n.dataset.side = i; n.setAttribute('aria-label', 'Side ' + (i + 1) + (a ? ', ' + a.text : ', not entered'));
+      if (a && a.w && (a.n == null || a.n > 0) && (i === st.side || !(a.w.b.m && a.w.b.m.pos))) { const m = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * Math.max(1400, a.gap / 2 + 700), (e.a[1] + e.b[1]) / 2 + e.n[1] * Math.max(1400, a.gap / 2 + 700), z); if (m) { if (Math.hypot(m[0] - s[0], m[1] - s[1]) < 34) m[1] += m[1] < s[1] ? -30 : 30; const g = label(m, a.gap ? mm(a.gap) : 'Touching', 'dd' + (a.w.b.m && a.w.b.m.pos ? '' : ' g'), () => gapPad(i)); g.dataset.gap = i; } }
     }
   };
   AD.marks = function () {

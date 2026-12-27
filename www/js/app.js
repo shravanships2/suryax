@@ -394,11 +394,14 @@
     A.gainLater();
   };
   let layT = 0;
+  /* 7.0.0: work in the background stands back while a finger is on the view or a number is being entered: a slice of it begins only between them */
+  const hands = () => RP.edit.touching() || RP.ui.typing();
+  const between = (off) => new Promise((ok) => { const go = () => (!(off && off()) && hands() ? setTimeout(go, 60) : ok()); setTimeout(go, 0); });
   function laySoon() {
     clearTimeout(layT); state.layDue = true;
     layT = setTimeout(() => {
       if (!state.plan || !state.layDue || state.screen !== 'edit') return;
-      if (RP.ui.sheetOpen() || state.mode || RP.edit.dragging() || RP.edit.touching()) { laySoon(); return; }
+      if (RP.ui.sheetOpen() || state.mode || RP.edit.dragging() || hands()) { laySoon(); return; }
       A.layNow();
     }, 500);
   }
@@ -458,7 +461,7 @@
     const before = JSON.stringify(state.plan), key = layoutKey(state.plan);
     const p = JSON.parse(before);
     let r;
-    try { r = await RP.layout.place(p, A.S, { pause: () => new Promise((res) => setTimeout(res, 0)), cancelled: () => job !== state.job }); } catch (e) { console.log('ROOFAPP error layout ' + (e && e.stack)); r = null; }
+    try { r = await RP.layout.place(p, A.S, { pause: () => between(() => job !== state.job), cancelled: () => job !== state.job }); } catch (e) { console.log('ROOFAPP error layout ' + (e && e.stack)); r = null; }
     if (job !== state.job) return;
     state.busy = false;
     if (!r) { A.redraw(); return; }
@@ -504,7 +507,7 @@
       state.gainBusy = true;
       let g = null;
       try {
-        const r = await RP.layout.best(plan, A.S, { ids, pause: () => new Promise((ok) => setTimeout(ok, 0)), cancelled: stop });
+        const r = await RP.layout.best(plan, A.S, { ids, pause: () => between(stop), cancelled: stop });
         if (r && !stop()) {
           const r0 = R.evaluate(plan, A.S); R.shadeOf(plan, A.S, r0);
           for (const x of r.tables) { const t = plan.tables.find((y) => y.id === x.id); if (t) Object.assign(t, { on: x.on, cx: x.cx, cy: x.cy, az: x.az, skip: x.skip }, x.size ? { size: x.size } : {}); }
@@ -607,12 +610,14 @@
   A.topBox = () => A.fitBox({ around: 3500 });
   A.scheduleShade = function () {
     clearTimeout(state.shadeTimer);
+    // 7.0.0: while a new plan is built up there are no tables to shade: counted when they are laid out (setTab)
+    if (RP.adding.first1() && state.tab === 'build') { state.shadeDue = false; return; }
     state.shadeDue = true;
     state.shadeTimer = setTimeout(A.shadeNow, 260);
   };
   A.shadeNow = function () {
     const res = state.res;
-    if (!res || !state.plan || RP.edit.dragging()) { if (res) A.scheduleShade(); else state.shadeDue = false; return; }
+    if (!res || !state.plan || RP.edit.dragging() || RP.ui.typing()) { if (res) A.scheduleShade(); else state.shadeDue = false; return; }
     clearTimeout(state.shadeTimer);
     state.shadeDue = false;
     try { R.shadeOf(state.plan, A.S, res); } catch (e) { console.log('ROOFAPP error shade ' + (e && e.stack)); return; }
@@ -629,7 +634,7 @@
   let settleJob = 0;
   function settle(res) {
     const job = ++settleJob, p = state.plan, off = () => job !== settleJob || state.res !== res || state.plan !== p;
-    const pause = () => new Promise((ok) => { const go = () => (!off() && RP.edit.touching() ? setTimeout(go, 90) : ok()); setTimeout(go, 0); });
+    const pause = () => between(off);
     (async () => {
       await pause();
       if (off()) return;
@@ -653,7 +658,7 @@
     if (state.year && state.year.key === key) return state.year.promise;
     const job = { key, data: null };
     state.year = job;
-    const pause = () => new Promise((ok) => setTimeout(ok, 0)), cancelled = () => state.year !== job;
+    const cancelled = () => state.year !== job, pause = () => between(cancelled);
     job.promise = (async () => {
       await pause();
       if (cancelled()) return null;
@@ -754,6 +759,7 @@
     if (state.add) RP.adding.modeOff();
     state.bare = null;
     if (t !== 'build') A.layNow();
+    if (t !== 'build' && state.res && !state.res.shade && !state.shadeDue) A.scheduleShade();
     A.sceneSync();
     A.redraw();
   };

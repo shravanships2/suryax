@@ -889,7 +889,7 @@
   }
   /* 7.0.0: existing panels just placed: rows, columns and the two distances, one pad after the other */
   P.theirRun = function (id, done, moved) {
-    const T = () => A.table(id), num = (key, name, max) => ({ name, short: name, open: (run) => (T() ? pad({ run, kind: 'int', title: name, value: T().t[key], min: 1, max, onDone: (v) => { setTable(id, (x) => { x[key] = v; x.skip = []; }); setTimeout(run.then, 120); } }) : false) });
+    const T = () => A.table(id), num = (key, name, max) => ({ name, short: name, keys: { kind: 'int' }, open: (run) => (T() ? pad({ run, kind: 'int', title: name, value: T().t[key], min: 1, max, onDone: (v) => { setTable(id, (x) => { x[key] = v; x.skip = []; }); RP.ui.later(run.then, 120); } }) : false) });
     const g0 = T(); if (!g0 || !g0.surf) return done && done();
     const dist = (i) => ({ name: 'Existing panels from wall ' + (i + 1), short: 'From wall ' + (i + 1), open: (run) => { const g = T(), d = g && PL.distsFrom(g.foot, g.surf.inner, true, g.surf.cont ? g.surf : null).find((x) => x.i === i); if (!d) return false; typeDist(g, d, false, run); } });
     RP.build.runOf((moved ? [] : [num('rows', 'Rows, low to high edge', 12), num('cols', 'Panels in a row', 40)]).concat(PL.distsFrom(g0.foot, g0.surf.inner, true, g0.surf.cont ? g0.surf : null).slice(0, 2).map((d) => dist(d.i))), { end: done });
@@ -1121,7 +1121,7 @@
   }
   P.typeDist = (g, d) => typeDist(g, d);
   function typeDist(g, d, block, run) {
-    pad({ run, dim: block ? null : () => RP.build.dims.table(A.table(g.id) || g, d), title: (block ? 'Civil block from wall ' : 'From wall ') + (d.i + 1), sub: block ? 'Inside face of the wall to the nearest edge of the civil blocks.' : 'Inside face of the wall to the panel edge.', value: d.d, min: 0, max: 100000, onDone: (v) => { setTable(g.id, (x) => { const m = v - d.d; x.cx = Math.round(x.cx - d.e.n[0] * m); x.cy = Math.round(x.cy - d.e.n[1] * m); }, 'pos'); if (run && run.then) setTimeout(run.then, 120); } });
+    pad({ run, dim: block ? null : () => RP.build.dims.table(A.table(g.id) || g, d), title: (block ? 'Civil block from wall ' : 'From wall ') + (d.i + 1), sub: block ? 'Inside face of the wall to the nearest edge of the civil blocks.' : 'Inside face of the wall to the panel edge.', value: d.d, min: 0, max: 100000, onDone: (v) => { setTable(g.id, (x) => { const m = v - d.d; x.cx = Math.round(x.cx - d.e.n[0] * m); x.cy = Math.round(x.cy - d.e.n[1] * m); }, 'pos'); if (run && run.then) RP.ui.later(run.then, 120); } });
   }
   /* 6.16.0 (Bharat, 22 Dec: "even when the structure is spawned it spawns in the best place"): the copy of a table of the
      kit goes to the best free place, with the same panels and column height; where there is none it stands beside the

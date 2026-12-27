@@ -13,8 +13,8 @@
   const PX = 168;                       // drawn at this size; shown at 64 px or less, on a screen up to 2.6 times as fine
   const STORE = 'suryax.thumbs';
   // the kinds of the Add sheet that are not a kind of block: each named with the blocks it is made of
-  const ALSO = ['nmumty', 'gate1', 'gate2'].concat(Object.keys(PL.PRESETS));   // 6.18.2: a preset by its own picture
-  const ICON = { nmumty: 'house', gate1: 'gate', gate2: 'gate', table: 'table', theirs: 'panel' };
+  const ALSO = ['nmumty', 'gate1', 'gate2', 'palm'].concat(Object.keys(PL.PRESETS));   // 6.18.2: a preset by its own picture; 7.0.0: the coconut palm, a tree by its form
+  const ICON = { palm: 'tree', nmumty: 'house', gate1: 'gate', gate2: 'gate', table: 'table', theirs: 'panel' };
   const cache = new Map();              // kind: a data URL, or null where it cannot be drawn
   const asked = new Map();              // kind: the elements waiting for it
   let queue = [], running = false, loaded = false, stamp = '';
@@ -65,7 +65,7 @@
   function sceneOf(kind) {
     const K = PL.KINDS, st = S();
     const pre = PL.PRESETS[kind];
-    const k = K[pre ? pre.kind : kind === 'nmumty' ? 'neighbour' : /^gate[12]$/.test(kind) ? 'gate' : kind];
+    const k = K[pre ? pre.kind : kind === 'nmumty' ? 'neighbour' : kind === 'palm' ? 'tree' : /^gate[12]$/.test(kind) ? 'gate' : kind];
     if (!k) return null;
     const small = k.wall || kind === 'floor' || kind === 'part';
     const p = PL.newPlan(st, small ? { l: 4200, w: 3600, floors: 1, faces: 180, measured: true } : { l: 14000, w: 14000, floors: 1, faces: 180, measured: true });
@@ -92,9 +92,10 @@
       opt = gate ? { yaw: -24, pitch: 14 } : { yaw: -38, pitch: 16, focus: [b.id], margin: kind === 'balcony' ? 0.22 : 0.3 };
     } else if (k.group === 'around') {
       // beside the house, alone
-      const real = kind === 'nmumty' ? 'neighbour' : kind;
+      const real = kind === 'nmumty' ? 'neighbour' : kind === 'palm' ? 'tree' : kind;
       const b = PL.makeBlock(p, real, [c[0] + 40000, c[1]], real === 'neighbour' ? { l: 7000, w: 9000, floors: 2 } : {});
       if (real === 'neighbour') { b.how = 'floors'; b.par = { h: st.parapetH || 900, t: st.parapetT || 150 }; }
+      if (kind === 'palm') { b.form = 'palm'; b.h = 9000; b.trunk = Math.round(9000 * PL.TREES.palm.trunk); b.d = 4000; }
       push(b);
       if (kind === 'nmumty') {
         const bc = G.centroid(b.pts), m = push(PL.makeBlock(p, 'mumty', [bc[0] - 1800, bc[1] + 2600], { on: b.id }));
