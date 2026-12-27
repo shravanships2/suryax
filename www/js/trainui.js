@@ -451,14 +451,15 @@
       h('div', { class: 'seg tr-seg', data: { tr: 'tabs' } }, [['plans', 'Sample plans'], ['guides', 'Guides']].map(([key, word]) => h('button', { class: tabNow === key ? 'on' : '', data: { tab: key }, text: word, onclick: () => { tabNow = key; api.refresh(); api.body.scrollTop = 0; } }))),
       tabNow === 'plans' ? [
         h('div', { class: 'chips tr-levels', data: { tr: 'levels' } }, TR.LEVELS.map(([key, word]) => h('button', { class: 'chip' + (level === key ? ' on' : ''), data: { level: key }, onclick: () => { level = key; api.refresh(); api.body.scrollTop = 0; } }, word, h('i', { text: String(TR.PLANS.filter((x) => x.level === key).length) })))),
-        h('div', { class: 'tr-list', data: { tr: 'plans' } }, TR.PLANS.filter((x) => x.level === level).map((x) => {
+        // 7.0.0: a sample plan is a row as a plan on Home: its picture, its name, one line of facts, then what it shows
+        h('div', { class: 'g tr-list', data: { tr: 'plans' } }, TR.PLANS.filter((x) => x.level === level).map((x) => {
           const d = D.plans[x.id];
-          return h('button', { class: 'tr-card', data: { plan: x.id }, onclick: () => { api.close(); T.plan(x.id); } },
+          return h('button', { class: 'c tr-card', data: { plan: x.id }, onclick: () => { api.close(); T.plan(x.id); } },
             T.pic(x.id),
-            h('span', { class: 'tr-m' },
-              h('span', { class: 'tr-h' }, h('b', { text: x.title }), h('b', { class: 'num', text: x.size })),
-              h('small', { text: x.plot }),
-              h('small', { text: x.site }),
+            h('span', { class: 'm' },
+              h('span', { class: 't', text: x.title }),
+              h('span', { class: 's', text: x.size + ' · ' + x.plot }),
+              h('span', { class: 's', text: x.site }),
               d ? h('span', { class: 'tr-res num', data: { res: x.id }, text: d.panels + ' panels · ' + U.num(d.units) + ' units a year*' }) : null,
               h('span', { class: 'tr-shows' }, x.shows.map((s) => h('i', { text: s })))));
         })),

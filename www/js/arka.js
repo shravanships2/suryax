@@ -359,22 +359,23 @@
     // 6.19.1: the rows of the list to come, until it is there
     const note = h('p', { class: 'cap', hidden: true }), rows = RP.motion.rows(5, true);
     const inp = h('input', { type: 'search', placeholder: 'Lead code, name or phone', oninput: () => { clearTimeout(timer); timer = setTimeout(load, 350); } });
-    const api = sheet({ title: o.title || 'Select lead', sub: 'Assigned leads from Arka. Today\'s visits and surveys are listed first.', tall: true, content: () => [
+    const api = sheet({ title: o.title || 'Select lead', sub: 'Today\'s visits and surveys first', tall: true, content: () => [
       h('div', { class: 'field', style: { marginTop: '4px' } }, h('div', { class: 'inp lg-find' }, h('span', { class: 'i', html: icon('search', 18) }), inp)),
       note, rows, list,
       o.without ? h('div', { class: 'acts pad', style: { marginTop: '16px' } }, h('button', { class: 'bt gy bl', text: 'Continue without a lead', onclick: () => { api.close(); o.without(); } })) : null,
-      o.without ? h('p', { class: 'cap', text: 'A plan without a lead is saved on this phone only. Link it to a lead later from the plan menu.' }) : null,
+      o.without ? h('p', { class: 'cap', text: 'Without a lead a plan is saved on this phone only.' }) : null,
     ] });
     const row = (l) => h('button', { class: 'c lead', data: { lead: l.code || '' }, onclick: () => { api.close(); o.onPick(l); } },
       h('span', { class: 'it soft', html: icon('user', 18) }),
+      // 7.0.0: the name has the whole line, as a plan's on Home; the visit, the survey and the plans are a line of their own (beside the name they broke it in two at 360 px)
       h('div', { class: 'm' },
-        h('div', { class: 't', text: [l.code, l.name || 'No name'].filter(Boolean).join(' · ') }),
-        h('div', { class: 's', text: [l.area || l.address, l.phone].filter(Boolean).join(' · ') || ' ' })),
-      h('div', { class: 'r' },
+        h('div', { class: 't', text: l.name || 'No name' }),
+        h('div', { class: 's', text: [l.code, l.area || l.address, l.phone].filter(Boolean).join(' · ') }),
+        !l.visit_today && !l.survey_at && !l.plans ? null : h('div', { class: 'tl' },
         l.visit_today ? h('span', { class: 'tg mint', text: 'Visit ' + new Date(l.visit_today).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }) }) : null,
         // a technical survey asked of this person: its time today, else its day
         l.survey_at ? h('span', { class: 'tg mint', data: { survey: '1' }, text: 'Survey ' + surveyWhen(l.survey_at) }) : null,
-        l.plans ? h('span', { class: 'tg out', text: l.plans === 1 ? '1 plan' : l.plans + ' plans' }) : null));
+        l.plans ? h('span', { class: 'tg out', text: l.plans === 1 ? '1 plan' : l.plans + ' plans' }) : null)));
     async function load() {
       const my = ++seq;
       let r;

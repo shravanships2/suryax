@@ -57,3 +57,6 @@ html.hc .inp::placeholder{color:#5A5A60}
 .sheet.set .field .hint{padding:8px 0 0}
 .sheet.set .acts.pad+.g{margin-top:14px}
 .kv.inv .ck{margin-left:4px}
+/* the tables of a structure type side by side, in one line */
+.chips.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:6px}
+.chips.cols .chip{padding:0 4px;justify-content:center;font-size:13.5px;min-width:0}

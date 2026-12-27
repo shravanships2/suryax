@@ -140,6 +140,7 @@
     RP.full.leave();
     if (state.plan) await A.save(true);
     state.plan = null; state.res = null; state.sel = null; state.temp = null;
+    state.job++; state.busy = false;     // (7.0.0: a layout that was still being worked out for the plan left ended in a fault of the page)
     RP.store.set('open.plan', null);
     A.edges();
     // 6.0: with Arka's address in the build, nobody gets past the login screen without an Arka login
@@ -321,6 +322,7 @@
     clearTimeout(state.saveTimer);
     state.plan = null; state.res = null; state.sel = null;
     state.temp = null;
+    state.job++; state.busy = false;
     if (t.from) { await A.openPlan(t.from); if (state.screen !== 'edit') return; }
     else await A.showHome();
     if (t.back) t.back();
@@ -380,7 +382,7 @@
     // holds the page: the 3D drawing started, the site built, the result worked out
     const wait = RP.motion.calm() ? null : RP.motion.screen($('view'), state.temp ? 'Opening sample plan' : 'Opening plan', 'open');
     if (wait) {
-      $('ttName').textContent = p.site.customer || p.title || 'Plan'; $('ttSub').textContent = '';
+      $('ttName').textContent = p.site.customer || p.title || 'Plan'; $('ttSub').textContent = ''; $('ttSub')._key = null;
       $('tray').replaceChildren(RP.motion.cards());
       await RP.motion.painted();
       if (state.plan !== p || state.screen !== 'edit') { wait.gone(true); return; }
@@ -483,8 +485,9 @@
   /* what the placing depends on: the blocks, the direction, the solar settings, existing panels */
   /* 6.17.0: siteKey: the roof and the system without its size and its tables (what Size comparison depends on);
      sizeKey: with the size (the options of Layout options); layoutKey: with the chosen sets and the locked tables */
-  // (7.0.0: and the plan's city, the part of the roof in use)
-  const siteKey = (p) => JSON.stringify([p.site.cityId || 0, p.scope || 0, p.use || 0, p.blocks, p.site.faces, p.solar.watt, p.solar.L, p.solar.W, p.solar.gap, p.solar.structure, p.solar.kit || null, p.solar.facing, p.solar.wallGap, p.tables.filter((t) => t.ours === false)]);
+  // (7.0.0: and the plan's city, the part of the roof in use, the rules it is worked out by)
+  const rulesKey = (p) => { const S = RP.cities.settings(p, A.S); return PL.RULES.map((k) => S[k]); };
+  const siteKey = (p) => JSON.stringify([p.site.cityId || 0, rulesKey(p), p.scope || 0, p.use || 0, p.blocks, p.site.faces, p.solar.watt, p.solar.L, p.solar.W, p.solar.gap, p.solar.structure, p.solar.kit || null, p.solar.facing, p.solar.wallGap, p.tables.filter((t) => t.ours === false)]);
   const sizeKey = (p) => siteKey(p) + JSON.stringify(p.solar.target === undefined ? 0 : p.solar.target);
   const layoutKey = (p) => sizeKey(p) + JSON.stringify([p.solar.sets || null, p.tables.filter((t) => t.ours !== false && t.locked)]);
   A.siteKey = () => (state.plan ? siteKey(state.plan) : '');
@@ -916,6 +919,13 @@
     if (!state.trayLow && Date.now() < pillUntil) { pillUntil = 0; pillDraw(); }
   }
 
+  /* the line under the name in the top bar: with the address where the whole of it has room, without it on a narrow phone (to 6.21.0 it ended in dots) */
+  function subLine(text, more) {
+    const el = $('ttSub'), key = text + more + '|' + root.innerWidth;
+    if (el._key === key && el.clientWidth) return;
+    el.textContent = text + more; el._key = key;
+    if (more && el.scrollWidth > el.clientWidth + 1) el.textContent = text;
+  }
   /* ---------- the screen ---------- */
   A.redraw = function (part) {
     if (state.screen !== 'edit' || !state.plan) return;
@@ -925,7 +935,7 @@
     $('ttName').textContent = t ? t.title || 'Sample plan' : p.site.customer || 'New plan';
     // 7.0.0: while a new plan is built up no table is in sight and none is counted: the system asked for and its city
     const first = RP.adding.first1() && state.tab === 'build';
-    $('ttSub').textContent = t ? 'Sample plan · Not saved' : first ? [p.solar.target && p.solar.target.kw ? p.solar.target.kw + ' kW' : '', p.site.city || ''].filter(Boolean).join(' · ') : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels') + (p.site.address ? ' · ' + p.site.address : '') : '';
+    subLine(t ? 'Sample plan · Not saved' : first ? [p.solar.target && p.solar.target.kw ? p.solar.target.kw + ' kW' : '', p.site.city || ''].filter(Boolean).join(' · ') : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels') : '', !t && !first && res && p.site.address ? ' · ' + p.site.address : '');
     $('ttSub').classList.toggle('temp', !!t);
     // 6.15.1, Guide mode (App settings, Device; off by default): the Next line under the name and the six steps at the
     // foot of the bar (the sixth paper's G1 and G2). Off, nothing about done and missing is on the working screen.
@@ -1020,7 +1030,7 @@
     let segs = $('ttSteps');
     sub.classList.remove('gd-todo', 'gd-bad', 'gd-ok');
     if (!nx) { if (segs) segs.remove(); return; }
-    sub.textContent = nx.line.text;
+    sub.textContent = nx.line.text; sub._key = null;
     sub.classList.add('gd-' + nx.line.state);
     if (!segs) { segs = h('div', { class: 'gsteps', id: 'ttSteps' }); bar.appendChild(segs); }
     segs.innerHTML = '';

@@ -135,6 +135,13 @@
   function more(st, draw, list) {
     return [h('button', { class: 'kv morer', data: { act: 'more', open: st.more ? '1' : '0' }, 'aria-expanded': st.more ? 'true' : 'false', onclick: () => { st.more = !st.more; draw(); } }, h('span', { class: 'k', text: 'More' }), h('span', { class: 'chv', html: icon('chev', 16) })), st.more ? list() : null];
   }
+  /* 7.0.0: the units of the twelve months, a line each: the month, its bar, the number (the Generation sheet, the Sun tab). To 6.21.0 upright bars side by side: at 360 px a number had 22 px
+     and letters of 9.5 px */
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function monthBars(list) {
+    const mx = Math.max(...list, 1);
+    return h('div', { class: 'bars' }, list.map((v, i) => h('div', { class: 'bar' + (v < mx * 0.7 ? ' lo' : ''), data: { m: i } }, h('small', { text: MONTHS[i] }), h('span', {}, h('i', { style: { width: Math.max(2, Math.round((v / mx) * 1000) / 10) + '%' } })), h('b', { text: U.num(Math.round(v)) }))));
+  }
   /* The phone's Back button: closes the sheet on top; says whether there was one. */
   function back() {
     const top = stack[stack.length - 1];
@@ -368,7 +375,7 @@
     keysEl.addEventListener('pointerdown', (e) => { const b = keyOf(e); if (!b) return; touched = true; b._p = e.pointerId; if (!(e.timeStamp - (b._up || 0) < 500)) b._owed = 0; if (DIGIT.test(b.dataset.key)) hit(b.dataset.key); });
     keysEl.addEventListener('pointerup', (e) => { const b = keyOf(e); if (!b || b._p !== e.pointerId) return; const k = b.dataset.key; if ((k === 'done' || k === 'skip') && run && run.next) { b._up = e.timeStamp; b._owed = (b._owed || 0) + 1; hit(k); } });
     keysEl.addEventListener('click', (e) => { const b = keyOf(e); if (!b) return; if (e.detail && touched) { if (DIGIT.test(b.dataset.key)) return; if (b._owed > 0) { b._owed--; return; } } hit(b.dataset.key); });
-    const setKey = (n, label, k, cls) => { const sig = (typeof label === 'string' ? label : label.map((x) => x.textContent || x.innerHTML).join('|')) + '#' + k + '#' + (cls || ''); if (n._sig === sig) return; n._sig = sig; n.className = 'kp-k' + (cls ? ' ' + cls : ''); if (k) n.dataset.key = k; else delete n.dataset.key; n.replaceChildren(...(typeof label === 'string' ? [document.createTextNode(label)] : label)); };
+    const setKey = (n, label, k, cls) => { const sig = (typeof label === 'string' ? label : label.map((x) => x.textContent || x.innerHTML).join('|')) + '#' + k + '#' + (cls || ''); if (n._sig === sig) return; n._sig = sig; n.className = 'kp-k' + (cls ? ' ' + cls : ''); if (k) n.dataset.key = k; else delete n.dataset.key; if (k === 'del') n.setAttribute('aria-label', 'Delete'); else n.removeAttribute('aria-label'); n.replaceChildren(...(typeof label === 'string' ? [document.createTextNode(label)] : label)); };
     // ft in, in a run: one key for both marks, the feet mark first and the half inch once the feet are marked
     const ftMark = () => (!fresh && raw.indexOf("'") >= 0 ? '½' : "'");
     function drawKeys() {
@@ -528,27 +535,35 @@
 
   /* 6.14 (Bharat, 11 Dec: "Ui is also squeezed"): a label wider than its button (Polycarbonate on a narrow phone) is
      made smaller until it fits, never cut and never spilling out of the button */
+  /* 7.0.0: a line of choices whose texts have no room at 12 px goes on two lines (five: three and two), then two to a line */
   function fitLabels(el) {
     const go = () => {
       if (!el || !el.isConnected) return;
+      const all = [...el.querySelectorAll(':scope > button')], n = all.length;
+      const fits = () => all.every((bt) => { const room = bt.clientWidth - 11; return !(room > 0) || [...bt.children].every((x) => !x.matches('b,small') || x.scrollWidth <= room + 0.5); });
+      el.style.gridTemplateColumns = '';
+      fit(el);
+      for (const c of [...new Set([Math.ceil(n / 2), 2])]) { if (fits() || c >= n) break; el.style.gridTemplateColumns = 'repeat(' + c + ',minmax(0,1fr))'; fit(el); }
+    };
+    const fit = (el) => {
       for (const b of el.querySelectorAll('button > b')) {
-        const bt = b.parentElement, room = bt.clientWidth - 10;
+        const bt = b.parentElement, room = bt.clientWidth - 11;
         if (!(room > 0)) continue;
         b.style.fontSize = '';
         let fs = parseFloat(getComputedStyle(b).fontSize) || 15;
-        for (let i = 0; i < 16 && b.scrollWidth > room && fs > 10.5; i++) { fs -= 0.5; b.style.fontSize = fs + 'px'; }
+        for (let i = 0; i < 16 && b.scrollWidth > room && fs > 12; i++) { fs -= 0.5; b.style.fontSize = fs + 'px'; }
       }
       // 6.17.1: the small line under a choice (the three sizes of Standard size on a phone of 360 px) is made smaller
-      // until it fits, to 9.5 px, in place of being cut with dots
+      // until it fits, in place of being cut with dots. 7.0.0: never under 12 px (it went down to 9.5): a choice that needs more room gets it (setpick two)
       for (const sm of el.querySelectorAll('button > small')) {
         sm.style.fontSize = '';
-        let fs = parseFloat(getComputedStyle(sm).fontSize) || 11.5;
-        for (let i = 0; i < 6 && sm.scrollWidth > sm.clientWidth && fs > 9.5; i++) { fs -= 0.5; sm.style.fontSize = fs + 'px'; }
+        let fs = parseFloat(getComputedStyle(sm).fontSize) || 12;
+        for (let i = 0; i < 6 && sm.scrollWidth > sm.clientWidth && fs > 12; i++) { fs -= 0.5; sm.style.fontSize = fs + 'px'; }
       }
     };
     requestAnimationFrame(go);
     return el;
   }
 
-  RP.ui = { row, swRow, backRow, more, h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, typing, later, fitLabels, lastUnit: 'mm' };
+  RP.ui = { row, swRow, backRow, more, monthBars, h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, typing, later, fitLabels, lastUnit: 'mm' };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
