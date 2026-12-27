@@ -5,13 +5,15 @@ renders): `build-process/h1.jpg`, `h2.jpg`, `h3.jpg`.
 
 ## The result
 
-| House (`build-process.md`, 1) | Taps, build 180 and now | Digits | Stops | Time (a model, no stopwatch) |
-|---|---|---|---|---|
-| H1, the usual row house, 5 kW | 48, **27** | 50, 42 | 29, 0 | 3:02, **1:17** |
-| H2, a corner house with an upper floor, 6 kW | 89, **42** | 71, 54 | 68, 2 | 5:58, **1:59** |
-| H3, only a part of the roof matters, 3 kW | 48, **24** | 27, 9 | 36, 1 | 3:06, **0:44** |
+| House (`build-process.md`, 1) | Taps, build 180 and now | Digits | Stops | Time (a model, no stopwatch) | Required at its end |
+|---|---|---|---|---|---|
+| H1, the usual row house, 5 kW | 48, **27** | 50, 42 | 29, 0 | 3:02, **1:12** | 1: the height of the taller neighbour, by its floors |
+| H2, a corner house with an upper floor, 6 kW | 89, **42** | 71, 54 | 68, 2 | 5:58, **1:52** | none |
+| H3, only a part of a large roof, 3 kW | 48, **24** | 27, 9 | 36, 1 | 3:06, **0:42** | none |
+| Together | 185, **93** (50%) | 148, 105 | 133, 3 | 12:06, **3:46** (31%) | |
 
-Counted by `tools/dev/process.cjs` on the real screens to the same finished plan. The measuring itself comes on top and is the same. **Nothing was timed on a phone.**
+Counted by `tools/dev/process.cjs` on the real screens. H1 and H2 end with the numbers of the written house; H3 maps only the part in use and puts the rest in its place, and the engine finds
+nothing of it that could change the result. The measuring itself comes on top and is the same. **Nothing was timed on a phone.**
 
 ## What is built and where
 

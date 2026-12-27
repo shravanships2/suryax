@@ -423,6 +423,8 @@ ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px
 .qa button span:last-child{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qa .it{width:40px;height:40px;border-radius:12px}
 .qa button:active{background:#F7F7FA}
+/* 7.0.0: "Design PDF" was cut on a phone of 360 px */
+@media (max-width:380px){.qa{gap:6px;margin:0 12px 4px}.qa button{font-size:12px;letter-spacing:-.1px}}
 .mhead{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 20px 16px}
 .msave{margin:0 16px;display:flex;flex-direction:column;gap:2px}
 .msave .cap{padding:6px 4px 0}
