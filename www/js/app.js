@@ -802,7 +802,7 @@
     strip.innerHTML = '';
     if (low && state.res) strip.appendChild(RP.solarui.strip());
     // "*Estimate" on the handle's line while the results stand right under it: lowered, or on the Solar tab itself
-    $('trayNote').hidden = !(state.res && (low || (state.tab === 'solar' && !state.sel && !state.mode)));
+    $('trayNote').hidden = !(state.res && state.res.count && (low || (state.tab === 'solar' && !state.sel && !state.mode)));
   }
   A.trayLow = (v) => (v == null ? !!state.trayLow : trayTo(v));
 

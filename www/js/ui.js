@@ -364,8 +364,8 @@
       if (!sm) return;
       if (sm.isConnected && sm.clientHeight > 0) {
         sm.style.fontSize = ''; sm.style.lineHeight = '';
-        let fs = parseFloat(getComputedStyle(sm).fontSize) || 10.5;
-        for (let i = 0; i < 6 && sm.scrollHeight > sm.clientHeight + 1 && fs > 8; i++) { fs -= 0.5; sm.style.fontSize = fs + 'px'; sm.style.lineHeight = (fs + 2) + 'px'; }
+        let fs = parseFloat(getComputedStyle(sm).fontSize) || 12;
+        for (let i = 0; i < 6 && sm.scrollHeight > sm.clientHeight + 1 && fs > 9; i++) { fs -= 0.5; sm.style.fontSize = fs + 'px'; sm.style.lineHeight = (fs + 2) + 'px'; }
       }
       if (!again) { requestAnimationFrame(() => fitNext(true)); setTimeout(() => fitNext(true), 320); }
     }

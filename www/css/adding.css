@@ -51,6 +51,8 @@
 .tray .ad-l .chip{height:44px}
 .ad-all .adt i.th{width:56px;height:56px;display:flex;align-items:center;justify-content:center;color:var(--tint)}
 
+/* a low screen (360 x 640): the objects and the filled button under them without scrolling */
+@media (max-height:700px){.ad-g .tile{min-height:66px;padding:2px 6px 3px}.ad-g .tile .i,.ad-g .tile i.th{height:33px}.ad-f{padding-top:7px}.ad-h{padding-bottom:7px}}
 /* the numbers of the roof over the keys of the pad, in the place of its head */
 .kp-strip{display:flex;gap:5px;padding:0 12px 6px;align-items:center}
 .kp-strip button:not(.cb){flex:1 1 0;min-width:0;min-height:44px;border-radius:12px;background:#FFFFFF;padding:3px 4px;text-align:center;overflow:hidden}
