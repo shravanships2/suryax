@@ -449,7 +449,7 @@
     const plans = (f && f.plans) || [];
     if (!plans.length) return app().newPlanSheet({ lead });
     pick({ title: (lead.code || 'This lead') + ': ' + (plans.length === 1 ? '1 saved plan' : plans.length + ' saved plans'), sub: 'Open the saved plan or create a new one.',
-      options: plans.slice(0, 6).map((pl) => ({ label: (pl.summary && pl.summary.title ? pl.summary.title + ', saved ' : 'Open plan, saved ') + when(Date.parse(pl.updated_at)), sub: [pl.summary && pl.summary.panels ? pl.summary.panels + ' panels, ' + kwText(pl.summary.kwp) : null, pl.updated_by ? 'by ' + pl.updated_by : null].filter(Boolean).join(' · '), icon: 'file', value: pl.id })).map((o, i) => (plans[i].live ? Object.assign(o, { sub: [o.sub, 'From SuryaX, opens as a copy'].filter(Boolean).join(' · ') }) : o))
+      options: plans.slice(0, 6).map((pl) => ({ label: (pl.summary && pl.summary.title ? pl.summary.title + ', saved ' : 'Saved ') + when(Date.parse(pl.updated_at)), sub: [pl.summary && pl.summary.panels ? pl.summary.panels + ' panels, ' + kwText(pl.summary.kwp) : null, pl.updated_by ? 'by ' + pl.updated_by : null].filter(Boolean).join(' · '), icon: 'file', value: pl.id })).map((o, i) => (plans[i].live ? Object.assign(o, { sub: [o.sub, 'From SuryaX, opens as a copy'].filter(Boolean).join(' · ') }) : o))
         .concat([{ label: 'Create new plan', icon: 'plus', value: '' }]),
       onPick: (v) => (v ? K.bring(v) : app().newPlanSheet({ lead })) });
   }

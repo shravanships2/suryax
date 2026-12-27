@@ -80,7 +80,7 @@ function LIB() {
   const css = (e, q) => getComputedStyle(e, q), px = (v) => parseFloat(v) || 0;
   const seen = (e) => !!(e && e.isConnected && e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && e.getClientRects().length);
   const words = (e) => (e.innerText || e.getAttribute('aria-label') || e.value || '').replace(/\s+/g, ' ').trim();
-  const bare = (t) => t.replace(/[\d.,'½"°:]+/g, '#').replace(/(# ?)+/g, '# ').trim();
+  const bare = (t) => t.replace(/( ?\(copy\))+/g, '').replace(/[\d.,'½"°:]+/g, '#').replace(/(# ?)+/g, '# ').trim();
 
   /* the screen on top: a sheet, a whole screen over the app, or the app's own */
   S.layer = () => {
@@ -220,6 +220,8 @@ function LIB() {
       if (!it.k.sx && (q.left < -0.6 || q.right > W + 0.6)) say('off', e, 'past the side of the screen: "' + it.t.slice(0, 40) + '"');
       for (const r of lines) atoms.push({ e, r, k: it.k, t: it.t });
     }
+    // a text in a field of one line that is longer than the field
+    for (const e of l.querySelectorAll('input:not([type=range]):not([type=checkbox]):not([type=date]):not([type=file])')) if (seen(e) && e.value && e.scrollWidth > e.clientWidth + 1) say('cut', e, 'longer than its field: "' + e.value.slice(0, 40) + '"');
     // icons and pictures that stand beside a text
     for (const e of l.querySelectorAll('svg.ic,.sw,.ck,.dt')) if (seen(e) && !(e.parentElement && e.parentElement.closest('svg'))) { const r = e.getBoundingClientRect(); atoms.push({ e, r, k: clips(e), icon: true }); }
     const loose = (e) => { for (let p = e; p && p !== l.parentElement; p = p.parentElement) { const c = css(p); if (c.position === 'fixed' || c.position === 'sticky') return p; } return null; };

@@ -172,7 +172,7 @@
     const st = B.state(), on = st === 'ok';
     const count = (part) => list(part).length;
     sheet({ title: 'Backup folder', sub: on ? 'On. Copies in ' + B.path() + '.' : 'Off. Folder access is required once.', content: (api) => [
-      h('p', { class: 'cap', style: { margin: '0 18px 12px' }, text: 'Every plan, shared design PDF and video. Retained after an uninstall; plans are restored after a reinstall. No file is uploaded.' }),
+      h('p', { class: 'cap', style: { marginBottom: '12px' }, text: 'Every plan, shared design PDF and video. Retained after an uninstall; plans are restored after a reinstall. No file is uploaded.' }),
       on ? h('div', { class: 'g', data: { backup: 'on' } },
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Plans' }), h('span', { class: 'vv dark', text: String(count('Plans')) })),
         h('div', { class: 'kv' }, h('span', { class: 'k', text: 'Design PDFs' }), h('span', { class: 'vv dark', text: String(count('PDF')) })),

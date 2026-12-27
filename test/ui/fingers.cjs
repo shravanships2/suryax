@@ -5242,10 +5242,10 @@ async function build6200(T) {
   Object.assign(S.staff.s1, { settings: true, manage: true }); await p.evaluate(() => RP.arka.check()); await p.evaluate(() => { RP.ui.back(); RP.settings.part('designpage'); }); await wait(600);
   // the steps the page lists
   await p.locator('.sheet.in [data-row="steps"]').last().click(); await wait(600);
-  const steps = () => p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-list="steps"] .c')].map((x) => [...x.querySelectorAll('input')].map((i) => i.value).join('|')));
+  const steps = () => p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-list="steps"] .c')].map((x) => [...x.querySelectorAll('input,textarea')].map((i) => i.value).join('|')));
   s = await steps();
   ok('Next steps: the four steps of the page, each with its time or none', s.length === 4 && s[0] === 'Booking and documents|' && s[3] === 'Switch-on|', s);
-  await p.locator('.sheet.in [data-step="1"] input').nth(1).fill('Day 1'); await p.locator('.sheet.in').last().locator('.cb').click(); await wait(700);
+  await p.locator('.sheet.in [data-step="1"] input').fill('Day 1'); await p.locator('.sheet.in').last().locator('.cb').click(); await wait(700);
   ok('kept in Company settings as the sheet is closed', (await p.evaluate(() => RP.app.S.linkSteps[0].d)) === 'Day 1' && (await p.evaluate(() => RP.linkui.stepsText())) === '4 steps');
   await shut(); await p.evaluate(() => RP.app.redraw()); await wait(400);
   s = await row();

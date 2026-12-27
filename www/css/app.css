@@ -1029,9 +1029,10 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .lk-step .m{display:flex;flex-direction:column;gap:2px}
 /* the name of a step has the whole line; its time shares the second one with the button that removes it */
 .lk-step .inp{min-height:40px;padding:0 8px;font-size:15.5px}
+.lk-step textarea.inp{height:40px;padding:10px 8px;line-height:20px;resize:none;overflow:hidden}
 .lk-step .ib{position:absolute;right:8px;bottom:9px}
 .lk-step .inp.b{font-size:14px;color:var(--ink2);width:calc(100% - 44px)}
-@media (max-width:380px){.lk-step .inp{font-size:14px;padding:0 4px}}
+@media (max-width:380px){.lk-step .inp{font-size:14px;padding:0 4px}.lk-step textarea.inp{padding:10px 4px}}
 textarea.inp{line-height:1.4;padding-top:11px;padding-bottom:11px;resize:vertical;height:auto}
 /* the page on this phone */
 .lk-view{position:fixed;inset:0;z-index:62;background:#D9E4EE;opacity:0;transform:translateY(24px);transition:opacity .22s ease-out,transform .3s cubic-bezier(.22,.8,.18,1)}

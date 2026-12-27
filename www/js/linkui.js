@@ -29,6 +29,7 @@
     return day(d) + (long ? ', ' + clock(d) : '');
   }
   LU.when = when;
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   const span = (s) => (s < 60 ? Math.max(1, Math.round(s)) + ' s' : Math.round(s / 60) + ' min');
   const PART = { cover: 'Overview', position: 'Position on the roof', structure: 'Structure', sun: 'Sun and shade', access: 'Sunlight on the roof', generation: 'Generation', equipment: 'Equipment', next: 'Next steps', approval: 'Approval', model: 'Full view' };
   const HOW = { link: 'On the design page', visit: 'At the visit, on the phone of the team', paper: 'On paper', whatsapp: 'On WhatsApp' };
@@ -355,13 +356,13 @@
     // what the customer did
     const parts = Object.entries(L.parts || {}).filter((x) => PART[x[0]] && x[1] >= 3).sort((a, b) => b[1] - a[1]).slice(0, 4);
     out.push(h('div', { class: 'lbl', text: 'Activity, Design ' + L.rev }), h('div', { class: 'g', data: { list: 'activity' } },
-      kv('Created', L.made_by || null, when(L.made_at, true)),
-      kv('Sent', L.sent_by || null, L.sent_at ? when(L.sent_at, true) : 'Not sent'),
+      kv('Created', L.made_by || null, cap(when(L.made_at, true))),
+      kv('Sent', L.sent_by || null, L.sent_at ? cap(when(L.sent_at, true)) : 'Not sent'),
       kv('Opened', L.opened ? 'Last ' + when(L.last_opened, true) : null, L.opened ? (L.opened === 1 ? 'Once' : L.opened + ' times') : 'Not opened', null, 'opened'),
       L.seconds >= 5 ? kv('Time on the page', parts.map(([k, v]) => PART[k] + ' ' + span(v)).join(' \u00b7 ') || null, span(L.seconds), null, 'time') : null));
     // the approval
     out.push(h('div', { class: 'lbl', text: 'Approval' }), h('div', { class: 'g', data: { list: 'approval' } },
-      L.approved ? [kv('Approved by', HOW[L.approved.how] + (L.approved.by ? ' \u00b7 recorded by ' + L.approved.by : ''), L.approved.name, null, 'approved'), kv('Date', 'Design ' + L.rev + ', code ' + LK.codeText(L.code), when(L.approved.at, true)),
+      L.approved ? [kv('Approved by', HOW[L.approved.how] + (L.approved.by ? ' \u00b7 recorded by ' + L.approved.by : ''), L.approved.name, null, 'approved'), kv('Date', 'Design ' + L.rev + ', code ' + LK.codeText(L.code), cap(when(L.approved.at, true))),
         L.approved.how !== 'link' ? kv('Withdraw the approval', 'Recorded by mistake', null, async () => { if (await confirm({ title: 'Withdraw the approval?', text: 'The recorded approval of Design ' + L.rev + ' is removed. The lead\'s log in Arka keeps the entry.', yes: 'Withdraw', danger: true })) await again(async () => put(p.id, await X().rpc('design_link_approve', { p_code: L.code, p_how: null })))(); }, 'unapprove') : null]
         : now ? kv('Record approval', 'Given at the visit, on paper or on WhatsApp', null, () => record(L, again), 'record') : kv('Not approved', 'Design ' + L.rev, 'Pending')));
     // the designs before it, and the link itself
@@ -540,9 +541,11 @@
     let list = LK.steps(A.S).map((x) => Object.assign({}, x));
     const clean = () => list.map((x) => ({ t: String(x.t || '').replace(/\s+/g, ' ').trim(), d: String(x.d || '').replace(/\s+/g, ' ').trim() })).filter((x) => x.t), was = JSON.stringify(clean());
     const keep = () => { if (JSON.stringify(clean()) === was || !RP.company.may()) return; A.S.linkSteps = clean(); A.saveSettings(); };
-    const field = (x, k, ph, cls) => h('input', { class: 'inp ' + cls, value: x[k] || '', placeholder: ph, maxlength: k === 't' ? '80' : '40', oninput: (e) => { x[k] = e.target.value; } });
+    // (a step is as high as its words: in a field of one line "Portal registration and DISCOM approval" was cut at 360 px)
+    const fit = (ta) => { ta.style.height = 'auto'; ta.style.height = Math.max(40, ta.scrollHeight) + 'px'; }, name = (x) => { const ta = h('textarea', { class: 'inp a', rows: '1', maxlength: '80', placeholder: 'Step', text: x.t || '', onkeydown: (e) => { if (e.key === 'Enter') e.preventDefault(); }, oninput: (e) => { x.t = e.target.value; fit(ta); } }); requestAnimationFrame(() => { if (ta.isConnected) fit(ta); }); return ta; };
+    const field = (x, k, ph, cls) => h('input', { class: 'inp ' + cls, value: x[k] || '', placeholder: ph, maxlength: '40', oninput: (e) => { x[k] = e.target.value; } });
     const api = sheet({ title: 'Next steps', sub: 'On the design page, after the equipment', tall: true, company: true, cls: 'set', onClose: () => { keep(); if (after) after(); }, content: (me) => [
-      h('div', { class: 'g', data: { list: 'steps' } }, list.map((x, i) => h('div', { class: 'c lk-step', data: { step: String(i + 1) } }, h('b', { class: 'num', text: String(i + 1) }), h('div', { class: 'm' }, field(x, 't', 'Step', 'a'), field(x, 'd', 'Time (optional)', 'b')),
+      h('div', { class: 'g', data: { list: 'steps' } }, list.map((x, i) => h('div', { class: 'c lk-step', data: { step: String(i + 1) } }, h('b', { class: 'num', text: String(i + 1) }), h('div', { class: 'm' }, name(x), field(x, 'd', 'Time (optional)', 'b')),
         h('button', { class: 'ib', 'aria-label': 'Remove the step', html: icon('trash', 18), onclick: () => { list.splice(i, 1); me.refresh(); } })))),
       h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt tn bl', disabled: list.length >= 8, data: { act: 'addstep' }, onclick: () => { list.push({ t: '', d: '' }); me.refresh(); } }, ic('plus', 18), 'Add step'),
         h('button', { class: 'bt pl bl', data: { act: 'stepsagain' }, text: 'Restore the default steps', onclick: () => { list = LK.STEPS.map((x) => Object.assign({}, x)); me.refresh(); } })),
