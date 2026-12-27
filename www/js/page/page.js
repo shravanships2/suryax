@@ -25,7 +25,7 @@
   if (Q.get('staff') === '1') local.set('stg.staff', '1');
   if (Q.get('staff') === '0') local.set('stg.staff', '0');
 
-  const codeHere = () => { const m = /\/d\/([A-Za-z0-9-]+)\/?$/.exec(root.location.pathname); return (m ? m[1] : Q.get('c') || '').trim(); };
+  const codeHere = () => { const m = /\/d\/([A-Za-z0-9-]+)\/?$/.exec(root.location.pathname); return (m ? m[1] : Q.get('c') || WEB.code || '').trim(); };   // (WEB.code: a preview that is one page, tools/web-preview.mjs)
   SY.hrefOf = (c) => (WEB.path ? WEB.path + c : 'design.html?c=' + c);
   SY.linkOf = (c) => new URL(SY.hrefOf(c), root.location.href).href;
   if (WEB.logo) SY.logoFile = WEB.logo;
