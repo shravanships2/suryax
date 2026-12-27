@@ -113,7 +113,7 @@
       kids.push(h('p', { class: 'fine', text: NOT() }),
         h('div', { class: 'acts col' }, h('button', { class: 'bt', data: { act: 'approve' }, onclick: AN.approve }, 'Approve design'), h('button', { class: 'bt line', data: { act: 'change' }, onclick: AN.change }, 'Request a change')));
     }
-    if (last) kids.push(h('div', { class: 'asked' }, h('b', { text: last.done ? 'Change taken up' : 'Change requested' }), h('span', { text: date(last.at) + ', ' + time(last.at) }), h('p', { text: last.text })));
+    if (last) kids.push(h('div', { class: 'asked' }, h('b', { text: last.done ? 'Change accepted' : 'Change requested' }), h('span', { text: date(last.at) + ', ' + time(last.at) }), h('p', { text: last.text })));
     if (askHref()) kids.push(h('a', { class: 'bt text', href: askHref(), target: '_blank', rel: 'noopener', onclick: asked, data: { act: 'ask' } }, icon('chat', 22), 'Ask a question on WhatsApp'));
     box.replaceChildren(...kids);
     if (AN.onDraw) AN.onDraw(box.querySelector('.acts .bt'));

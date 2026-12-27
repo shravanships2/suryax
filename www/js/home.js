@@ -90,7 +90,7 @@
     if (sky.stars) {
       out.push(SPR('<g fill="#FFFFFF">' + STARS.map(([x, y, r], i) => '<circle cx="' + (x * W).toFixed(1) + '" cy="' + (y * SKY_H).toFixed(1) + '" r="' + r + '"' + (i % 4 === 0 ? ' class="tw"' : '') + '/>').join('') + '</g>', W, SKY_H, 'hero-st', ' opacity="' + (sky.stars * 0.8).toFixed(2) + '" aria-hidden="true"'));
       const m = GR.moon(placeNow() || { lat: 27.18, lon: 78.02 }, now.getTime());
-      if (m.el > 2 && m.lit > 0.02) out.push(SPR('<circle r="26" cx="0" cy="0" fill="url(#heroMoon)"/><circle r="10" fill="#FFFFFF" opacity=".1"/><path d="' + GR.moonPath(m, 10) + '" fill="#F6F1DC"/>', 56, 56, 'hero-moon', ' data-lit="' + m.lit.toFixed(2) + '" role="img" aria-label="The moon tonight"', '-28 -28 56 56'));
+      if (m.el > 2 && m.lit > 0.02) out.push(SPR('<circle r="26" cx="0" cy="0" fill="url(#heroMoon)"/><circle r="10" fill="#FFFFFF" opacity=".1"/><path d="' + GR.moonPath(m, 10) + '" fill="#F6F1DC"/>', 56, 56, 'hero-moon', ' data-lit="' + m.lit.toFixed(2) + '" role="img" aria-label="Moon"', '-28 -28 56 56'));
     }
     const day = Math.max(0, Math.min(1, (s.el + 2) / 10));
     out.push(SPR('<g fill="#FFFFFF" opacity="' + (0.07 + 0.45 * day).toFixed(2) + '"><path transform="translate(' + (W - 62) + ' 33) scale(.8)" d="M0 0a9 9 0 0 1 2-17a14 14 0 0 1 26-5a11 11 0 0 1 17 6a8 8 0 0 1 5 16z"/><path d="M' + (W - 98) + ' 106a7 7 0 0 1 1-13a11 11 0 0 1 20-3a8.5 8.5 0 0 1 12 5a6 6 0 0 1 3 11z" opacity=".7"/></g>', W, SKY_H, 'hero-cl'));
@@ -113,7 +113,7 @@
     dayDraw(day);
     const path = SPR('<defs><linearGradient id="heroPast" gradientUnits="userSpaceOnUse" x1="' + X0 + '" x2="' + (W - X0) + '" y1="0" y2="0"><stop offset="0" stop-color="#F9B84A" stop-opacity=".9"/><stop offset=".4" stop-color="#F9A62B"/><stop offset="1" stop-color="#F39417"/></linearGradient><radialGradient id="heroMoon"><stop offset=".3" stop-color="#F6F1DC" stop-opacity=".32"/><stop offset="1" stop-color="#F6F1DC" stop-opacity="0"/></radialGradient></defs>'
       + '<path class="hero-way" d="' + A0.d(0, 1) + '" fill="none" stroke="' + sky.line + '" stroke-width="1.7" stroke-dasharray=".1 6.4" stroke-linecap="round"/>'
-      + '<path class="hero-past" d="' + A0.d(0, 1) + '" fill="none" stroke="url(#heroPast)" stroke-width="2.8" stroke-linecap="round" pathLength="1" stroke-dasharray="1 60"/><g class="hero-vs"></g>', W, SKY_H, 'hero-arc', ' role="img" aria-label="The path of the sun today"');
+      + '<path class="hero-past" d="' + A0.d(0, 1) + '" fill="none" stroke="url(#heroPast)" stroke-width="2.8" stroke-linecap="round" pathLength="1" stroke-dasharray="1 60"/><g class="hero-vs"></g>', W, SKY_H, 'hero-arc', ' role="img" aria-label="Sun path today"');
     const sun = h('div', { class: 'hero-sun sunb', style: { top: -A0.R + 'px' } }), arm = h('div', { class: 'hero-arm', hidden: !shown, style: { left: A0.cx + 'px', top: A0.cy + 'px' } }, sun);
     // its altitude beside it; while a finger moves it, the time with it
     const alt = h('div', { class: 'hero-al', data: { sun: 'alt' } });
@@ -143,7 +143,7 @@
     past.style.visibility = up ? '' : 'hidden';
     const words = moving ? clock(s.hr) + ' \u00b7 ' + Math.round(s.el) + '\u00b0' : up ? Math.round(s.el) + '\u00b0' : '';
     D.alt.textContent = words;
-    D.alt.setAttribute('aria-label', words ? 'Altitude of the sun ' + Math.round(s.el) + '\u00b0' : '');
+    D.alt.setAttribute('aria-label', words ? 'Elevation of the sun ' + Math.round(s.el) + '\u00b0' : '');
     D.alt.classList.toggle('on', !!moving);
     if (moving) Object.assign(D.alt.style, { left: Math.max(8, Math.min(D.W - 112, at[0] - 52)).toFixed(1) + 'px', top: (at[1] - 44).toFixed(1) + 'px', width: '104px', textAlign: 'center', visibility: '' });
     else beside(s, at);
@@ -400,7 +400,7 @@
       const tag = (filter === 'loose' && !r.lead ? null : RP.arka.rowTag(r)) || (r.verified ? h('span', { class: 'tg ok', text: 'Verified' }) : null);
       return h('div', { class: 'c plan' + (inGroup ? ' in' : ''), data: { plan: r.id }, onclick: () => A.openPlan(r.id) },
         pic(r, inGroup),
-        h('div', { class: 'm' }, h('div', { class: 't', text: t }), h('div', { class: 's', text: sub || 'Not finished' }),
+        h('div', { class: 'm' }, h('div', { class: 't', text: t }), h('div', { class: 's', text: sub || 'No panels' }),
           h('div', { class: 'tl' }, stateTag(r), h('span', { class: 'small', data: { under: 1 }, text: under(r) }), tag)),
         h('button', { class: 'ib', 'aria-label': 'More', html: icon('more', 20), onclick: (e) => { e.stopPropagation(); A.planRowMenu(r); } }));
     };
@@ -500,7 +500,7 @@
     picsLoad();
     for (const k of [...pics.keys()]) if (!list.some((r) => r.id === k)) { pics.delete(k); picsSave(); }
     if (!list.length) {
-      body.appendChild(h('div', { class: 'empty' }, h('b', { text: 'No plans on this phone' }), on ? 'Select a lead, then build the plan at the site. Every plan is saved on this phone and synced to its lead in Arka automatically.' : 'Build a plan on site: the house, its surroundings and the panels. Plans are stored on this phone until shared.'));
+      body.appendChild(h('div', { class: 'empty' }, h('b', { text: 'No plans on this phone' }), on ? 'Select a lead to start one. Plans are saved on this phone and synced with Arka automatically.' : 'Build the house, its surroundings and the panels on site. Plans are saved on this phone.'));
       if (on) body.appendChild(h('div', { class: 'pad', style: { marginTop: '18px' } }, h('button', { class: 'bt tn bl', onclick: () => RP.arka.plansSheet() }, ic('clouddown', 20), 'Restore plans from Arka')));
       return;
     }

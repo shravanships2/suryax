@@ -249,7 +249,7 @@
     // 6.9: the roof has room for the table only over the stair room: its columns stand in front of and behind the
     // mumty, and are made longer so the steel clears it (Solar, the table's card, Increase column height)
     over(S) {
-      const { p, H, box, add } = base(S, { name: 'elevated over the mumty', l: 6000, w: 9000 });
+      const { p, H, box, add } = base(S, { name: 'elevated over the staircase headroom', l: 6000, w: 9000 });
       H.par = { h: 900, t: 150 };
       box('mumty', 1400, 4600, 3500, 5600, 2400);
       add('tank', [5100, 8300], { on: H.id });
@@ -289,7 +289,7 @@
       table(p, H.id, [4900, 5000], '2x3+2x3', [1]);
       table(p, up.id, [6300, 13150], '2x4', [1]);
       p.la = [{ id: 'la1', on: 'pillar', at: [1000, 9600], s: H.id, h: 2000 }];
-      p.site.notes = 'Table 1 on the G+2 roof, Table 2 on the G+3 roof at the back.';
+      p.site.notes = 'Table 1 on the G+2 roof, Table 2 on the G+3 roof at the rear.';
       return p;
     },
     // 6.9: the whole Electrical layout, laid by hand: the inverter inside on G+1, the DC cable down the duct, the AC
@@ -332,14 +332,14 @@
      it in words (guide.js, to 6.17.2). Shade samples have no lightning arrester, so the line of its shadow does not cover what
      they show. */
   const SAMPLES = [
-    { id: 's1', n: 'S1', title: 'Clear in December, shaded in March', q: 'The shortest day is clear. Is the year?' },
-    { id: 's2', n: 'S2', title: 'Table position, 1 m', q: 'Does it matter where on the roof?' },
-    { id: 's3', n: 'S3', title: 'Raise or move the table', q: 'The mumty shades the front row. What now?' },
-    { id: 's4', n: 'S4', title: 'Six or eight panels', q: 'Will 8 fit?' },
-    { id: 's5', n: 'S5', title: 'Elevated over the mumty', q: 'There is no free roof.' },
-    { id: 's6', n: 'S6', title: 'Parallel to the walls or true south', q: 'My house does not face south.' },
-    { id: 's7', n: 'S7', title: 'Beside an existing plant', q: 'I have 2 kW. Add 3.' },
-    { id: 's8', n: 'S8', title: '10 kW on two roof levels', q: 'How large can it be?' },
+    { id: 's1', n: 'S1', title: 'Clear in December, shaded in March', q: 'Shade over the year, not on one day' },
+    { id: 's2', n: 'S2', title: 'Table position, 1 m', q: 'Position of the table on the roof' },
+    { id: 's3', n: 'S3', title: 'Raise or move the table', q: 'Staircase headroom shades the front row' },
+    { id: 's4', n: 'S4', title: 'Six or eight panels', q: 'Table sizes that fit' },
+    { id: 's5', n: 'S5', title: 'Elevated over the staircase headroom', q: 'No free roof area' },
+    { id: 's6', n: 'S6', title: 'Parallel to the walls or true south', q: 'House not facing south' },
+    { id: 's7', n: 'S7', title: 'Beside an existing system', q: 'Existing 2 kW, 3 kW added' },
+    { id: 's8', n: 'S8', title: '10 kW on two roof levels', q: 'Largest system on this house' },
   ];
   // a G+1 house of 9,000 × 12,000 inside its parapet, the mumty and its tank at the back
   const home = (S, n, name, o) => {
@@ -405,9 +405,9 @@
       p.la = [];
       return p;
     },
-    // an old plant of 4 panels on the east half, on a low structure; 3 kW more laid out by the app
+    // an existing system of 4 panels on the east half, on a low structure; 3 kW more laid out by the app
     s7(S) {
-      const { p, H } = home(S, 'S7', 'beside an old plant');
+      const { p, H } = home(S, 'S7', 'beside an existing system');
       p.tables.push({ id: PL.newId(p, 't'), ours: false, on: H.id, cx: 6500, cy: 7000, az: 0, rows: 2, cols: 2, portrait: true, skip: [], front: 600, back: 1400, kind: 'raised' });
       p.solar.target = { kw: 3 };
       p.la = [];

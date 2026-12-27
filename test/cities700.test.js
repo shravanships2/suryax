@@ -33,6 +33,14 @@ test('7.0.0: the city a lead names: its own field, the end of an address, old na
   assert.equal(m(['', 'Vijay Nagar', 'Scheme 54, Indore']), 'indore'); assert.equal(m(['Lucknow', 'Agra']), 'lucknow');
   assert.equal(C.nearest(27.49, 77.67, S).city.id, 'agra'); assert.equal(C.nearest(null, null, S), null);
 });
+test('7.0.0: the search of the City sheet: the first letters of a city, of an older name and of a state', () => {
+  const f = (t) => C.find(t, S).map((c) => c.id);
+  assert.deepEqual(f('Bomb'), ['mumbai']); assert.deepEqual(f('banga'), ['bengaluru']); assert.deepEqual(f('Mad'), ['chennai', 'indore', 'bhopal']); assert.deepEqual(f('calc'), ['kolkata']); assert.deepEqual(f('navi m'), ['mumbai']);
+  assert.equal(f('uttar')[0], 'agra'); assert.deepEqual(f('Agra 282002'), ['agra']); assert.deepEqual(f('xyz'), []); assert.equal(f('').length, C.list(S).length); assert.equal(f(' ').length, C.list(S).length);
+  // a city the company added is found by its own older names
+  const Q = PL.mergeDeep(S, {}); Q.cities = [{ id: 'varanasi', name: 'Varanasi', state: 'Uttar Pradesh', lat: 25.32, lon: 82.97, units: null, also: ['banaras', 'kashi'] }];
+  assert.deepEqual(C.find('Bana', Q).map((c) => c.id), ['varanasi']);
+});
 test('7.0.0: a plan without a city, and one of Agra, take the settings as they are: the same object', () => {
   const p = PL.newPlan(S, {}); assert.equal(C.settings(p, S), S);
   C.put(p, C.get('agra', S)); assert.equal(C.settings(p, S), S); assert.equal(p.site.city, 'Agra');

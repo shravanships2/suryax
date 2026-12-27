@@ -28,7 +28,7 @@
     const p = A.state.plan;
     if (!p) return;
     let img;
-    try { img = (await imageOf(blob)).img; } catch (e) { toast('That picture cannot be opened.'); return; }
+    try { img = (await imageOf(blob)).img; } catch (e) { toast('The image could not be opened.'); return; }
     const key = 'pic-' + p.id + '-' + Date.now();
     await RP.store.putPic(key, blob);
     const W = A.state.res.W, c = W.house ? W.house.c : [0, 0];
@@ -40,7 +40,7 @@
     texCache.clear();
     await PIC.load(A.state.plan);
     CAM.top(pictureBox(A.state.plan.picture));
-    toast('Picture under the site. Trace the house on it: tap Trace.', 5000);
+    toast('Image placed under the site. Next: Trace, in the menu of the plan.', 5000);
     A.setTab('build');
   };
   function pictureBox(pc) { const w = (pc.w * pc.mpp) / 2, hh = (pc.h * pc.mpp) / 2, r = Math.hypot(w, hh); return [pc.ox - r * 0.7, pc.oy - r * 0.7, pc.ox + r * 0.7, pc.oy + r * 0.7]; }
@@ -65,20 +65,20 @@
   PIC.menu = function () {
     const p = A.state.plan, pc = p.picture;
     if (!pc) {
-      sheet({ title: 'Satellite image', sub: 'A Google Maps screenshot, zoomed in, north at the top', content: (api) => [
-        h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', onclick: () => { api.close(); PIC.choose(); } }, ic('image', 20), 'Choose the picture')),
+      sheet({ title: 'Satellite image', sub: 'Google Maps screenshot, zoomed in, north at the top', content: (api) => [
+        h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', onclick: () => { api.close(); PIC.choose(); } }, ic('image', 20), 'Select image')),
         h('p', { class: 'cap', text: 'A screenshot can also be shared to SuryaX from the gallery.' }),
       ] });
       return;
     }
-    pick({ title: 'Satellite image', sub: (pc.mpp ? 'About ' + U.mm(pc.mpp) + ' mm a dot. ' : '') + (pc.north ? 'North is up.' : ''), options: [
-      { label: 'Trace buildings on it', icon: 'pencil', value: 'trace' },
+    pick({ title: 'Satellite image', sub: [pc.mpp ? 'Scale: about ' + U.mm(pc.mpp) + ' mm a pixel' : '', pc.north ? 'north at the top' : ''].filter(Boolean).join(', '), options: [
+      { label: 'Trace buildings', icon: 'pencil', value: 'trace' },
       { label: pc.show === false ? 'Show' : 'Hide', icon: 'eye', value: 'show' },
-      { label: pc.north ? 'North is up: yes' : 'North is up on the picture', sub: 'Sets which way the house faces from the traced front wall', icon: 'north', value: 'north' },
-      { label: 'Scale from a length I know', icon: 'ruler', value: 'scale' },
-      { label: 'Turn it 90°', icon: 'rotate', value: 'rot' },
-      { label: 'Another picture', icon: 'image', value: 'new' },
-      { label: 'Remove', icon: 'trash', value: 'del', danger: true },
+      { label: pc.north ? 'North at the top: set' : 'North at the top', sub: 'Sets the house facing from the traced front wall', icon: 'north', value: 'north' },
+      { label: 'Scale from a known length', icon: 'ruler', value: 'scale' },
+      { label: 'Rotate 90°', icon: 'rotate', value: 'rot' },
+      { label: 'Replace image', icon: 'image', value: 'new' },
+      { label: 'Remove image', icon: 'trash', value: 'del', danger: true },
     ], onPick: (v) => {
       if (v === 'trace') PIC.startTrace();
       if (v === 'show') { A.change((q) => { q.picture.show = q.picture.show === false; }, { keepPanels: true }); PIC.load(A.state.plan); }
@@ -99,7 +99,7 @@
     // a plan direction at angle a (from +x, turning left) has the bearing 90 - a when +y is north
     const faces = G.norm360(90 - nAng);
     A.change((q) => { q.picture.north = true; q.site.faces = Math.round(faces * 10) / 10; q.site.facesHow = 'picture'; }, { placeAgain: true });
-    toast('The house faces ' + Math.round(faces) + '° ' + RP.sun.compass(faces) + ', from the picture.');
+    toast('House facing ' + Math.round(faces) + '° ' + RP.sun.compass(faces) + ', from the image.');
   }
 
   /* ---------- tracing ---------- */
@@ -147,16 +147,16 @@
   function whatSheet() {
     const W = A.state.res.W;
     const opts = [
-      { label: 'The house', sub: W.house ? 'Replaces its outline; then tap its front wall' : 'Then tap its front wall', icon: 'house', value: 'house' },
-      { label: 'A neighbour', sub: 'Then its floors', icon: 'house', value: 'neighbour' },
-      { label: 'An upper floor on the house', icon: 'floors', value: 'part' },
-      { label: 'A staircase headroom or room on the house', icon: 'stairs', value: 'mumty' },
+      { label: 'House', sub: W.house ? 'Replaces its outline. Next: the front wall' : 'Next: the front wall', icon: 'house', value: 'house' },
+      { label: 'Neighbour', sub: 'Next: its floors', icon: 'house', value: 'neighbour' },
+      { label: 'Upper floor on the house', icon: 'floors', value: 'part' },
+      { label: 'Staircase headroom or room on the house', icon: 'stairs', value: 'mumty' },
     ];
     pick({ title: 'Traced object', options: opts, onPick: (v) => place(v) });
   }
   function place(kind) {
     const W = A.state.res.W, pts = tr.pts;
-    if (kind === 'house') { tr.step = 'front'; tr.kind = 'house'; A.redraw(); toast('Tap the front wall: the gate side.', 4000); return; }
+    if (kind === 'house') { tr.step = 'front'; tr.kind = 'house'; A.redraw(); toast('Tap the front wall of the house.', 4000); return; }
     let id = null;
     A.change((p) => {
       if (kind === 'neighbour') {
@@ -174,10 +174,10 @@
     tr.step = 'corners';
     A.redraw();
     if (kind === 'neighbour' && id) floorsFor(id);
-    else toast('Traced. Trace the next object, or tap Done.');
+    else toast('Traced. Next object, or Done.');
   }
   function floorsFor(id) {
-    pick({ title: 'Number of floors', sub: 'Counted from the road. A measured height can be entered later on its card.', options: [1, 2, 3, 4, 5, 6].map((n) => ({ label: n === 1 ? 'G' : 'G+' + (n - 1), sub: U.mm(n * A.floorH()) + ' high', value: n })), onPick: (n) => { A.change((p) => { const b = p.blocks.find((x) => x.id === id); if (b) { b.floors = n; b.how = 'floors'; } }, { keepPanels: true }); toast('Next building, or Done.'); } });
+    pick({ title: 'Number of floors', sub: 'Counted from the road.', options: [1, 2, 3, 4, 5, 6].map((n) => ({ label: n === 1 ? 'G' : 'G+' + (n - 1), sub: U.mm(n * A.floorH()) + ' high', value: n })), onPick: (n) => { A.change((p) => { const b = p.blocks.find((x) => x.id === id); if (b) { b.floors = n; b.how = 'floors'; } }, { keepPanels: true }); toast('Next building, or Done.'); } });
   }
   /* our house: the front wall becomes wall 1; its length from the tape scales everything traced */
   function pickFront(q) {
@@ -210,7 +210,7 @@
         const par = p.inside ? PL.parOf(house, house.pts.length, A.S) : null;
         if (par) { const inn = G.insetEdges(G.ccw(house.pts), par.edges.map((e) => (e.h > 0 ? e.t : 0))); if (inn) house.pts = G.round(inn); }
       });
-      toast(v ? 'House traced and image scaled. Trace the neighbouring buildings next.' : 'House traced. Trace the neighbouring buildings next.', 4500);
+      toast(v ? 'House traced, image scaled. Next: neighbouring buildings.' : 'House traced. Next: neighbouring buildings.', 4500);
     } });
   }
   /* everything traced and the picture grow or shrink round one point */
@@ -237,7 +237,7 @@
     A.redraw();
     if (tr.pts.length < 2) return;
     const [a, b] = tr.pts, d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    pad({ title: 'Known length', sub: 'From the tape.', value: Math.round(d), min: 100, max: 500000, onDone: (v) => {
+    pad({ title: 'Known length', sub: 'Tape measurement.', value: Math.round(d), min: 100, max: 500000, onDone: (v) => {
       const k = v / d;
       A.change((p) => { p.picture.mpp = Math.round(p.picture.mpp * k * 100) / 100; p.picture.ox = Math.round(a[0] + (p.picture.ox - a[0]) * k); p.picture.oy = Math.round(a[1] + (p.picture.oy - a[1]) * k); }, { keepPanels: true });
       PIC.load(A.state.plan);
@@ -249,13 +249,13 @@
   /* the tray while tracing, and the marks on the view */
   PIC.traceTray = function (t) {
     const n = tr ? tr.pts.length : 0;
-    const say = !tr ? '' : tr.step === 'scale' ? 'Tap both ends of a known length (' + n + ' of 2).' : tr.step === 'front' ? 'Tap the front wall of the house: the gate side.' : n < 3 ? 'Tap each corner of a building, in order. ' + (n ? n + ' so far.' : '') : 'Tap the first corner again to close it (' + n + ' corners).';
+    const say = !tr ? '' : tr.step === 'scale' ? 'Tap both ends of a known length (' + n + ' of 2).' : tr.step === 'front' ? 'Tap the front wall of the house.' : n < 3 ? 'Tap each corner of a building, in order.' + (n ? ' ' + n + (n === 1 ? ' corner.' : ' corners.') : '') : 'Tap the first corner again to close: ' + n + ' corners.';
     t.appendChild(h('div', { class: 'selhead' }, h('span', { class: 'it soft', html: icon('pencil', 18) }), h('div', { class: 'm' }, h('b', { text: tr && tr.step === 'scale' ? 'Scale the image' : 'Trace buildings' }), h('span', { text: say }))));
     t.appendChild(h('div', { class: 'btns' },
       n ? h('button', { class: 'bt gy', onclick: () => { tr.pts.pop(); A.redraw(); } }, ic('undo', 18), 'Last corner') : null,
       n >= 3 && tr.step === 'corners' ? h('button', { class: 'bt tn', onclick: closeTrace }, ic('check', 18), 'Close outline') : null,
       h('button', { class: 'bt f', onclick: () => PIC.endTrace() }, 'Done')));
-    t.appendChild(h('p', { class: 'hint', html: 'Drag to move the image, pinch to zoom. Walls within 6° of square are squared.' }));
+    t.appendChild(h('p', { class: 'hint', html: '<b>Drag</b> to move the image, <b>pinch</b> to zoom. Walls within 6° of square become square.' }));
   };
   PIC.placeMarks = function (layer, nodes) {
     if (!tr) return;

@@ -332,10 +332,10 @@
   /* the city of the plan: its sun and its units per kW */
   AD.citySheet = function (o) {
     o = o || {};
-    const now = o.id || (plan() && plan().site.cityId), all = RP.cities.list(A.S);
+    const now = o.id || (plan() && plan().site.cityId);
     let q = '';
     const list = h('div', { class: 'g', data: { list: 'cities' } });
-    const draw = () => { list.innerHTML = ''; const near = q ? RP.cities.match(q, A.S) : null; for (const c of all.filter((x) => !q || x === near || (near && x.id === near.id) || x.name.toLowerCase().startsWith(q.toLowerCase()) || x.state.toLowerCase().startsWith(q.toLowerCase()))) list.appendChild(h('button', { class: 'c', data: { city: c.id }, onclick: () => { api.close(); o.onPick ? o.onPick(c) : A.change((p) => RP.cities.put(p, c), { placeAgain: true }); } }, h('div', { class: 'm' }, h('div', { class: 't', text: c.name }), h('div', { class: 's', text: [c.state, c.units ? U.num(c.units) + ' units per kW a year' : 'Units per kW not set'].filter(Boolean).join(' \u00b7 ') })), c.id === now ? h('span', { class: 'ck on', html: icon('check', 14, 3.2) }) : null)); };
+    const draw = () => { list.innerHTML = ''; for (const c of RP.cities.find(q, A.S)) list.appendChild(h('button', { class: 'c', data: { city: c.id }, onclick: () => { api.close(); o.onPick ? o.onPick(c) : A.change((p) => RP.cities.put(p, c), { placeAgain: true }); } }, h('div', { class: 'm' }, h('div', { class: 't', text: c.name }), h('div', { class: 's', text: [c.state, c.units ? U.num(c.units) + ' units per kW a year' : 'Units per kW not set'].filter(Boolean).join(' \u00b7 ') })), c.id === now ? h('span', { class: 'ck on', html: icon('check', 14, 3.2) }) : null)); };
     const api = sheet({ title: 'City', tall: true, content: () => [finder('City or state', (v) => { q = v.trim(); draw(); }), list] });
     draw();
     return api;

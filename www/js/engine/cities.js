@@ -112,6 +112,15 @@
     return null;
   }
 
+  /* 7.0.0: the cities a typed text means, for a list that is searched: the city it names or whose name begins with it, then an older name that begins with it ("Bomb" is Mumbai), then the
+     state. Every city for no text */
+  function find(text, S) {
+    const t = plain(text).trimEnd(), all = list(S), named = t.trim() ? match(text, S) : null;
+    if (!t.trim()) return all;
+    const rank = (c) => ((named && c.id === named.id) || plain(c.name).startsWith(t) ? 0 : (c.also || []).some((n) => plain(n).startsWith(t)) ? 1 : plain(c.state).startsWith(t) ? 2 : 9);
+    return all.map((c) => ({ c, r: rank(c) })).filter((x) => x.r < 9).sort((a, b) => a.r - b.r).map((x) => x.c);
+  }
+
   /* the company's own place (S.location): the city of the list it is, or null */
   function home(S) {
     const l = S && S.location;
@@ -172,6 +181,6 @@
   /* the cities whose noon sun stands in the north on some days of the year: south of the tropic */
   const TROPIC = 23.44, south = (loc) => !!loc && loc.lat < TROPIC;
 
-  RP.cities = { LIST, TABLES, TROPIC, list, get, of, nearest, match, home, put, placeOf, settings, south, tableOf, km };
+  RP.cities = { LIST, TABLES, TROPIC, list, get, of, nearest, match, find, home, put, placeOf, settings, south, tableOf, km };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.cities;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

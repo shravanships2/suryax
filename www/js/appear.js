@@ -135,7 +135,7 @@
   const sec = (label, value, key) => h('div', { class: 'ap-h', data: { ap: key } }, h('span', { text: label }), value ? h('b', { text: value }) : null);
   const two = (list) => h('div', { class: 'setpick' }, list.filter(Boolean).map(([b, sm, on, fn, key]) => h('button', { class: on ? 'on' : '', data: { pick: key }, onclick: fn }, h('b', { text: b }), sm ? h('small', { text: sm }) : null)));
   const choice = (key, id, on, name, art, fn) => h('button', { class: on ? 'on' : '', data: { [key]: id || 'none' }, 'aria-label': name, title: name, 'aria-pressed': on ? 'true' : 'false', onclick: fn }, art);
-  const storeyName = (w, f) => (w.z0 < 1 ? ['Ground floor', 'First floor', 'Second floor', 'Third floor'][f] || 'Floor ' + f : w.label + (LS.storeys(w).n > 1 ? ', storey ' + (f + 1) : ''));
+  const storeyName = (w, f) => (w.z0 < 1 ? ['Ground floor', 'First floor', 'Second floor', 'Third floor'][f] || 'Floor ' + f : w.label + (LS.storeys(w).n > 1 ? ', floor ' + (f + 1) : ''));
 
   function tray(t) {
     const W = world(), R = at && W && W.by.get(at.id);
@@ -425,7 +425,7 @@
     const q = now(), n = openState(R, W).n;
     if (!q) op.sel = null;
     t.appendChild(h('div', { class: 'selhead ap-top' },
-      h('div', { class: 'm' }, h('b', { text: 'Windows and doors' + (n ? ' · ' + n : '') }), h('span', { text: q ? LS.OPEN[q.o.k].name + ', wall ' + (q.r.i + 1) + ', ' + PL.low(storeyName(q.w, q.r.f)) + '. Drag to move.' : 'Tap a wall to add. Display only.' })),
+      h('div', { class: 'm' }, h('b', { text: 'Windows and doors' + (n ? ' · ' + n : '') }), h('span', { text: q ? LS.OPEN[q.o.k].name + ', ' + PL.wallName(q.w, q.r.i) + ', ' + PL.low(storeyName(q.w, q.r.f)) + '. Drag to move.' : 'Tap a wall to add. Display only.' })),
       h('button', { class: 'cb gray', 'aria-label': 'Done', html: icon('x', 18, 2.4), onclick: () => RP.modes.openings.stop() })));
     const box = h('div', { class: 'ap' });
     t.appendChild(box);
@@ -436,7 +436,7 @@
     if (list.length > 1 && f && !q) {
       const w = W.by.get(f.id), e = edgeOf(w, f.i);
       box.appendChild(h('div', { class: 'ap-step' }, h('button', { class: 'cb soft prev', 'aria-label': 'Previous wall', html: icon('chev', 20), onclick: () => step(-1) }),
-        h('button', { class: 'm', 'aria-label': 'Face this wall', onclick: () => look(f) }, h('b', { text: 'Wall ' + (f.i + 1) + (f.i === 0 && w.id === R.id && R.own ? ', front' : '') }), h('span', { text: w.label + ' · ' + RP.sun.compass(PL.bearingOf(W, e.n)) })),
+        h('button', { class: 'm', 'aria-label': 'Face this wall', onclick: () => look(f) }, h('b', { text: PL.wallName(w, f.i).replace(/^./, (c) => c.toUpperCase()) }), h('span', { text: w.label + ' · ' + RP.sun.compass(PL.bearingOf(W, e.n)) })),
         h('button', { class: 'cb soft', 'aria-label': 'Next wall', html: icon('chev', 20), onclick: () => step(1) })));
     }
     if (!q) {

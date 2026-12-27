@@ -455,7 +455,7 @@
         }
         if (hit) break;
       }
-      if (hit) add('warn', cableText(c) + ' crosses ' + (hit.shape === 'zone' ? 'the keep free area' : theName(hit)) + '. Lay it round.', { cable: c.id });
+      if (hit) add('warn', cableText(c) + ' crosses ' + (hit.shape === 'zone' ? 'the keep-out area' : theName(hit)) + '. Lay it round.', { cable: c.id });
     }
     // for the team: what is still to place or to lay (not in the PDF)
     const un = R.parts.filter((P) => !P.at || P.gone);

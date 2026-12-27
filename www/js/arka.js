@@ -48,7 +48,7 @@
   const WHY = {
     ended: 'Session expired. Log in again.',
     not_staff: 'This login is disabled. Contact Shravan.',
-    suryax_off: 'SuryaX access is not enabled for this login. Shravan enables it in Arka: People, Use SuryaX.',
+    suryax_off: 'SuryaX is not enabled for this login. Contact Shravan. In Arka: People, Use SuryaX.',
   };
   // why a plan could not be saved in Arka, in words
   const ERR = {

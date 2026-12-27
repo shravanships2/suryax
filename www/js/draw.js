@@ -143,7 +143,7 @@
     const sd = screenDirs();
     const arrow = (key, sym) => h('button', { class: 'dk ar' + (c.dir === sd[key] ? ' on' : ''), 'aria-label': 'Wall going ' + key, text: sym, onclick: () => { if (pending()) { commit(); if (atStart()) { close(); return; } } s.cur = { dir: sd[key], to: null, raw: '' }; s.tapping = false; A.redraw(); } });
     const key = (label, fn, cls, aria) => h('button', { class: 'dk ' + (cls || ''), 'aria-label': aria || null, onclick: fn }, label);
-    const digit = (d) => key(d, () => { if (!c.dir && !c.to) { toast('Select a direction first, or use Slant and tap the view.'); return; } if (c.raw.length < 9) c.raw += d; A.redraw(); });
+    const digit = (d) => key(d, () => { if (!c.dir && !c.to) { toast('Select a direction first, or Slant and tap the view.'); return; } if (c.raw.length < 9) c.raw += d; A.redraw(); });
     const ft = s.unit === 'ft';
     t.appendChild(h('div', { class: 'dw-pad' },
       h('div', { class: 'dw-ar' },
@@ -155,7 +155,7 @@
         digit('4'), digit('5'), digit('6'), key(s.unit === 'ft' ? 'ft in' : s.unit, () => { s.unit = s.unit === 'mm' ? 'ft' : s.unit === 'ft' ? 'm' : 'mm'; RP.ui.lastUnit = s.unit; c.raw = ''; A.redraw(); }, 'fn', 'Unit'),
         digit('1'), digit('2'), digit('3'), ft ? key("'", () => { if (c.raw && c.raw.indexOf("'") < 0) c.raw += "'"; A.redraw(); }, 'fn', 'Feet') : s.unit === 'm' ? key('.', () => { if (c.raw.indexOf('.') < 0) c.raw += c.raw ? '.' : '0.'; A.redraw(); }, 'fn') : key('', null, 'off'),
         key(ic('undo', 20), undo, 'fn', 'Undo the last wall'), digit('0'), key('Next', () => { if (!commit()) toast(c.dir || c.to ? 'Enter the length of this wall.' : 'Select a direction first.'); else if (atStart()) { close(); return; } A.redraw(); }, 'go'), key('Close', close, 'go cl'))));
-    t.appendChild(h('p', { class: 'hint', text: s.walls.length >= 2 ? 'Close, or tap corner 1 (ringed in gold), to calculate the last wall. Tap a wall above to edit its length.' : 'Outline of the ' + s.label.toLowerCase() + ', starting at corner 1. Select a direction, then enter the length.' }));
+    t.appendChild(h('p', { class: 'hint', text: s.walls.length >= 2 ? 'Close: the last wall is calculated. Tap a wall above to edit its length.' : 'From corner 1: select a direction, then enter the length.' }));
   };
   function undo() {
     if (s.cur.dir || s.cur.to || s.cur.raw) s.cur = { dir: null, to: null, raw: '' };
@@ -165,7 +165,7 @@
   }
   function retype(i) {
     const w = s.walls[i];
-    pad({ title: 'Wall ' + (i + 1) + ' length', value: w.L || null, min: 20, max: 300000, allowEmpty: !w.dir, onDone: (v) => { if (v == null && w.dir) return; w.L = v == null ? null : Math.round(v); s.extra = { len: [] }; A.redraw(); } });
+    pad({ title: 'Length of wall ' + (i + 1), value: w.L || null, min: 20, max: 300000, allowEmpty: !w.dir, onDone: (v) => { if (v == null && w.dir) return; w.L = v == null ? null : Math.round(v); s.extra = { len: [] }; A.redraw(); } });
   }
 
   /* ---------- closing ---------- */
@@ -188,7 +188,7 @@
     // 6.14.2 (open point 290): an outline drawn on a roof that would stand past its walls or in the place of another
     // thing is said before it is used
     const bad = r.ok ? misfitOf(r) : null;
-    if (bad) t.appendChild(h('div', { class: 'nt red', data: { drawbad: 1 } }, h('span', { text: 'This outline is ' + RP.plan.misfitText(bad) + '. Check the walls, or use it and tap Move inside on its card.' })));
+    if (bad) t.appendChild(h('div', { class: 'nt red', data: { drawbad: 1 } }, h('span', { text: 'This outline is ' + RP.plan.misfitText(bad) + '. Check the walls, or use it and select Move inside on its card.' })));
     const rows = r.walls.map((w, i) => h('button', { class: 'chip' + (w.typed ? ' gy' : ' sel'), onclick: () => typeWall(i) }, 'Wall ' + (i + 1) + ' · ' + U.mm(w.L)));
     if (r.diag) rows.push(h('button', { class: 'chip sel', onclick: () => typeDiag(0, 2) }, 'Diagonal 1 to 3 · ' + U.mm(r.diag)));
     t.appendChild(h('div', { class: 'row' }, rows));
@@ -217,7 +217,7 @@
   }
   function typeDiag(a, b) {
     const r = s.result, cur = r ? Math.round(Math.hypot(r.pts[b][0] - r.pts[a][0], r.pts[b][1] - r.pts[a][1])) : null;
-    pad({ title: 'Diagonal, corner ' + (a + 1) + ' to corner ' + (b + 1), sub: 'Tape measurement across the shape. It fixes the corner angles.', value: cur, min: 20, max: 300000, onDone: (v) => setLen(a, b, Math.round(v), true) });
+    pad({ title: 'Diagonal, corner ' + (a + 1) + ' to corner ' + (b + 1), sub: 'Tape measurement across the shape. Sets the corner angles.', value: cur, min: 20, max: 300000, onDone: (v) => setLen(a, b, Math.round(v), true) });
   }
   /* the outline as it would be saved, counter-clockwise, in the plan's millimetres */
   function ptsOf(r) {

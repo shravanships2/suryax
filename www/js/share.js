@@ -112,9 +112,9 @@
       h('div', { class: 'g', data: { rendered: String(st.n) } },
         kv('Shared files', st.appWords, st.appSize),
         RP.backup.on() ? kv('Backup folder', RP.backup.path() + ' · ' + st.folderWords, st.folderSize) : null,
-        kv('Design documents', 'Pages kept for reopening', st.docs ? st.docs + (st.docs === 1 ? ' plan' : ' plans') : 'None')),
+        kv('Design PDF pages', 'Kept for reopening', st.docs ? st.docs + (st.docs === 1 ? ' plan' : ' plans') : 'None')),
       h('div', { class: 'acts pad', style: { marginTop: '14px' } }, h('button', { class: 'bt bl rf', disabled: !any, data: { act: 'purge' }, onclick: async () => {
-        if (!(await confirm({ title: 'Delete videos and design PDFs?', text: (st.n ? st.n + (st.n === 1 ? ' file, ' : ' files, ') + mbText(st.bytes) + '. ' : '') + 'Plans are not deleted. A video or a design document is rendered again when next opened or shared.', yes: 'Delete', danger: true }))) return;
+        if (!(await confirm({ title: 'Delete videos and design PDFs?', text: (st.n ? st.n + (st.n === 1 ? ' file, ' : ' files, ') + mbText(st.bytes) + '. ' : '') + 'Plans are not deleted. A design PDF or a video is rendered again when it is opened or shared.', yes: 'Delete', danger: true }))) return;
         await H.purge();
         if (api) api.close();
         toast(st.n ? 'Deleted · ' + mbText(st.bytes) + ' freed' : 'Deleted');
@@ -291,7 +291,7 @@
           h('div', { class: 'm' }, h('div', { class: 't', text: STEPS[x.kind][0] })),
           h('span', { class: 'v ' + (i === r.i ? 'gn' : 'k'), text: i < r.i ? 'Opened in WhatsApp' : i === r.i ? 'Next' : '' })))),
         h('div', { class: 'acts pad', style: { marginTop: '14px' } }, h('button', { class: 'bt f bl', data: { act: 'runnext' }, onclick: () => fire() }, r.going ? RP.motion.mark('chat', 'Opening WhatsApp', 20, true) : [ic(k[1], 18), k[2]])),
-        h('p', { class: 'cap', text: 'Press Send in WhatsApp, then return to this screen for the next item. If WhatsApp asks for a contact, select the customer under Recent chats.' }),
+        h('p', { class: 'cap', text: 'Press Send in WhatsApp, then return here for the next item. If WhatsApp asks for a contact: the customer is under Recent chats.' }),
       ];
     }, onClose: () => { if (run === r) { r.sheet = null; endRun(); } } });
   }

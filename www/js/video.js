@@ -251,7 +251,7 @@
     const sp = A.S.videoPath !== false && RP.sunmap ? RP.sunmap.film('12-21') : null;
     const stay = sp ? VW.best(res, { aspect, pitch: 0.52, points: sp.points, margin: 0.12, yaws: FR.south(res.W.faces) }) : VW.best(res, { aspect, pitch: 0.92, pad: 2200, walls: 3000, margin: 0.1 });
     if (stay) out.push({ name: 'sun', path: !!sp, secs: 8 * q, enter: () => { SC.setPerson(person); if (sp) sp.draw(); go(stay); }, leave: () => { if (sp) sp.hide(); },
-      at: (t) => { const hour = from + (to - from) * glide(t, 0.08); sunOn(res, hour); if (sp) sp.sun(hour); return { kicker: who, head: 'Sun and shade, 21 December', sub: 'The shortest day of the year', clock: R.hourText(Math.round(hour * 12) / 12), day: (hour - from) / (to - from) }; } });
+      at: (t) => { const hour = from + (to - from) * glide(t, 0.08); sunOn(res, hour); if (sp) sp.sun(hour); return { kicker: who, head: 'Sun and shade, 21 December', sub: 'Longest shadows of the year', clock: R.hourText(Math.round(hour * 12) / 12), day: (hour - from) / (to - from) }; } });
     // 6.9: the wiring, when the Electrical layout is on, in the design PDF and laid: the house as glass with every
     // part and every run, the camera drifting past the wall of the inverter
     const E = res.elec;
@@ -371,8 +371,8 @@
     const g0 = res.ours[0];
     const facts = [
       res.units != null ? [U.num(Math.round(res.units / 10) * 10), 'Generation*, units a year'] : null,
-      [sh ? Math.round(sh.score * 100) + '%' : 'Not counted', 'Solar access'],
-      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + RP.sun.compass(g0.facing) : 'Not placed', 'Tilt and azimuth'],
+      [sh ? Math.round(sh.score * 100) + '%' : 'Not calculated', 'Solar access'],
+      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + RP.sun.compass(g0.facing) : 'No panels', 'Tilt and azimuth'],
     ].filter(Boolean), cw = W / facts.length;
     facts.forEach(([v, k], i) => {
       const x = M + i * cw, tx = i ? x + 24 : x;

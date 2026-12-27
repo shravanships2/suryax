@@ -164,7 +164,7 @@
     try { await X().rpc('design_host', { p_host: host }); } catch (e) {
       // (not in Arka: this phone uses it; without the network it goes there with the next login check)
       if (e.code !== 'network' && e.code !== 'server' && e.code !== 'busy') { S.designPageFrom = ''; A.saveSettings(); }
-      if (!quiet) toast(S.designPageFrom === 'wait' ? 'Saved on this phone. It syncs to the team with the network.' : 'Saved on this phone only.', 4000);
+      if (!quiet) toast(S.designPageFrom === 'wait' ? 'Saved on this phone. It syncs automatically when the phone is online.' : 'Saved on this phone only.', 4000);
       return false;
     }
     S.designPageFrom = host ? 'team' : '';

@@ -111,7 +111,7 @@
     }
     const btn = (cls, text, fn) => h('button', { class: 'bt ' + cls, text, onclick: fn });
     const chip = (text, fn) => h('button', { class: 'chip', text, onclick: fn });
-    const typeDist = () => pad({ title: 'Horizontal distance to the object', sub: 'Measured on the level, from the measuring position.', value: st.dist, min: 300, max: 300000, onDone: (v) => { st.dist = v; st.typed = true; st.base = st.top = null; draw(); } });
+    const typeDist = () => pad({ title: 'Horizontal distance to the object', sub: 'Horizontal, from the measuring position.', value: st.dist, min: 300, max: 300000, onDone: (v) => { st.dist = v; st.typed = true; st.base = st.top = null; draw(); } });
     const typeEye = () => pad({ title: 'Eye height', sub: 'Floor to the phone held at eye level.', value: eye(), min: 900, max: 2200, onDone: (v) => { A.S.eyeH = v; A.saveSettings(); draw(); } });
 
     function draw() {
@@ -119,34 +119,34 @@
       b.innerHTML = '';
       const sight = st.cam ? 'the ring' : 'the top edge of the phone';
       if (!st.sensor) {
-        b.append(h('div', { class: 'step', text: 'Waiting for the tilt sensor' }), h('div', { class: 'sub', text: 'No reading: this device has no tilt sensor. Enter the taped height instead.' }), h('div', { class: 'acts' }, btn('gh one', 'Close', () => T.close())));
+        b.append(h('div', { class: 'step', text: 'Waiting for the tilt sensor' }), h('div', { class: 'sub', text: 'No reading from this phone. Enter the taped height.' }), h('div', { class: 'acts' }, btn('gh one', 'Close', () => T.close())));
         return;
       }
       const line = h('div', { class: 'line' }, chip('Eye height ' + fmt(eye()), typeEye), chip(st.dist != null && (far || st.typed) ? 'Distance ' + fmt(st.dist) : far ? 'Enter the distance' : 'Distance known', typeDist));
       const r = result();
       if (r && r.value > 15) {
         const v = Math.round(r.value / 10) * 10;
-        b.append(h('div', { class: 'big', text: fmt(v) }), h('div', { class: 'sub', text: (far ? 'Top above the floor at the measuring position. ' : 'Object height. ') + 'Distance ' + fmt(r.dist) + '. Accuracy about 1 in 20; use a tape where the object can be reached.' }), line,
+        b.append(h('div', { class: 'big', text: fmt(v) }), h('div', { class: 'sub', text: (far ? 'Top above the floor at the measuring position. ' : 'Object height. ') + 'Distance ' + fmt(r.dist) + '. Accuracy about 5%. Use a tape where the object can be reached.' }), line,
           h('div', { class: 'acts' }, btn('gh', 'Measure again', () => { st.base = st.top = null; draw(); }), btn('f', 'Use ' + fmt(v), () => { used = true; T.close(); opts.onDone(v); })));
         return;
       }
       if (r) { b.append(h('div', { class: 'step', text: 'Reading not valid' }), h('div', { class: 'sub', text: far ? 'The top reading is below the floor. Aim again.' : 'The top reading is below the bottom reading. Aim again.' }), line, h('div', { class: 'acts' }, btn('f one', 'Again', () => { st.base = st.top = null; draw(); }))); return; }
       if (far && st.dist == null) {
-        b.append(h('div', { class: 'step', text: 'Distance to the object' }), h('div', { class: 'sub', text: 'Stand at the roof edge nearest to the object. Horizontal distance to it, taped or estimated.' }), line, h('div', { class: 'acts' }, btn('f one', 'Enter the distance', typeDist)));
+        b.append(h('div', { class: 'step', text: 'Distance to the object' }), h('div', { class: 'sub', text: 'From the roof edge nearest to the object. Horizontal, taped or estimated.' }), line, h('div', { class: 'acts' }, btn('f one', 'Enter the distance', typeDist)));
         return;
       }
       const needBase = !far && st.base == null;
       const set = () => {
         if (st.aim == null) return;
         if (needBase) {
-          if (!st.typed && st.aim > -2) { b.querySelector('.sub').textContent = 'Point lower: the base must be below eye level. Step back and hold the phone upright.'; return; }
+          if (!st.typed && st.aim > -2) { b.querySelector('.sub').textContent = 'Aim lower: the bottom must be below eye level. Step back, phone upright.'; return; }
           st.base = st.aim;
         } else st.top = st.aim;
         draw();
       };
       b.append(
-        h('div', { class: 'step', text: needBase ? 'Aim ' + sight + ' at its BOTTOM' : 'Aim ' + sight + ' at its TOP' }),
-        h('div', { class: 'sub', text: needBase ? (st.typed ? 'The lowest point of the object itself, also when it is on top of a room. Hold steady, then press.' : 'The point where it meets the floor at the measuring position. Hold the phone at eye level, then press. For an object on top of a room, enter the distance first.') : st.cam ? 'Remain at the same position. Hold steady, then press.' : 'Look along the long edge of the phone like a sight, then press.' }),
+        h('div', { class: 'step', text: needBase ? 'Aim ' + sight + ' at the bottom' : 'Aim ' + sight + ' at the top' }),
+        h('div', { class: 'sub', text: needBase ? (st.typed ? 'The lowest point of the object. Hold steady, then press.' : 'The point where the object meets this floor. Phone at eye level. Object on top of a room: enter the distance first.') : st.cam ? 'From the same position. Hold steady, then press.' : 'Sight along the long edge of the phone, then press.' }),
         line, h('div', { class: 'acts' }, btn('f one', needBase ? 'Set the bottom' : 'Set the top', set)));
     }
     draw();
@@ -156,7 +156,7 @@
   /* Which way the house faces: onDone(degrees from north, 0 to 359). 6.6: opts.title and opts.sub for
      another direction (a mobile tower from the middle of our roof). */
   TL.compass = function (opts) {
-    const T = shell(opts.title || 'House facing', opts.sub || 'Hold the phone flat. Point its top edge at the gate side of the house. Keep clear of steel and cars.');
+    const T = shell(opts.title || 'House facing', opts.sub || 'Hold the phone flat, its top edge toward the front of the house. Keep clear of steel and cars.');
     const read = h('b', { class: 'num', text: '' }), word = h('span', { text: 'Waiting for the compass' });
     const rose = h('div', { class: 'rose' });
     for (const [name, a] of [['N', 0], ['E', 90], ['S', 180], ['W', 270]])
@@ -203,7 +203,7 @@
      set now), location, now (ms, the tests), onDone(degrees) } */
   TL.sunFacing = function (opts) {
     const at = () => RP.sun.position(opts.now || Date.now(), opts.location.lat, opts.location.lon), norm = (v) => ((v % 360) + 360) % 360;
-    const T = shell('House facing by the sun', 'Hold the phone with wall 1, the gate side, nearest, as on the drawing. Rotate the shadow to match the shadow of a pole or an upright edge on the roof.');
+    const T = shell('House facing by the sun', 'Hold the phone with the front of the house nearest, as drawn. Rotate the shadow to match that of a pole or an upright edge on the roof.');
     const S = 300, bb = RP.geo.bbox(opts.poly), k = (S - 84) / Math.max(bb[2] - bb[0], bb[3] - bb[1]), cx = (bb[0] + bb[2]) / 2, cy = (bb[1] + bb[3]) / 2;
     const X = (p) => [S / 2 + (p[0] - cx) * k, S / 2 - (p[1] - cy) * k], pts = opts.poly.map(X), n = pts.length;
     // the shadow's angle on the drawing, from straight up, clockwise: the sun's bearing less the house's facing
@@ -223,7 +223,7 @@
       const low = sun.el < 5, high = sun.el > 80, f = faces();
       arm.setAttribute('transform', 'translate(' + S / 2 + ',' + S / 2 + ') rotate(' + ang.toFixed(1) + ')');
       read.textContent = f + '\u00b0 ' + RP.sun.compass(f);
-      when.textContent = low ? 'The sun is too low for a clear shadow. Use the satellite image or the compass.' : high ? 'The sun is almost overhead: a shadow is too short to read. Try an hour earlier or later.' : 'Sun now: ' + Math.round(sun.az) + '\u00b0 ' + RP.sun.compass(sun.az) + ', ' + Math.round(sun.el) + '\u00b0 high';
+      when.textContent = low ? 'Sun too low for a clear shadow. Use the satellite image or the compass.' : high ? 'Sun almost overhead, shadow too short. Repeat an hour earlier or later.' : 'Sun now: ' + Math.round(sun.az) + '\u00b0 ' + RP.sun.compass(sun.az) + ', elevation ' + Math.round(sun.el) + '\u00b0';
       use.disabled = low || high;
       use.textContent = 'Use ' + f + '\u00b0 ' + RP.sun.compass(f);
     }
@@ -233,7 +233,7 @@
     pic.addEventListener('pointermove', (e) => { if (held) turn(e); });
     for (const ev of ['pointerup', 'pointercancel']) pic.addEventListener(ev, () => { held = false; });
     const step = (d) => h('button', { class: 'bt gh', 'aria-label': (d > 0 ? 'Clockwise ' : 'Anticlockwise ') + '1 degree', text: (d > 0 ? '+' : '\u2212') + '1\u00b0', data: { step: d }, onclick: () => { ang = norm(ang + d); draw(); } });
-    T.bot.append(h('div', { class: 'sunread' }, step(-1), h('div', {}, h('small', { text: 'The house faces' }), read, when), step(1)), h('div', { class: 'acts' }, use));
+    T.bot.append(h('div', { class: 'sunread' }, step(-1), h('div', {}, h('small', { text: 'House facing' }), read, when), step(1)), h('div', { class: 'acts' }, use));
     const tm = setInterval(draw, 20000);
     T.onStop(() => clearInterval(tm));
     draw();

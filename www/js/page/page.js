@@ -196,7 +196,7 @@
     const views = ST.VIEWS.map((v) => h('button', { class: 'chip', data: { view: v }, onclick: () => { ST.view(v); views.forEach((b) => b.classList.toggle('on', b.dataset.view === v)); } }, names[v]));
     const c = SY.sunControl({ compact: true });
     const layer = h('button', { class: 'chip lay', 'aria-pressed': 'false', data: { act: 'map' }, onclick: () => { ST.free.map = !ST.free.map; layer.classList.toggle('on', ST.free.map); layer.setAttribute('aria-pressed', ST.free.map ? 'true' : 'false'); ST.go(); } }, 'Sunlight on the roof');
-    const arc = h('button', { class: 'chip lay', 'aria-pressed': 'false', data: { act: 'path' }, onclick: () => { ST.free.path = !ST.free.path; arc.classList.toggle('on', ST.free.path); arc.setAttribute('aria-pressed', ST.free.path ? 'true' : 'false'); ST.go(); } }, 'Path of the sun');
+    const arc = h('button', { class: 'chip lay', 'aria-pressed': 'false', data: { act: 'path' }, onclick: () => { ST.free.path = !ST.free.path; arc.classList.toggle('on', ST.free.path); arc.setAttribute('aria-pressed', ST.free.path ? 'true' : 'false'); ST.go(); } }, 'Sun path');
     c.el.querySelector('.chips').append(h('i', { class: 'gap' }), ST.parts.includes('access') ? layer : '', arc);
     el.replaceChildren(h('div', { class: 'chips' }, views), c.el);
     c.draw();
