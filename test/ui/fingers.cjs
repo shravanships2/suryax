@@ -1162,7 +1162,7 @@ async function build67(T) {
   await p.locator('#tray .cd', { has: p.locator('small', { hasText: /^Mounting$/ }) }).first().click(); await wait(500);
   await p.locator('.sheet.in button', { hasText: /^On a pillar/ }).first().click(); await wait(600); await calm();
   let L = await p.evaluate(() => { const L = RP.app.la('la1'), g = RP.app.state.res.ours[0]; return { on: L.on, ph: L.ph, auto: L.autoPh, top: Math.round(g.back / 50) * 50, in: RP.geo.inPoly(RP.app.state.res.W.house.inner, L.at[0], L.at[1]), cells: [...document.querySelectorAll('#tray .cards .cd > small')].map((x) => x.innerText).join() }; });
-  ok('On a pillar: inside the parapet, its top level with the panels, distances from two walls on the card', L.on === 'pillar' && L.auto && L.ph === L.top && L.in && /^Height,Tip above the roof,From the \w+ wall,From the \w+ wall,Mounting,Pillar height$/.test(L.cells), L);
+  ok('On a pillar: inside the parapet, its top level with the panels, distances from two walls on the card', L.on === 'pillar' && L.auto && L.ph === L.top && L.in && /^Height,Tip above the roof,\w+ wall,\w+ wall,Mounting,Pillar height$/.test(L.cells), L);
   await p.evaluate(() => { const L = RP.app.la('la1'), H = RP.app.state.res.W.house; RP.cam.go(RP.cam.frame([H.bb[0], H.bb[1], H.top, H.bb[2], H.bb[3], L.tip[2]], { yaw: 0.3, pitch: 0.95, margin: 0.05 }), { now: true, keepOut: false }); }); await wait(700);
   const a0 = await p.evaluate(() => RP.app.la('la1').at.slice());
   const mv = await p.evaluate(() => { const L = RP.app.la('la1'), r = document.getElementById('view').getBoundingClientRect(), s = RP.scene.toScreen(L.at[0], L.at[1], L.base + L.ph * 0.6), s2 = RP.scene.toScreen(L.at[0] + 1200, L.at[1] - 900, L.base + L.ph * 0.6); return [r.left + s[0], r.top + s[1], r.left + s2[0], r.top + s2[1]]; });
@@ -2606,7 +2606,7 @@ async function build6141(T) {
   // A2: a typed distance that would put it across the roof and past the far wall
   await pick('duct');
   const cellsD = await p.evaluate(() => [...document.querySelectorAll('.cards .cd small')].map((x) => x.textContent));
-  const wallCell = cellsD.find((x) => /^From the \w+ wall/.test(x));
+  const wallCell = cellsD.find((x) => /^(Front|Right|Rear|Left) wall$/.test(x));
   await T.cell(wallCell).click(); await wait(500);
   await type(['9', '0', '0', '0']);
   n = await note();
