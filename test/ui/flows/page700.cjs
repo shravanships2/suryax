@@ -46,12 +46,13 @@ const flow = async (T, KIT) => {
         return o;
       }, [part, IDS]);
       const clear = Object.values(o).filter((v) => v < 0.2).length;
-      if (part === 'structure' ? clear === 2 : clear === 0) break;
+      if (clear === 0 && n > 6) break;
       await wait(150);
     }
     return o;
   };
-  const st = await see('structure'), po = await see('position'), su = await see('sun'), back = await see('structure'), clear = Object.keys(st).filter((k) => st[k] < 0.2);
-  ok('Raised structure: the staircase headroom before it and the tank on it are clear there, the one behind it is not; everything is solid again in the other parts', clear.length === 2 && clear[0].slice(2) === clear[1].slice(2) && Object.values(st).filter((v) => v === 1).length === 2 && Object.values(po).concat(Object.values(su)).every((v) => v === 1) && JSON.stringify(back) === JSON.stringify(st), { st, po, su, back });
+  // (until the fifth improvement round the camera stood on the open side of the table whatever was there, and the headroom before it was drawn clear: it stands where neither is before the steel now)
+  const st = await see('structure'), free = await p.evaluate(() => { const u = RP.page.u, c = RP.cam.state().pos, W = u.res.W, g = u.res.ours[0], at = [c[0] * 1000, -c[2] * 1000, c[1] * 1000]; return Math.round(RP.views.steelSeen(W, g)(at) * 100) / 100; }), po = await see('position'), su = await see('sun');
+  ok('Raised structure, a staircase headroom with a tank at each end of the table: seen from where neither stands before the columns; both are solid, as in the other parts', free >= 0.85 && [st, po, su].every((o) => Object.values(o).every((v) => v === 1)), { free, st, po, su });
 };
 module.exports = { name: 'page700', seconds: 60, flow };

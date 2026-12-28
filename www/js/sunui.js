@@ -41,7 +41,7 @@
     t.appendChild(sliderBox);
     // the day's facts
     const D = SH.daylight(A.PS().location, day), top = SH.noon(A.PS().location, day), len = Math.round((D.sunset - D.sunrise) * 60);
-    t.appendChild(h('div', { class: 'wg four facts' }, [['Sunrise', R.hourText(Math.round(D.sunrise * 60) / 60)], ['Solar noon', R.hourText(Math.round(top.h * 60) / 60)], ['Sunset', R.hourText(Math.round(D.sunset * 60) / 60)], ['Daylight', Math.floor(len / 60) + ' h' + (len % 60 ? ' ' + (len % 60) + ' min' : '')]].map(([l, v]) => h('div', { class: 'w', data: { fact: l } }, h('span', { text: l }), h('b', { class: 'num', text: v.trim() })))));
+    t.appendChild(h('div', { class: 'wg four facts' }, [['Sunrise', R.hourText(Math.round(D.sunrise * 60) / 60)], ['Solar noon', R.hourText(Math.round(top.h * 60) / 60)], ['Sunset', R.hourText(Math.round(D.sunset * 60) / 60)], ['Daylight', Math.floor(len / 60) + ':' + String(len % 60).padStart(2, '0') + ' h']].map(([l, v]) => h('div', { class: 'w', data: { fact: l } }, h('span', { text: l }), h('b', { class: 'num', text: v.trim() })))));
     // what the sun shows on the view
     t.appendChild(lbl('View layers'));
     const chip = (on, label, data, fn) => h('button', { class: 'chip' + (on ? ' on' : ''), data: { view: data }, 'aria-pressed': on ? 'true' : 'false', text: label, onclick: fn });

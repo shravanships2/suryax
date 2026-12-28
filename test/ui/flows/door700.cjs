@@ -27,7 +27,11 @@ const flow = async (T, KIT) => {
   const f = await ev(() => { RP.app.setTab('share'); return new Promise((r) => setTimeout(() => { const h = document.querySelector('#tray .bshare'); r({ mark: document.getElementById('statePill').getAttribute('aria-label'), state: h.dataset.state, head: h.querySelector('b').textContent, sub: h.querySelector('.s').textContent }); }, 700)); });
   ok('a door that the table keeps shut: on the mark over the view and at the head of the Share tab, not "Ready to send"', f.mark === 'Door blocked by Table 1' && f.state === 'review' && f.head === '1 point to review' && f.sub === 'Door blocked by Table 1', f);
   await p.locator('#tray .bshare').click(); await wait(700);
-  const c = await ev(() => { const q = [...document.querySelectorAll('.sheet.in')].pop(); return { title: q.querySelector('h2').textContent, check: (q.querySelector('[data-step="check"]') || { dataset: {} }).dataset.state, text: q.innerText.replace(/\s+/g, ' ') }; });
-  ok('a tap opens the Checklist: Check is not done, and what to do about it', c.title === 'Checklist' && c.check === 'todo' && /Door of the staircase headroom cannot open fully: Table 1 is/.test(c.text), c);
+  // (the only point: straight to the door; the Checklist by the plan's menu)
+  const c = await ev(() => { const q = [...document.querySelectorAll('.sheet.in')].pop(); return { title: q.querySelector('h2').textContent, text: q.innerText.replace(/\s+/g, ' ') }; });
+  ok('a tap leads to the door itself, with what is wrong and its walls', c.title === 'Door' && /Door of the staircase headroom cannot open fully: Table 1 is/.test(c.text) && /WALL/i.test(c.text), c);
+  await ev(() => { while (RP.ui.back()) { /* every sheet */ } RP.share.checks(); }); await wait(700);
+  const k = await ev(() => { const q = [...document.querySelectorAll('.sheet.in')].pop(); return { title: q.querySelector('h2').textContent, check: (q.querySelector('[data-step="check"]') || { dataset: {} }).dataset.state, text: q.innerText.replace(/\s+/g, ' '), go: q.querySelectorAll('.issue[data-go] .chv').length }; });
+  ok('in the Checklist the step Check is not done, and the line that leads to the door shows it', k.title === 'Checklist' && k.check === 'todo' && /Door of the staircase headroom cannot open fully: Table 1 is/.test(k.text) && k.go >= 1, k);
 };
 module.exports = { name: 'door700', seconds: 45, flow };
