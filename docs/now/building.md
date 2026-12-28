@@ -20,7 +20,7 @@ The heart of the app: a person on a roof, with a tape and one free hand, makes a
 **One tray, three steps: Roof, On the roof, Surroundings.** On a new plan they lead: the next question comes by itself, one filled button ends a step. On a plan that is made they are the way back to any part: the same screens build and correct.
 The order is the walk over the roof and that of his printed form, so a form is entered top to bottom.
 
-1. **Roof.** Roof used (Whole roof, A part, Existing panels, Shared roof) and Roof type (`roofs-cities.md`; Stone slab and Brick slab ask whether it is the whole roof or a part of it). Then one number pad with its numbers in a strip above the
+1. **Roof.** Roof used (Whole roof, A part, Existing panels, Shared roof: Next waits until the side of the other owner is marked) and Roof type (`roofs-cities.md`; Stone slab and Brick slab ask whether it is the whole roof or a part of it). Then one number pad with its numbers in a strip above the
    keys: **Front, Side, Parapet, Facing**; the two sizes of the roof are called Front and Side everywhere (`PL.sizeName`). **A grey number is a usual one, "not measured", and stays that until somebody takes it**: Next goes on and leaves it, **Confirm**
    takes it as it stands, a typed number is measured. The wall in question is drawn on the model. Shape: Rectangle, L-shaped (the missing corner by two lengths), Slanted (four sides and one diagonal), Any outline (drawn), each by a small drawing that shows what is taped. Below: Floors,
    City, Floor height, Satellite image, Trace. A new shape keeps what was said of the walls that are still there (`PL.reWall`). On the parapet's pad **Per wall** opens the roof edge (a railing, a perforated parapet or nothing on one side);
@@ -31,6 +31,8 @@ The order is the walk over the roof and that of his printed form, so a form is e
    "Front" on the model, and until the tables stand the roof is lit by the sun of 21 March, 11 am, so that no long shadow lies over the places (the plan's own day and time are not touched).
    **An AC outdoor unit stands with its back to the wall it is tapped at, a solar water heater with its length across the south** (`turnFor`). **Duplicate** goes along the wall the thing stands at, as far from it as the first one, and that distance is
    known (`copy`): a row of four units is one tap on the roof, two numbers and three taps.
+   **Existing panels** are asked their rows, the panels in a row, **the size of one panel** (540 to 580 W, 440 W, 320 to 350 W, or typed; `THEIR` in `solarui.js`) and two distances. The size is kept on them (`t.L`, `t.W`; `t.std`: the standard value, nobody chose it), so another model for the new
+   system changes nothing of them; what is typed later (heights, rows, size) keeps the two distances (`setTheir`); tapped near a wall they stand inside it and are measured from it (`SO.holdIn`).
 3. **Surroundings.** The sides one after the other, **one tap each**: Road, Open plot, Lower building, Same height, 1, 2 or 3 floors above, Enter height. The walls round a cut of the house (an L, a T, a U) are one side, for a person sees one open corner
    there, and a building in it fills that corner. Then trees, coconut palm, mobile tower, power line: a tap on the ground. **Their height is asked as a person on the roof sees it: "Coconut palm above this roof"** (`b.over`, kept when the number
    of floors is corrected), with a link From the ground for a tower whose height is known (`groundHeight` in `build.js`). Before, a height from the ground was asked without saying so, and one floor wrong moved such a shadow by 3 m.
@@ -46,15 +48,16 @@ The order is the walk over the roof and that of his printed form, so a form is e
 in `adding.js`). What is measured from it goes along when it gets its true size or place (`PL.leaning`, `PL.lean`, in `A.change`). Our tables are set out from the walls of the roof, from a room only where no wall is in sight. An upper floor's depth is typed inside its parapet, or as what
 is left of the roof before it ("From the front wall").
 
-**What stands selected** shows its two distances on the model, those the person typed first, else from the nearest walls: a tap changes them. Beside it **Rotate, Move, Duplicate, Delete, More** (its full card). Undo and Redo are in the top bar.
+**What stands selected** shows its two distances on the model, those the person typed first, else from the nearest walls: a tap changes them. On its card the two keep their places, along the depth of the house first (`PL.onCard`); of a table the card says to what they are
+measured: "Civil blocks from the walls". Beside it **Rotate, Move, Duplicate, Delete, More** (its full card). Undo and Redo are in the top bar.
 
 **Search** in All objects knows the words the team uses (mumty, jeena, tanki, tattar, chajja, jaali); **the screen says one common word everywhere** (Staircase headroom, Water tank, Duct opening, Sunshade).
 
-**The door of the headroom.** Which wall it is in is taken from a rule (the longest wall that looks onto the roof) and drawn; it is asked, by one tap (Front, Right, Rear, Left, each with what stands before it), only where a table would keep it
+**The door of the headroom.** Which wall it is in is taken from a rule (the longest wall that looks onto the roof) and drawn; until somebody has said it, it stands grey on the card, "not confirmed", and among the standard values; it is asked, by one tap (Front, Right, Rear, Left, each with what stands before it), only where a table would keep it
 shut in one of the walls it can be in (`R.doorWalls`, `doorSide` in `build.js`).
 
 **Pending measurements.** Only those that can change the result are counted (`sun-shade.md`), as one small number in the tray's head and on the Share tab; a tap goes through them one by one with the place marked. Everything else is one line,
-"Standard value used for 4 others". A new plan whose step On the roof was never opened, with nothing on the roof, says "Objects on the roof: not entered". Before Send one line and two buttons: Measure now, Send anyway. **Nothing of it reaches the
+"Standard value used for 4 others". A new plan whose step On the roof was never opened, with nothing on the roof, says "Objects on the roof: not entered". Before Send one line and two buttons: Measure now, Send anyway (a fault: Resolve, Send anyway; a table that does not fit: Resolve alone, `solar-structure.md`). The number on the Share tab is the one that line says. **Nothing of it reaches the
 customer**, nor does a promise that is not kept: that a design was drawn from the measurements of his site is said, on his page and in the document, only when it was (`R.surveyed`).
 
 **A plan without panels sends nothing**: no document, message, video or link; the Share tab says why (`A.canSend`).
@@ -104,6 +107,6 @@ other distance stays on the list of what is not measured. A finger that drags th
 
 ## How to test it
 
-`tools/dev/process.cjs` (the three houses, taps and stops), `tools/dev/tests.sh test/roof700.test.js test/pending700.test.js test/sides700.test.js test/walls700.test.js test/second700.test.js test/blocks.test.js`, the finger flows `adding700`, `digits700`, `second700`, `places700`,
+`tools/dev/process.cjs` (the three houses, taps and stops), `tools/dev/tests.sh test/roof700.test.js test/pending700.test.js test/sides700.test.js test/walls700.test.js test/second700.test.js test/third700.test.js test/blocks.test.js`, the finger flows `adding700`, `digits700`, `second700`, `third700`, `places700`,
 `blocks`, `full700`. `places700` taps things at random on roofs of eight shapes and types their numbers; after a change of the placing let it run long: `PLACES=400 PLACES_SEED=7 tools/dev/fingers.sh places700`. By hand: `tools/dev/hand.cjs`, a
 house of your own at 360 px from New plan to the design link.

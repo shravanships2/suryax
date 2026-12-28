@@ -26,6 +26,7 @@ node tools/dev/hand.cjs start &         # the app worked by hand, step by step, 
 | `viewsize700` | The 3D view is never smaller than in build 180 |
 | `tools/look/sun-check.py`, `shadow-check.py`, `dims-check.py` | The sun against NREL's algorithm, the drawn shadows, the drawn sizes |
 | `tools/dev/check/` | **The shade worked out a second time from outside the engine**, in seven cities: `node tools/dev/check/export.js > s.json; python3 tools/dev/check/shade.py s.json 8` (pvlib, shapely) |
+| `node tools/dev/monkey.cjs` | Random taps on the old plans of `test/fixtures/plans-180.json`: a fault, "NaN", a text that is cut, a dash, a wait without end. By hand, before a release: `node tools/dev/monkey.cjs --plans "sample site,example lshape" --steps 200 --seed 3` (its head says the rest) |
 | `tools/opens.sh` | The gate of every release: the app opens on an Android emulator with both graphics back ends |
 
 **Before each release** (Bharat, 27 Dec): all size, sun, shade and screen tests, for Agra and at least four other cities.
@@ -45,7 +46,7 @@ node tools/dev/hand.cjs start &         # the app worked by hand, step by step, 
 
 - The version is `ROOF_VERSION` in the workflow; the build number is the run's number plus 100. `[skip ci]` in the first line of a commit builds nothing; a commit of Markdown, `docs/` or `design/` alone neither.
 - `CHANNEL`, `PKG`, `FOLDER`, `SHOTS` in the workflow tell the two apps apart; Android has the flavours `live` and `next` (`android/app/build.gradle`; the icon with a TEST mark in `android/app/src/next`).
-- Nothing is released unless the login server answers to the build's key, the functions are in Arka's database and the gate passes. The pictures of the emulator come after the release, on the branch `shots` (`shots-next`), from the list `tools/screens.txt`.
+- Nothing is released unless the login server answers to the build's key, the functions are in Arka's database and the gate passes. The pictures of the emulator come after the release, on the branch `shots` (`shots-next`), from the list `tools/screens.txt`, made in four parts side by side (each up to 70 minutes: the machines differ).
 - He downloads the APK from the Releases page himself; none is sent in a chat. An older build installs only after the app is removed.
 - Secrets of the repository: `ARKA_KEYSTORE_BASE64`, `ARKA_KEY_PASSWORD` (the signing key, the same as Arka's), `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`. They are never read by a person or a chat.
 - From Claude's session: `gh api` with REST only (GraphQL is blocked); a release cannot be edited, a branch not deleted by push, Pages and the secrets are closed. Logs of a job: `gh api repos/shravanships2/suryax/actions/jobs/<id>/logs`.

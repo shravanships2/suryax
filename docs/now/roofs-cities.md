@@ -43,8 +43,8 @@ by themselves. `BY_CITY` (`adding.js`), the first pictures, only where its roofs
 
 ### Roof only (`plan.scope = 'roof'`)
 
-"Map only the area we will use, plus everything that can shade it." The outline of the house is then **the part we use**; a side where the roof goes on is no wall but a line (`house.cont[i]`), and the roof is drawn on past it. Our tables stay
-inside the part (`w.use`). For panels on a part of a large roof, beside old panels, on a shared terrace, or from three floors up.
+"Map only the area we will use, plus everything that can shade it." The outline of the house is then **the part we use**; a side where the roof goes on is no wall but a line (`house.cont[i]`), and the roof is drawn on past it. **Our tables stay
+inside the part, civil blocks included** (`w.use`, `outsideUse`), and what stands near its end says by how much (`solar-structure.md`); on a **shared roof** (`plan.used === 'shared'`) that end is called the dividing line. For panels on a part of a large roof, beside old panels, on a shared terrace, or from three floors up.
 
 - The app suggests it by itself: from the answer to Roof used, from the floors, or when the roof is over four times what the system needs (`scopeFor`).
 - **Same result as the full house**: 200 sites in 18 cities, each as both, the same tables: shade, year and units equal to the last digit.

@@ -20,7 +20,8 @@ tables on the roof where they generate the most, checks every civil block and ev
   slots) and the others are laid out round it. The Layout cell says Auto, Selected or Manual; **Optimise** shows only when moving the locked tables back would
   gain 10 units a year or more, or a table that does not fit would fit.
 - **What a person does to the tables sets the size** (`SO.sizeFromTables`): add, copy, delete, another size, a panel off or on.
-- **Layout options**: the ways to make this size, each with its plan, panels shaded, units a year* and the difference. **Size comparison**: 2 to 10 kW and
+- **Layout options**: the ways to make this size, each with its plan, panels shaded, units a year*, the way its tables look where the options differ, and the difference. Where a layout with **panels past the outer wall** makes 3% more units or a panel more (`WORTH`), one
+  such layout stands second, with its mm and its clearance ("265 mm past the front wall, clearance 615 mm"; `place` with `out`): a person takes it, it is then locked in its place. Auto never lays one. **Size comparison**: 2 to 10 kW and
   Maximum on this roof, which is never under a size that stands whole. **Sizes that fit**: every table of 4 to 20 panels with its margin, or the reason it does not fit, on the empty roof or beside the tables placed.
 - A size that does not fit whole, along any wall, is laid out as far as it goes, and the cell says "10 of 11 panels placed". Where the tables do not run along the wall nearest the south it says where they look: "faces 250° WSW".
 
@@ -38,12 +39,13 @@ tables on the roof where they generate the most, checks every civil block and ev
    has a say in it, and the app says so); **steel or glass with
    less than 20 mm to a headroom, a room or a tank on a stand 0.25** (`TIGHT`): it goes in only where the tape was right to the mm. Of 60 row houses between neighbours, 5 kW, 21 stood over the shared parapet before, none now, for 0.1% of the units.
 4. The search goes over a grid of 100 to 200 mm and then every 50 round the best places; `refine` moves each table in turn. A table that would hang over an edge
-   or stand too near a tank is never placed by the app. Where a table can stand at all is asked once for a layout (`maps`): a layout takes half the time of build 217.
+   or stand too near a tank is never placed by the app. Where a table can stand at all is asked once for a layout (`maps`), and the two reasons most places are refused for (another table, the end of the area in use) are asked first (`SO.refused`; a million places on an open
+   terrace): Mumbai, 8 kW: 4 s on a computer, 12 in build 180; a usual house 1 to 3.
 5. **The last two steps.** (`clearDays`, 7.0.0). By the clock the sun stands lowest at 9 am in the first weeks of January and at 3 pm in the first of December, not on 21 December (sun and clock differ by up to 16 minutes over the year). So one layout in ten that
    was clear on the check day read "1 panel shaded, 12 December to 28 January", for ten minutes a day. A table with such a panel goes to the nearest place, a metre at the most, where no panel of ours is in shade on any day, for the same units a year (0.1%);
    where there is none, its empty slot goes to that panel. `test/arrester700.test.js` holds it on five roofs in five cities.
    Then **room beside the blocks and the steel** (`roomier`): a table with a block nearer than 50 mm to a wall or a thing, or with its steel that near to a headroom, a room or a tank, goes a little aside, 100 mm at the most, where that costs no shade on 21 December and no units (0.1%). Of 59 row houses 9 had a
-   block nearer than 20 mm, some at 0; now 1.
+   block nearer than 20 mm, some at 0; now 1. **At the very end every table is checked beside the others once more**; one that does not stand is taken out, and the cell says how many panels are placed.
 
 Steel is not weighed ("we don't need to worry more about that for now", 22 Dec).
 
@@ -70,6 +72,8 @@ Steel is not weighed ("we don't need to worry more about that for now", 22 Dec).
 
 ### Does it fit (`engine/solar.js`, `checkKit`)
 
+**Nothing of ours past the end of the area in use**: glass, steel and civil blocks (`outsideUse`); on a shared roof that end is the **dividing line**, as firm as a wall: Auto keeps 50 mm of room before it, nearer than 300 the card says it ("Fits, 66 mm to the dividing line"; `endsOf`,
+`fit.end`), it is drawn on the roof, in the marking plan with its mm and on the customer's page. No two tables in one place: `G.overlap` measures the area two outlines share (28 Dec 2026: two shapes flush on both long sides had been "not overlapping", in every version).
 Every civil block on the slab and inside the walls (a roof edge without a parapet too); on no tank, duct opening, keep-out area, chajja; things under the table 150 mm under the lowest
 steel (`clearance`); a wall is passed over only with that clearance, else the panels keep 300 from it (`wallGap`); a block nearer than 20 to a tank or its pipe is a warning (`tankGap`); one nearer than 20
 to a wall, a headroom or a solar water heater, or steel that near to a headroom, is one where the table cannot be shifted either ("Clearance 10 mm at the staircase headroom": a tape is off by that much; `roomOf`, `shiftable`); no column on
@@ -85,7 +89,7 @@ loss (`SO.heaters`, `SO.darkOf`; `darkCost` in the layout). By hand it is allowe
 leaves no other place, or by hand, it is said.
 
 **A design with such a fault says so once, where everyone looks** (`R.toReview`: the door, a solar water heater or the old panels in the shade of the new ones, a civil block that cannot be cast, steel without room beside it, steel over a shared parapet): on the mark over the 3D view, at the head of the Share
-tab ("1 point to review") and in the Checklist. It can still be sent.
+tab ("1 point to review") and in the Checklist. It can still be sent. **A table that does not fit cannot be built: while there is one nothing goes to the customer** (`A.unfit`, `A.canSend`): no link, preview, document, video or message; Share has one key, Resolve, which leads to the table.
 
 ### Panels, inverters, arrester
 
@@ -100,7 +104,7 @@ over 72 random sites, about 25 units a year on 5 kW). In a plan made before 7.0.
 |---|---|
 | The kit's geometry, sets, joined tables, parts | `www/js/engine/kit.js` (`geom`, `members`, `sizeOf`, `tablesOf`, `options`, `bom`) |
 | Structure types, names, texts, checks | `www/js/engine/types.js`; the steel sections `profiles.js` |
-| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `lock`, `sizeFromTables`, `carried`, `heaters`, `darkOf`, `doors`, `shuts`, `roomOf`, `adjoins`, `wallCost`, `shiftable`) |
+| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `refused`, `lock`, `sizeFromTables`, `carried`, `heaters`, `darkOf`, `doors`, `shuts`, `roomOf`, `endsOf`, `adjoins`, `wallCost`, `shiftable`, `theirNew`, `holdIn`) |
 | Auto layout, best place, options | `www/js/engine/layout.js` (`place`, `otherWays`, `placeKit`, `search`, `refine`, `clearDays`, `roomier`, `yearOf`, `best`, `spot`, `fitsHere`) |
 | The Solar tab, the table's card, the sheets | `www/js/solarui.js` (`RP.solarui`) |
 | Structure types, column spacing in the settings | `www/js/structui.js`, its drawings `structart.js` |

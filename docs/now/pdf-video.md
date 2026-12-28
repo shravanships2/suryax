@@ -11,24 +11,26 @@ with a ready message, into the customer's own WhatsApp chat. All three are made 
 
 | Page | What it shows |
 |---|---|
-| Design summary | Customer, address, ST Green ID (the lead's code), date, who prepared it; a 3D picture; system size, panels, tilt and facing, solar access, units a year*, panel height; the structure; the shade of the year in one line; the link's code and QR code when the design has a link; the one credit line "SuryaX Solar Roof Planner, Developed by Shravan Chaudhary" |
+| Design summary | Customer, address, ST Green ID (the lead's code), date, who prepared it; a 3D picture; system size, panels, tilt and every direction the tables look, solar access, units a year*, the least and the greatest panel height; the structure; the shade of the year in one line; the link's code and QR code when the design has a link; the one credit line "SuryaX Solar Roof Planner, Developed by Shravan Chaudhary" |
 | Project details | The table of the trade (size, structure, inverter location, payment, excess cable, overhang, offering), additional charges, the company's standing notes, the cable table. **What nobody typed is not printed** (7.0.0), nor cable lengths that are all 0; a charge of 0 is |
 | Top view | A true plan straight down, north, a scale bar, the tables |
 | 3D views | From two more sides |
 | Roof dimensions | Every wall inside its parapet (the walls of a cut are named inside the roof), the roof edge in words, each thing on the roof with its size and its distances. A wall is named by both, "Wall 3, rear", because the plan beside it carries the numbers; in the narrow columns "4 right: 300" |
 | Shading objects | What rises above our roof, by its side (Left neighbour): height, gap, side |
-| Structure layout plan | Columns named, frame span, bay spacing, distances to two walls, the diagonal; no line crosses the number of another, the name of a column stands clear of them; Civil block positions on pages of their own from 14 frames |
-| Side view | One frame to scale with every height, a worker 1,727 mm (5 ft 8 in) under it; over it two pictures, "3D view from the front" and "from the side": a neighbour that stands before the table is left out of the picture (its shadow stays), and the side is seen from as high as it takes to see the feet of the columns over our own parapet (`VW.between`, `SC.unseen`, `feet` in `VW.best`) |
+| Structure layout plan | Columns named, frame span, bay spacing, distances to two walls, the diagonal; the steel of all tables first, then the dimensions, on the free side of each table: none under a civil block, also where tables stand back to back; the end of the area in use dashed, with the mm of the nearest block ("Dividing line" on a shared roof); no line crosses the number of another, the name of a column stands clear of them; Civil block positions on pages of their own from 14 frames |
+| Side view | One frame to scale with every height, its parts adding up to its length, a worker 1,727 mm (5 ft 8 in) under it; over it two pictures, "3D view from the front" and "from the side": a neighbour that stands before the table is left out of the picture (its shadow stays), and the side is seen from as high as it takes to see the feet of the columns over our own parapet (`VW.between`, `SC.unseen`, `feet` in `VW.best`) |
 | Structure colour coding | The steel by part, sections and lengths |
-| Sun and shade | Three plans of 21 December, solar access, shaded panels, generation month by month*, design checks |
+| Sun and shade | Three plans of 21 December, solar access, shaded panels, the shading loss and when of the day it falls, generation month by month*, design checks. The page is full: a line more runs past its foot (`build66` holds it) |
 | Annual shade analysis | The chart of the year and what shades when |
 | Electrical layout | Only when the plan has one |
 | Notes and approval | Notes and what the customer arranges (a heading only over something), checks that found no room before; where there is room **what is approved** (picture, system size, structure, panel height, nearest civil block, overhang), so that the signed sheet carries the design; two boxes to sign, or the approval as it was given |
 
 - **Nothing of a draft or of a measurement still to come is in it** (27 Dec: "We make the design after measuring"). What is not measured stays with the team.
-- **The line on the shade** (`R.clientLine`, one for the document, the message, the video and the customer page): "Shadow-free all year, 9 am to 3 pm", or what throws it, when, and what it takes: "Up to 4 of 8 panels partly shaded by the right neighbour,
-  9 am to 10:40 am, late October to early March. 7% of the year's units, already counted". Two causes are named when the second takes a third of the first or more; `short` is the same for one line (the video, the page). Before the annual analysis is there it says
-  the days. The share is `R.lossOf`: the one number of the Sun tab, the Generation sheet and the document.
+- **The line on the shade** (`R.clientLine`, one for the document, the message, the video and the customer page): "Shadow-free all year, 9 am to 3 pm", or in two sentences what is in shade in those hours, by what and when, and what the whole day takes: "Up to 4 of 8 panels
+  partly shaded by the right neighbour, before 10:40 am, late October to early March. Over the whole day shade takes 7% of the year's units, most of it before 9 am, already counted". Two causes are named when the second takes a third of the first or more. `short` is for one
+  line (the video, the page: "Up to 4 of 8 panels partly shaded, 9 am to 3 pm"), `whole` the second sentence alone; where nothing but the arrester's thin line is there, that is what it names. Before the annual analysis is there it says the days. The share is `R.lossOf`: the one
+  number of the Sun tab, the Generation sheet and the document. (Until 28 Dec 2026 the 7% stood beside "2:50 pm to 3 pm", ten minutes that take 0.1%.)
+- **While a table does not fit there is no document, no video and no message** (`A.canSend`, `solar-structure.md`).
 - **Pictures never follow the screen**: drawn clean, at a size of their own, by the sun of 21 December (noon; the sun page 9, 12 and 3), from angles the app works out (`VW.best`, `CAM.frame`). Two documents of
   one plan have the same pictures: a finger test builds it twice. The light is gathered over up to 32 frames a picture, fewer on a slow phone.
 - **Rendered once**: `docKey` is the fingerprint of all that goes in; the pages are kept on the phone until something changes. The PDF is written by a small writer of our own (one JPEG a page).

@@ -14,7 +14,7 @@ the 3D view, the layout, the document, the video and the customer's page. **Meas
 | The sun | NREL's Solar Position Algorithm in short form: 0.0005° at the most against `pvlib` over 2020 to 2055. Its height is the one that is seen, with the air's refraction (`pvlib`: `apparent_elevation`) | `www/js/engine/sun.js` |
 | The place | The plan's **city** (`roofs-cities.md`); a plan without one takes the company's place, Agra | `engine/cities.js` (`settings`) |
 | The solids | Every block, each wall of a parapet in its own height, sunshades, railings (22% of the light stopped, pipes 12%), trees and towers (a share), sheets, tables of panels; the arrester's rod by its thin line | `engine/shade.js` (`casters`) |
-| A panel in shade | 15 points on each panel (corners, edges, middle); one of them in shade counts the panel | `edgePoints`, `blocked` |
+| A panel in shade | When the middle of any of its 144 half cells is: 15 points first (corners, edges, middle), and where a shadow can reach the panel and none of them is in it, all the others (28 Dec 2026). **In Agra the 15 alone, as in build 180**: "The shade calculation for Agra must not change" | `edgePoints`, `inShade`, `shader`, `everyCell` |
 | What shade costs | 144 half cells a panel as they are wired: three strings, two halves, a bypass diode each; all panels on one tracker. A shadow on one cell costs a third of the panel | `panelsShade`, `cellGroups` |
 | The light of the sky | What stands round the roof takes a part of it too (192 patches of the sky) | `skyLost` |
 
@@ -28,7 +28,11 @@ the 3D view, the layout, the document, the video and the customer's page. **Meas
   sun then stands in the north, and a taller house on the north shades what 21 December leaves clear.
 - **Solar access**: the share of the year's units kept with this shade. **Shading loss**: the share of the units lost to it (`R.lossOf`: one number on every screen and page). What the customer reads: `R.clientLine` (`pdf-video.md`).
 - **Units a year\***: kWp × the city's units per kW × the share of each month × tilt and facing × (1 − shading loss), month by month. Always with the asterisk and the estimate note. **A city without a number has none anywhere** (`res.units` null).
-- **Annual shade analysis** (`yearShade`): the months by the hours, and which thing shades when, **the one that takes the most first** (panels × minutes × days), here, in the document and on the customer's page.
+- **When of the day the loss falls** (`R.cutOf`, `lossParts`): from 9 to 3, earlier and later, the light of the sky that the houses hide; on the Sun tab and the Generation sheet: "9 am to 3 pm 0.3%, earlier and later 3.9%, sky hidden by surroundings 2.7%". The customer reads
+  "most of it after 3 pm" where more than 55% falls there.
+- **Annual shade analysis** (`yearShade`): the months by the hours, and which thing shades when, twice: **in the check hours** (`objects`: periods, hours, panels, the longest a day; the minutes are the last moment less the first, `lasts`), the one that takes the most first
+  (panels × minutes × days), for the team and the document; and **over the whole day**, 7 am to 5 pm (`whole`: each cause by its share of the direct sun it takes, its days, its hours), for the customer's page and the Sun tab. Hours read "after 2:50 pm", "before 9:20 am" where they reach the
+  end of the check hours (`spanText`, `bandsText`).
 - **Irradiance map** (`roofMap`): the year's light on every spot of the roof at the height of the panels.
 - **Range**: units and access when every height not measured is at its worst and at its best (`rangeOf`). **What if**: each neighbour one floor higher (`whatIf`).
 
@@ -51,7 +55,7 @@ where they decide a fit (`linesToAsk`, `doorsToAsk`). The screens show the count
 
 ## Known limits (open points)
 
-- 15 points miss a corner of a shadow under about half a metre: against a count of all cells up to 6 of 73 days a year were found only by the finer count, never the other way round. Left so: Agra's numbers must not change.
+- In Agra 15 points miss a corner of a shadow under about half a metre for a step or two: against a count of all cells up to 6 of 73 days a year were found only by the finer count, never the other way round (on 24 random houses not one number differed). Left so there: his word.
 - The share of direct sun by month is the app's own for Agra's table; for the five other month tables it is derived from their months. It changes what a shadow costs a little, never where it falls.
 - No weather: haze, dust and fog are in the units per kW only.
 
@@ -65,6 +69,6 @@ where they decide a fit (`linesToAsk`, `doorsToAsk`). The screens show the count
 
 ## How to test it
 
-- `tools/dev/tests.sh test/engine160.test.js test/year700.test.js test/cities700.test.js test/plans180.test.js test/pending700.test.js` (`LONG=1` in front for the long proof).
-- **Outside the engine**: `node tools/dev/check/export.js` and `python3 tools/dev/check/shade.py`: nine sites in seven cities counted a second time with NREL's sun, every half cell and `shapely`. After any change of `shade.js` or `plan.js`.
+- `tools/dev/tests.sh test/engine160.test.js test/year700.test.js test/cities700.test.js test/plans180.test.js test/pending700.test.js test/third700.test.js` (`LONG=1` in front for the long proof).
+- **Outside the engine**: `node tools/dev/check/export.js` and `python3 tools/dev/check/shade.py`: 15 sites in seven cities counted a second time with NREL's sun, every half cell and `shapely`. After any change of `shade.js` or `plan.js`. It says "nothing differs"; outside Agra a single day at the edge is all it allows.
 - In the app: the sample site, Sun tab, the three days; a taller house on the north in Chennai must show days round June.

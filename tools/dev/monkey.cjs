@@ -69,8 +69,13 @@ const walk = async function (o) {
   await ask('await login()'); let n = 0;
   for (const x of PLANS) {
     const open = await ask('return app(async (t) => { const A = RP.app, p = JSON.parse(t[0]); for (const s of document.querySelectorAll(".sheet.in")) s.remove(); p.id = t[2]; await RP.store.savePlan(p); await A.openPlan(p.id); A.setTab(t[1]); await new Promise((r) => setTimeout(r, 900)); return A.state.screen; }, ' + JSON.stringify([JSON.stringify(x.plan), TAB, 'monkey' + (++n)]) + ')');
-    const t0 = Date.now(), r = await ask('const f = ' + walk.toString().replace(/^async function/, 'async function') + '; return f(' + JSON.stringify({ seed: SEED + n, steps: STEPS, name: x.name, tab: TAB, id: 'monkey' + n }) + ')');
-    let q; try { q = JSON.parse(r); } catch (e) { q = { bad: [{ what: 'the walk ended', extra: r.slice(0, 300), after: [] }] }; }
+    // (a hundred steps a question: an answer that takes more than five minutes is given up on by node)
+    const t0 = Date.now(), q = { bad: [] }, said = new Set();
+    for (let done = 0, k = 0; done < STEPS && q.bad.length < 15; done += 100, k++) {
+      const r = await ask('const f = ' + walk.toString() + '; return f(' + JSON.stringify({ seed: (SEED + n) * 100 + k, steps: Math.min(100, STEPS - done), name: x.name, tab: TAB, id: 'monkey' + n }) + ')').catch((e) => 'gone: ' + e.message);
+      let one; try { one = JSON.parse(r).bad; } catch (e) { one = [{ what: 'the walk ended', extra: r.slice(0, 300), after: [] }]; }
+      for (const y of one) { const w = y.what + '|' + y.extra.slice(0, 80); if (!said.has(w)) { said.add(w); q.bad.push(y); } }
+    }
     console.log(`${x.name} (${open}): ${STEPS} steps in ${Math.round((Date.now() - t0) / 1000)} s, ${q.bad.length} findings`);
     for (const b of q.bad) console.log('   ' + b.what + ': ' + b.extra + '\n      after: ' + b.after.join(' > ') + (b.shot ? '   [' + b.shot + ']' : ''));
   }
