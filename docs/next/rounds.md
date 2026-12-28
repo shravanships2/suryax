@@ -5,15 +5,16 @@ the five weakest things, worst first; fixed; compared before and after from the 
 
 ## The ratings
 
-| | Before round 1 (28 Dec 2026, Claude, after the Jaipur house) | Why not more |
-|---|---|---|
-| Building speed | 8 | A usual house takes 27 taps, 48 before. What stands beside an upper floor has no corner to tap, and a person was never timed on a roof |
-| Accuracy | 8.5 | Sizes to the millimetre, the shade of every cell over the whole year, 18 cities. It can ask for a distance nobody can measure; the units were never held against a plant of ours |
-| Ease of use | 7.5 | The next question comes by itself. Some pads do not say from where to where a number goes; some hints are cut at 360 px |
-| Look | 8.5 | The model, the opening and the page look like one product. A few drawings and rows are still tight |
-| Language | 8.5 | One word for each thing. The local words of the search were read by nobody who speaks them |
-| Customer page | 8.5 | Clear and calm. One distance on it goes through a building |
+Out of 10. First and last column: Claude's own. Between them the five fresh reviewers, each before his five were fixed. **Claude's first accuracy of 8.5 was wrong**: the first reviewer gave 5 and was right. Nobody fresh has rated the app since the last fixes.
 
+| | Before round 1 | Round 1 | Round 2 | Round 3 | Round 4 | Round 5 | After round 5 | Why not more |
+|---|---|---|---|---|---|---|---|---|
+| Building speed | 8 | 8 | 8 | 8 | 8 | 8 | **8** | Half the taps, a third of the time by the model. No person was timed on a roof |
+| Accuracy | 8.5 | 5 | 6 | 5 | 5 | 6 | **7.5** | Every fault that was found is mended, but each round found a serious one, so more are to be expected; the units were never held against a plant of ours |
+| Ease of use | 7.5 | 6 | 7 | 7 | 7 | 7 | **8** | The next question comes by itself and nothing typed is lost. Layout options and the card of a table still carry much |
+| Look | 8.5 | 7 | 8 | 8 | 8 | 8 | **8.5** | The model, the opening and the page look like one product. The joints of the floor and the plaster were judged on a computer screen only |
+| Language | 8.5 | 8 | 8 | 8 | 8 | 8 | **8.5** | One word for each thing. The local words of the search were read by nobody who speaks them; "Duct opening" is no word for a courtyard |
+| Customer page | 8.5 | 7 | 7 | 6 | 6 | 7 | **8** | True and calm. English only, and no money on it: the saving and the payback are the first question of a family |
 
 ## Round 1 (28 Dec 2026): a corner house in Jaipur and a row house in Pune
 

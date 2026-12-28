@@ -61,10 +61,10 @@ brackets are today's process as counted (`build-process.md`).
 | No parapet | S, but never asked | S: an answer of its own | F, R | none | Roof edge: None | old and unfinished houses, NC | |
 | **On the roof** | | | | | | | |
 | Staircase headroom, tank on top | L: the tank lands on the roof and has to be dragged up | S: tapped onto it | F, R | headroom: 3 sizes; tank: litres, 2 distances | Staircase headroom, Water tank | all | 3, 11 |
-| Tank on a high steel or concrete stand | S | S | F, R | stand height (0.6 to 1.5 m usual) | Tank on stand | all | 15 |
+| Tank on a high steel or concrete stand | S | S: steel, or a concrete tank on four columns | F, R | stand height (0.6 to 1.5 m usual) | Tank on stand; Concrete tank, Stand height | all | 15 |
 | Lift room | S | S | R | 3 sizes | Lift room | apartments | 8 |
 | Duct opening, grill cover, sheet over it | S, named Duct (tattar) | S, named right | F, R | 2 sizes, 1 or 2 distances | Duct opening: Grill cover, Metal sheet, Polycarbonate, Open | all | 17 |
-| Open shaft or courtyard in the house | S: a larger duct | S | F | 2 sizes, 2 distances | Duct opening | old houses, NC | 17 |
+| Open shaft or courtyard in the house | S: a larger duct | S: panels above it, Yes or No | F | 2 sizes, 2 distances | Duct opening, Panels above | old houses, NC | 17 |
 | Solar water heater | S | S, first eight in Bengaluru | F, R | 2 distances, height | Solar water heater | Bengaluru by law | 9 |
 | AC units, on the roof, the parapet, a wall | S | S | F, R | 2 distances | AC unit | all | 18 |
 | Desert cooler | S | S | F, R | sizes | Desert cooler | 14% of India's households have a cooler, most in the dry central states; by city NC | 27 |
@@ -105,8 +105,9 @@ brackets are today's process as counted (`build-process.md`).
 | A wall that cannot be reached | L: stays "not measured" in a long list | S: Skip; required only when it can change the result | | | Pending measurements | | |
 | Customer changes his mind | S | S: size, place, undo, roof only to full house | | | | | |
 | Entered later from the printed form | L: other order than the form | S: the form's order, one run | | | From the printed form | | |
+| Details told on the phone before the visit | L: a typed number counts as measured | S: nothing counts as measured, no approval until it is | | all of it again on site | New plan, By phone | | |
 
-**Count**: of 56 situations the app supports 29 today, 19 with a limit, 8 not. After 7.0.0: 51, 5 with a limit (stone slab, brick slab, metal sheet, clay
+**Count**: of 57 situations the app supports 29 today, 20 with a limit, 8 not. After 7.0.0: 52, 5 with a limit (stone slab, brick slab, metal sheet, clay
 tile: no panels on them; a roof on two levels).
 
 ## 3. Built in this order (most common first)

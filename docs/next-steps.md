@@ -22,6 +22,8 @@ What comes next, in order. **Nothing under 2 or 3 starts without his word** ("bu
 | Panels on sloping tile, metal sheet and stone roofs | Common in the south, on the coast and in Rajasthan; the app says today that it does not place panels there | The fixing and the load by the supplier and an engineer: never guessed |
 | The plan's place by GPS at the visit | The sun of the exact spot; small | |
 | Practice in Training: a sample plan built again from its site data and compared | A new executive is ready sooner | |
+| The layout weighs steel, columns and cable beside the units | A 4 kW house gets two tables for 2.6% more units and 34 kg more steel | What a kg, a column and a metre of cable are worth to him (`open-points.md`) |
+| A time taken with a person on a roof: a usual house by an executive, twice | The time of a plan is a model until then | An hour with one executive |
 
 ## 3. On hold by his word
 
