@@ -255,7 +255,7 @@
       const w = x.id ? W.by.get(x.id) : null, id = x.id;
       // 7.0.0: the size of several copies of a thing, or the far end of a row of them (report.js, together)
       const many = x.all ? 'the ' + x.all.length + ' ' + PL.low(String(w.label).replace(/ \d+$/, '')) + 's' : null;
-      const more = () => { also = x.all ? ((off) => ({ id, fn: (p) => PL.sameAs(p, id, off, x.what) }))(PL.offsets(st.plan, id, x.all)) : x.row ? { id, fn: (p) => { const b = p.blocks.find((y) => y.id === id); if (b && b.m && b.m.pos) PL.spread(p, x.row); } } : null; };
+      const more = () => { also = x.all ? ((off) => ({ id, fn: (p) => PL.sameAs(p, id, off, x.what) }))(PL.offsets(st.plan, id, x.all)) : x.row ? { id, fn: (p, trial) => { const b = p.blocks.find((y) => y.id === id); if (b && (trial || (b.m && b.m.pos))) PL.spread(p, x.row); } } : null; };
       const add = (name, open, keys) => steps.push({ key: x.key, name, how, says: !plain, keys, sel: id ? sel(id) : () => { if (st.tab !== 'build') A.setTab('build'); A.select(null); }, open: (run) => { const b = id ? A.block(id) : true; more(); return b ? open(b, run) : false; } });
       if (x.what === 'facing') add('House facing', (b, run) => RP.adding.facing(run), RP.adding.DEGREES);
       else if (!w) continue;
@@ -1449,7 +1449,8 @@
     };
     pad({ run, known: known(w, d.i), dim: () => dimDist(w, d), title: fromTo(w, d), sub: d.line ? 'End of the area in use to its nearest side.' : d.inside ? null : 'Wall of the house to its nearest side.', value: Math.max(0, d.d), min: 0, max: 100000,
       link: d.inside ? () => { const o = across(w, d); return o ? { text: '', label: 'From ' + PL.sideName(o, PL.refOf(A.state.res.W, w)), run: (api) => { typeDist(A.block(w.id) || w, o, run ? Object.assign({}, run, { name: fromTo(w, o) }) : null); setTimeout(() => api.close(), 0); } } : null; } : null,
-      check: fitCheck(w, Math.max(0, Math.round(d.d)), (x, p, v) => put(p, v)),
+      // (the far end of a row: the ones before it move along with it, and are not in its way)
+      check: fitCheck(w, Math.max(0, Math.round(d.d)), (x, p, v) => { put(p, v); if (also && also.id === w.id) also.fn(p, true); }),
       onDone: (v) => {
       A.change((p) => {
         const b = p.blocks.find((x) => x.id === w.id), side = b.side;
