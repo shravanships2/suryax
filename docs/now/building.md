@@ -28,8 +28,11 @@ The order is the walk over the roof and that of his printed form, so a form is e
    was put in a corner has its two distances already, what stands against one wall is asked the other one. A tank is asked its litres first, a solar water heater its LPD (100, 200, 300 by one tap; its size follows). A true size is never refused
    because of a wall: the thing grows away from the walls it is measured from, also when its size is chosen on its card later (`resize` in `build.js`): a distance that was typed is never changed by a size. The front of the house is marked
    "Front" on the model, and until the tables stand the roof is lit by the sun of 21 March, 11 am, so that no long shadow lies over the places (the plan's own day and time are not touched).
+   **An AC outdoor unit stands with its back to the wall it is tapped at, a solar water heater with its length across the south** (`turnFor`). **Duplicate** goes along the wall the thing stands at, as far from it as the first one, and that distance is
+   known (`copy`): a row of four units is one tap on the roof, two numbers and three taps.
 3. **Surroundings.** The sides one after the other, **one tap each**: Road, Open plot, Lower building, Same height, 1, 2 or 3 floors above, Enter height. The walls round a cut of the house (an L, a T, a U) are one side, for a person sees one open corner
-   there, and a building in it fills that corner. Then trees, coconut palm, mobile tower, power line: a tap on the ground.
+   there, and a building in it fills that corner. Then trees, coconut palm, mobile tower, power line: a tap on the ground. **Their height is asked as a person on the roof sees it: "Coconut palm above this roof"** (`b.over`, kept when the number
+   of floors is corrected), with a link From the ground for a tower whose height is known (`groundHeight` in `build.js`). Before, a height from the ground was asked without saying so, and one floor wrong moved such a shadow by 3 m.
 4. **Next: Panels** opens Solar with the tables laid out for the size of the lead.
 
 **Sides have names**: Front, Right, Rear, Left, as one sees the house from the road, for a roof of any shape; the buildings are called by them on every screen and page (Left neighbour).
