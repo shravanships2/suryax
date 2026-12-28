@@ -76,6 +76,9 @@ test('the shade as the customer reads it: what throws it, at which hours, what i
   const L = R.clientLine(p, S, r, y), pc = Math.round(R.lossOf(r) * 100);
   assert.ok(!L.ok); assert.match(L.text, /^Up to \d of 9 panels partly shaded(, mostly)? by the right neighbour, 9 am to \d+(:\d\d)? (am|pm), (early|mid|late) [A-Z][a-z]+ to (early|mid|late) [A-Z][a-z]+\. \d+% of the year's units, already counted$/);
   assert.ok(L.text.includes('. ' + pc + '% of')); assert.match(L.short, /^Up to \d of 9 panels partly shaded, \d+% of the year's units$/);
+  // in a message: what throws it and what it takes, without the hours
+  assert.match(L.brief, /^Up to \d of 9 panels partly shaded(, mostly)? by the right neighbour\. \d+% of the year's units, already counted$/);
+  assert.ok(R.shareText(p, S, r, y, { kind: 'video', contact: {}, company: {} }).includes('\n\u26C5 ' + L.brief + '\n'));
   // without the annual analysis its days
   assert.match(R.clientLine(p, S, r, null).text, /^Up to \d of 9 panels partly shaded, \d+ [A-Z][a-z]{2} to \d+ [A-Z][a-z]{2}.*\. \d+% of the year's units, already counted$/);
   // one number for the loss: of the units, as the Generation sheet works it out

@@ -159,8 +159,8 @@ const flow = async (T, KIT) => {
   await tapOn('#tray .tile[data-kind="tree"]'); await wait(900); await calm().catch(() => 0); await look('a place on the ground');
   const g = await ev(() => { const W = RP.app.state.res.W, b = W.house.bb, r = document.getElementById('view').getBoundingClientRect(), s = RP.scene.toScreen((b[0] + b[2]) / 2, b[1] - 4200, 0); return s && [r.left + s[0], r.top + s[1]]; });
   await T.tap(...g); const asked = []; for (const v of [7400, 4200, 9, 115]) { await pad(); asked.push(await title()); await num(v); } await padOver(); await calm();
-  const tree = await ev(() => { const W = RP.app.state.res.W, w = W.list.find((x) => x.kind === 'tree'), f = w && RP.plan.fromHouse(W, w); return w ? [Math.round(w.h), w.b.d, Math.round(f.d / 10) / 100, Math.round(f.bearing)] : []; });
-  ok('a tree by one tap on the ground: height, crown, distance and compass direction', asked.length === 4 && tree.join() === '7400,4200,9,115', [asked, tree]);
+  const tree = await ev(() => { const W = RP.app.state.res.W, w = W.list.find((x) => x.kind === 'tree'), f = w && RP.plan.fromHouse(W, w); return w ? [Math.round(w.z1 - W.house.top), w.b.d, Math.round(f.d / 10) / 100, Math.round(f.bearing)] : []; });
+  ok('a tree by one tap on the ground: its height above this roof, crown, distance and compass direction', asked.length === 4 && tree.join() === '7400,4200,9,115', [asked, tree]);
   await ev(() => RP.app.select(null)); await wait(300);
   await tapOn('#tray [data-next="panels"]');
   await p.waitForFunction(() => RP.app.state.tab === 'solar' && RP.app.state.res && RP.app.state.res.shade && !RP.app.state.busy && RP.app.state.res.count > 0, null, { timeout: 90000 }); await wait(700);

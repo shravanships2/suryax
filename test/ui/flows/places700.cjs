@@ -51,12 +51,13 @@ const flow = async (T, KIT) => {
     const PL = RP.plan, A = RP.app, X = window.__places, out = {}; X.start(3); window.__pad = null; X.shapes = { rect: X.shapes.rect }; const r = X.roof(9000), last = () => A.state.plan.blocks[A.state.plan.blocks.length - 1];
     RP.adding.place('room', { on: r.H.id, c: r.inn[2].slice() }); const a = last(); a.m = Object.assign({}, a.m, { e0: 1 }); out.first = [!!a.m.pos, (a.m.at || []).length];
     A.state.res = RP.report.evaluate(A.state.plan, A.S); RP.build.copy(A.block(a.id)); const b = last(), wants = RP.report.toMeasure(A.state.plan, A.S, A.state.res).filter((x) => x.what === 'pos').map((x) => x.id);
-    out.copy = [b.id !== a.id, !!b.m.pos, !!b.m.at, !!b.m.e0, wants.includes(b.id), wants.includes(a.id)];
+    out.copy = [b.id !== a.id, !!b.m.pos, (b.m.at || []).length, !!b.m.e0, wants.includes(b.id), wants.includes(a.id)];
     const n = PL.makeBlock(A.state.plan, 'neighbour', [0, 0]); n.pts = PL.besideWall(A.state.res.W, 1, 0); n.side = { i: 1, gap: 0 }; A.change((p) => { p.blocks.push(n); }); RP.build.copy(A.block(n.id)); const m = last(); A.change((p) => { p.site.note = 'x'; });
     const W = PL.world(A.state.plan, A.S), c1 = W.by.get(n.id).c, c2 = W.by.get(m.id).c; out.beside = [m.id !== n.id, !!m.side, Math.round(Math.hypot(c1[0] - c2[0], c1[1] - c2[1])) > 3000];
     return out;
   });
-  ok('a copy has the measured sizes and a place nobody measured; a copy of the building at a side stands beside it, not in it', copied.first.join() === 'true,2' && copied.copy.join() === 'true,false,false,true,true,false' && copied.beside.join() === 'true,false,true', copied);
+  // (it goes along the wall the first one stands at: that distance is known, the other one is not)
+  ok('a copy has the measured sizes and a place nobody measured; a copy of the building at a side stands beside it, not in it', copied.first.join() === 'true,2' && copied.copy.join() === 'true,false,1,true,true,false' && copied.beside.join() === 'true,false,true', copied);
 
   await tools();
   /* the run of numbers after a tap, as the person has it: the wall that the key Next has named is the wall the number is taken from. (28 Dec 2026: sizes typed, the opposite wall was the nearer one

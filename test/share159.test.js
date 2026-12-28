@@ -68,12 +68,13 @@ test('the shade in one line: none, or some with where to read more', () => {
   assert.ok(L.state === 'shade' && L.n >= tall.res.shade.decPanels, 'the day with the most is not under 21 December');
   assert.match(a, /\n\u2600\uFE0F No shade from buildings or trees all year, 9 am to 3 pm\n/);
   // (28 Dec: and what it takes of the year, where units are known)
-  assert.match(b, new RegExp('\\n\u26C5 ' + n + ' panels partly shaded, (all year|\\d+ [A-Z][a-z]{2} to \\d+ [A-Z][a-z]{2}.*|on \\d+ days a year)\\. (\\d+%|Less than 1%) of the year\'s units, already counted\\. Details in the PDF\\.\\n'));
+  // (and in a message no days and no hours: what throws it and what it takes, the rest is in the document)
+  assert.match(b, new RegExp('\\n\u26C5 ' + n + ' panels partly shaded\\. (\\d+%|Less than 1%) of the year\'s units, already counted\\. Details in the PDF\\.\\n'));
   assert.ok(text(tall, 'pdf', { revised: true }).includes('\n\u26C5 ' + n + ' panels partly shaded'), 'a revision says its shade when there is some');
   assert.ok(!/No shade|\u26C5/.test(text(clear, 'pdf', { revised: true })), 'and nothing of it when there is none');
   assert.ok(!/Details in the PDF/.test(text(tall, 'video')), 'the video alone has no document to point to');
-  // 7.0.0: one place says it: the document's line, the video's and the message's are the same words
-  assert.ok(b.includes(R.clientLine(tall.plan, S, tall.res, null).text) && R.message(tall.plan, S, tall.res, null, {}).includes(R.clientLine(tall.plan, S, tall.res, null).text));
+  // 7.0.0: one place says it: the document's line, the video's and the message's come from it
+  assert.ok(b.includes(R.clientLine(tall.plan, S, tall.res, null).brief) && R.message(tall.plan, S, tall.res, null, {}).includes(R.clientLine(tall.plan, S, tall.res, null).text));
   // without an arrester nothing throws a line on them either
   clear.plan.la = [];
   const bare = R.evaluate(clear.plan, S); R.shadeOf(clear.plan, S, bare);

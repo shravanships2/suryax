@@ -159,12 +159,14 @@
     if (!res || !res.count || !res.shade) return null;
     yearOf(plan, S0, res);
     const L = mainLine(plan, S0, res), yl = L.state === 'ok' && year ? yearLine(year, own(plan, S0), true) : null;
-    if (L.state !== 'shade') { const text = yl && yl.line ? yl.text : L.client; return { ok: L.state === 'ok', text, short: text }; }
+    if (L.state !== 'shade') { const text = yl && yl.line ? yl.text : L.client; return { ok: L.state === 'ok', text, short: text, brief: text }; }
     const loss = lossOf(res), cost = loss == null ? '' : (loss < 0.01 ? 'less than 1%' : Math.round(loss * 100) + '%') + (res.units == null ? ' of the year\'s sun' : ' of the year\'s units'), head = 'Up to ' + L.n + ' of ' + res.count + ' panels partly shaded';
     // what throws it: the thing that takes the most (panels x minutes x days), and a second one that takes a third of that or more; a smaller rest is "mostly"
     const all = year && year.objects ? year.objects.filter((o) => !o.thin && o.name).map((o) => ({ o, w: o.panels * o.minutes * o.days })).sort((a, b) => b.w - a.w) : [], main = all.filter((x) => x.w >= all[0].w / 3).slice(0, 2).map((x) => x.o);
     const by = main.map((o) => PL.theName(o.name) + ', ' + hourText(o.from) + ' to ' + hourText(o.to)).join(', and '), when = main.length === 1 ? (main[0].days >= 365 ? 'every day' : periodsText(main[0].periods, true).replace(/^./, (c) => c.toLowerCase())) : '';
-    return { ok: false, short: head + (cost ? ', ' + cost : ''), text: head + (main.length ? (all.length > main.length ? ', mostly by ' : ' by ') + by + (when ? ', ' + when : '') : ', ' + whenText(res.year)) + (cost ? '. ' + cap(cost) + (res.units == null ? '' : ', already counted') : '') };
+    const how = all.length > main.length ? ', mostly by ' : ' by ', tail = cost ? '. ' + cap(cost) + (res.units == null ? '' : ', already counted') : '';
+    return { ok: false, short: head + (cost ? ', ' + cost : ''), brief: head + (main.length ? how + main.map((o) => PL.theName(o.name)).join(' and ') : '') + tail,
+      text: head + (main.length ? how + by + (when ? ', ' + when : '') : ', ' + whenText(res.year)) + tail };
   }
 
   /* 6.16.0 (docs/archive/build-notes.md, 6.16.0: the margin said): the results with every height not measured as much taller, then
@@ -500,9 +502,9 @@
   /* the same number for the screen: 98765 43210, else + and its digits */
   const waShow = (n) => (/^91\d{10}$/.test(n) ? n.slice(2, 7) + ' ' + n.slice(7) : n ? '+' + n : '');
   /* the shade in one line, with the sun as its sign */
-  function shadeLine(plan, S, res, year, withDoc) {
+  function shadeLine(plan, S, res, year, withDoc, brief) {
     const c = clientLine(plan, S, res, year);
-    return c && { ok: c.ok, text: (c.ok ? '\u2600\uFE0F ' : '\u26C5 ') + c.text + (!c.ok && withDoc ? '. Details in the PDF.' : '') };
+    return c && { ok: c.ok, text: (c.ok ? '\u2600\uFE0F ' : '\u26C5 ') + (brief ? c.brief : c.text) + (!c.ok && withDoc ? '. Details in the PDF.' : '') };
   }
   // a number that can change the shade or a fit is still missing: the message then says "Here is your design", not that it is ready
   const unready = (plan, S, res) => (res && res.pending ? res.pending.required.length > 0 : !!draftText(toMeasure(plan, S, res)));
@@ -511,7 +513,7 @@
      one; o.remind: the same link once more for a customer who has not opened it. With o.url on another kind (the PDF, the
      video), the link goes along as one line. */
   function linkText(plan, S, res, year, o) {
-    const co = o.company || {}, rev = !!o.revised, web = webText(co.web), shade = shadeLine(plan, S, res, year, false);
+    const co = o.company || {}, rev = !!o.revised, web = webText(co.web), shade = shadeLine(plan, S, res, year, false, true);
     const L = [greeting(plan), ''], see = '\uD83C\uDFE0 See your roof in 3D: ' + o.url;
     if (o.remind) L.push('Your ' + (rev ? 'revised ' : 'rooftop ') + 'solar design is ready to view. \uD83D\uDCD0', '', see);
     else {
@@ -540,7 +542,7 @@
     if (o.kind === 'link') return linkText(plan, S, res, year, o);
     if (o.kind === 'record') return recordText(plan, o);
     const kind = o.kind || 'pdf', film = kind === 'video', co = o.company || {}, rev = !!o.revised;
-    const shade = shadeLine(plan, S, res, year, !film);
+    const shade = shadeLine(plan, S, res, year, !film, true);
     // (24 Dec, 03:28: "the design is made after the site measurement not before": the message says nothing of a
     // draft or of a measurement to come; a plan with measurements pending only does not say "ready")
     const draft = unready(plan, S, res);

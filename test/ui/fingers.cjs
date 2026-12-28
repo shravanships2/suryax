@@ -2266,7 +2266,7 @@ async function phone(T) {
   ok('Share video sends the file the phone holds', f.sent.length === 1 && f.sent[0].list.length === 1 && f.sent[0].list[0].name === 'Divesh-Gupta-solar-design.mp4' && f.sent[0].list[0].mime === 'video/mp4' && f.sent[0].list[0].data === 0, f.sent);
   // build 159: the video alone goes with a short message of its own: the greeting, one headline, the shade, the team
   const vt = f.sent[0].text.split('\n');
-  ok('the video goes with its own short message', vt[0] === 'Hi Divesh Gupta ji,' && vt[2] === 'Your rooftop solar design in 3D is ready! \uD83C\uDFA5' && vt.some((l) => /^(\u2600\uFE0F|\u26C5) /.test(l)) && vt.includes('Team ST Green Energy') && vt.length <= 10 && !/[\u2013\u2014]|units|kWp/.test(f.sent[0].text), f.sent[0].text);
+  ok('the video goes with its own short message', vt[0] === 'Hi Divesh Gupta ji,' && vt[2] === 'Your rooftop solar design in 3D is ready! \uD83C\uDFA5' && vt.some((l) => /^(\u2600\uFE0F|\u26C5) /.test(l)) && vt.includes('Team ST Green Energy') && vt.length <= 10 && vt.every((l) => l.length < 125) && !/[\u2013\u2014]|\d units|kWp/.test(f.sent[0].text), f.sent[0].text);
   // nothing changed: the same video, not made again
   await tile(); await p.waitForSelector('[data-video=ready]'); await wait(400);
   await p.locator('.sheet.in .chip', { hasText: 'Play' }).click(); await wait(300);
@@ -2339,7 +2339,7 @@ async function phone(T) {
   f = await F();
   const two = f.sent[1], tt = (two.text || '').split('\n');
   // (the video alone went above, and the plan was changed after it: this is the second design the client gets)
-  ok('back from the app the PDF went to, the video follows by itself, to that app, with the message on it', f.sent.length === 2 && two.to === 'com.whatsapp' && two.list.length === 1 && two.list[0].name === 'Divesh-K-Gupta-solar-design.mp4' && two.list[0].mime === 'video/mp4' && two.list[0].data === 0 && tt[0] === 'Hi Divesh K Gupta ji,' && tt[2] === 'Your revised solar design is ready! \uD83D\uDCD0' && tt.includes('\uD83D\uDCC4 Design PDF attached') && tt.includes('\uD83C\uDFA5 3D video attached') && tt[tt.length - 1] === 'Team ST Green Energy' && tt.length <= 12 && !/[\u2013\u2014]|units|kWp|next message/.test(two.text) && !(await p.evaluate(() => RP.share.nextDue() || !!document.querySelector('.sheet.in [data-act="sharenext"]'))), two);
+  ok('back from the app the PDF went to, the video follows by itself, to that app, with the message on it', f.sent.length === 2 && two.to === 'com.whatsapp' && two.list.length === 1 && two.list[0].name === 'Divesh-K-Gupta-solar-design.mp4' && two.list[0].mime === 'video/mp4' && two.list[0].data === 0 && tt[0] === 'Hi Divesh K Gupta ji,' && tt[2] === 'Your revised solar design is ready! \uD83D\uDCD0' && tt.includes('\uD83D\uDCC4 Design PDF attached') && tt.includes('\uD83C\uDFA5 3D video attached') && tt[tt.length - 1] === 'Team ST Green Energy' && tt.length <= 12 && !/[\u2013\u2014]|\d units|kWp|next message/.test(two.text) && !(await p.evaluate(() => RP.share.nextDue() || !!document.querySelector('.sheet.in [data-act="sharenext"]'))), two);
   ok('the shared PDF is copied to the folder too', f.folder.PDF.join() === 'Divesh-K-Gupta 3.48kWp.pdf', f.folder.PDF);
   ok('a second word that the person is back shares nothing more', (await p.evaluate(() => window.RoofApp.shareDone('com.whatsapp'))) === false && (await F()).sent.length === 2);
   // again; the phone does not say which app the PDF went to: the video follows through the share sheet, not made again
@@ -3382,7 +3382,11 @@ async function build6170(T) {
 
   // ---- the sizes that fit, from the tables
   await p.locator('#tray [data-act="fit"]').click(); await wait(700);
-  s = await p.evaluate(() => { const e = document.querySelector('.sheet.in'); return { title: e.querySelector('h2').textContent, chips: [...e.querySelectorAll('.chip')].map((x) => x.textContent + (x.classList.contains('on') ? ':on' : '')), rows: e.querySelectorAll('.kv').length, cap: e.querySelector('p.cap').textContent }; });
+  const sized = () => p.evaluate(() => { const e = document.querySelector('.sheet.in'); return { title: e.querySelector('h2').textContent, chips: [...e.querySelectorAll('.chip')].map((x) => x.textContent + (x.classList.contains('on') ? ':on' : '')), rows: e.querySelectorAll('.kv').length, cap: e.querySelector('p.cap').textContent }; });
+  // (7.0.0, 28 Dec: it opens on the empty roof: which size the roof takes is what is asked)
+  s = await sized();
+  ok('Sizes that fit opens on the empty roof', s.title === 'Table sizes that fit' && s.chips.includes('Empty roof:on') && s.chips.includes('With the tables placed') && s.cap === 'A selected size replaces the tables on this roof.', s);
+  await p.locator('.sheet.in .chip', { hasText: 'With the tables placed' }).click(); await wait(700); s = await sized();
   ok('Sizes that fit: every table size beside the tables placed, by azimuth', s.title === 'Table sizes that fit' && s.chips.some((x) => /^Azimuth 180° S:on$/.test(x)) && s.chips.includes('With the tables placed:on') && s.chips.includes('Empty roof') && s.rows >= 9 && s.cap === 'A selected size is added at its optimised position.', s);
   await shut();
 
