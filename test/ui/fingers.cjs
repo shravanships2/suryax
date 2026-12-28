@@ -4428,7 +4428,7 @@ async function build6181(T) {
   // seven plans: three leads (one with two plans), two plans without a lead
   await p.evaluate(async () => {
     const S = RP.app.S, now = Date.now(), iso = (hh) => new Date(now - hh * 3600e3).toISOString();
-    const mk = async (id, ex, cust, o) => { const pl = RP.examples.build(ex, S); pl.id = id; pl.site.customer = cust; pl.site.address = o.addr || ''; pl.site.mobile = o.mobile || ''; if (o.title) pl.site.title = o.title; if (o.lead) pl.lead = o.lead; pl.summary = o.summary; pl.updated = iso(o.h); if (o.shared) pl.shared = { at: iso(o.h), of: pl.updated }; await RP.store.savePlan(pl); };
+    const mk = async (id, ex, cust, o) => { const pl = RP.examples.build(ex, S); pl.id = id; pl.site.customer = cust; pl.site.address = o.addr || ''; pl.site.mobile = o.mobile || ''; if (o.title) pl.site.title = o.title; if (o.lead) pl.lead = o.lead; pl.summary = o.summary; pl.created = pl.updated = iso(o.h); if (o.shared) pl.shared = { at: iso(o.h), of: pl.updated }; await RP.store.savePlan(pl); };
     const L = (code, name) => ({ id: 'lead-' + code, code, name });
     await mk('p1', 'house', 'Surya Prakash', { addr: 'Kamla Nagar', lead: L('AG1042', 'Surya Prakash'), summary: { state: 'draft', to_measure: 5, panels: 9, kwp: 5.22 }, h: 1, mobile: '98111 00001' });
     await mk('p2', 'tight', 'Ritu Agrawal', { addr: 'Sikandra', lead: L('AG1050', 'Ritu Agrawal'), summary: { state: 'measured', panels: 6, kwp: 3.48 }, h: 5 });
