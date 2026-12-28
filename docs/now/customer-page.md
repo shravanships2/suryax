@@ -17,7 +17,7 @@ the app's own engine and 3D code, so it shows the same roof and the same numbers
 |---|---|---|
 | Overview | From the front corner, the whole house | The customer's name, city, date, Design 1; kWp, panels, units a year*; Play tour, 3D view |
 | Position on the roof | From above | The distances to the parapet in mm and feet, **on all four sides** ("At the parapet" where the structure ends there; "150 mm over the parapet", and that the next house adjoins, where it does). An area of stone or brick slab that carries no column. **Longer to scroll** (`SY.HOLD` in `story.js`): its words and the view stay for 38% of a window more |
-| Raised structure | From the side, at eye level, with a person | The two heights and the tilt. What stands before the structure there goes clear: a neighbour's house, and our own staircase headroom with all that stands on it |
+| Raised structure | From the side, at eye level, with a person; as much higher as it takes to see the feet of the columns over our own parapet (`VW.feetSeen`) | The two heights and the tilt. What stands before the structure there goes clear: a neighbour's house, and our own staircase headroom with all that stands on it |
 | Sun and shade | From the south | The sun's path, the day moved by a finger, the panels in shade at each moment; what throws the shade and when, **the one that takes the most first**, three with their hours and months, the others by name in a last line |
 | Sunlight on the roof | Over the roof | The share of the year's sun each part of the roof gets |
 | Generation | A slow way round | Units by month, with the estimate note |

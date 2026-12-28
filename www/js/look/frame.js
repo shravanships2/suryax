@@ -31,6 +31,7 @@
   /* our house as it stands, mm [x, y, z]: the corners of what is on it and of its walls down to o.walls under the roof (all
      of them: Infinity), and of the panels; o.pad: so much ground more on each side. A frame round these is a frame round the
      house, not round the empty corners of a box over it */
+  FR.outline = (w) => (w.cont && w.part && w.part.length > 2 ? w.part : w.poly);
   FR.points = function (res, o) {
     const W = res.W, H = W.house, out = [], pad = (o && o.pad) || 0;
     if (!H) return null;
@@ -40,7 +41,8 @@
       if (!w.own || w.shape === 'zone' || w.shape === 'hole') continue;
       const top = Math.min(cap, w.z1 + parOf(w));
       if (top <= foot) continue;
-      for (const q of w.poly) { out.push([q[0], q[1], top]); if (!w.parent) out.push([q[0], q[1], foot]); }
+      // (7.0.0: of a roof that was mapped in part the part: what is drawn past it is nobody's measurement, and the panels stood small in the far corner of an empty roof)
+      for (const q of FR.outline(w)) { out.push([q[0], q[1], top]); if (!w.parent) out.push([q[0], q[1], foot]); }
     }
     for (const g of res.ours) for (const p of g.panels) if (!p.skip) for (const c of p.corners) out.push([c[0], c[1], c[2]]);
     return pad ? out.map((q) => [q[0] + Math.sign(q[0] - H.c[0]) * pad, q[1] + Math.sign(q[1] - H.c[1]) * pad, q[2]]) : out;

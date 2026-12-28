@@ -87,13 +87,19 @@
       const yaw = y0 + 0.86 * s, p = fit(pts, yaw, -0.05, 0.1, FR.NEAR), d = Math.exp(p.zoom), x = (p.x + Math.sin(yaw) * d) * 1000, y = -(p.z + Math.cos(yaw) * d) * 1000;
       return { s, yaw, pts, on: !!inner && G.inPoly(inner, x, y) };
     };
+    /* 7.0.0: the structure from as high as it takes to see the feet of its columns over the parapet of its roof: from the height of the eyes the lower half of the picture was the outside of a plain wall */
+    const seen = main.kg ? VW.feetSeen(W, main) : null, over = (yaw) => {
+      let best = 0.075, most = -1;
+      if (seen) for (const t of [0.075, 0.12, 0.17, 0.22, 0.28, 0.34]) { const p = fit(table, yaw, t, 0.12, FR.NEAR), d = Math.exp(p.zoom), c = Math.cos(t) * d, k = seen([(p.x + Math.sin(yaw) * c) * 1000, -(p.z + Math.cos(yaw) * c) * 1000, (p.y + Math.sin(t) * d) * 1000]); if (k > most + 0.05) { most = k; best = t; } if (k >= 0.75) break; }
+      return best;
+    };
     const one = close(side), two = close(-side), eq = one.on || !two.on ? one : two;
     partSide = eq.s;
     CH = [
       { key: 'cover', yaw: b0.yaw, pitch: b0.pitch, pts: house, whole, margin: 0.03, hour: 10.6, sway: 0.1 },
       { key: 'position', yaw: front, pitch: 1.44, pts: roof, margin: 0.1, hour: 12.2, tele: 0.75, sway: 0 },
       // from the open side of the table, a little to its front: the slope, both heights and the room under it are seen
-      { key: 'structure', yaw: y0 + 1.2 * side, pitch: 0.075, pts: table, margin: 0.12, hour: 11, person: true, tele: FR.NEAR, sway: 0.05 },
+      { key: 'structure', yaw: y0 + 1.2 * side, pitch: over(y0 + 1.2 * side), pts: table, margin: 0.12, hour: 11, person: true, tele: FR.NEAR, sway: 0.05 },
       { key: 'sun', yaw: sun.yaw, pitch: sun.pitch || 0.5, pts: sunPts, margin: 0.1, hour: 12, path: 1, sway: 0 },
       { key: 'access', yaw: near(b0.yaw, sun.yaw), pitch: 1.02, pts: roof, margin: 0.06, hour: 12, map: 1, clear: 1, sway: 0.05 },
       { key: 'generation', yaw: near(b0.yaw, sun.yaw) + 0.16 * side, pitch: 0.62, pts: house, whole, margin: 0.03, hour: 13.4, sway: 0.08 },
@@ -106,11 +112,13 @@
     for (let i = 1; i < CH.length; i++) CH[i].yaw = near(CH[i].yaw, CH[i - 1].yaw);
     ST.parts = CH.map((c) => c.key);
   }
+  // the middle of our house; of a roof that was mapped in part of that part
+  const mid = () => (H.cont ? G.centroid(FR.outline(H)) : H.c);
   /* the camera for a part; a house that stands whole in the window hardly smaller is shown down to its ground */
   function placed(c, yaw, margin) {
     const a = fit(c.pts, yaw, c.pitch, margin, c.tele), b = c.whole && fit(c.whole, yaw, c.pitch, margin, c.tele);
     // how far off the middle of the roof is, in each
-    const off = (p) => { const d = Math.exp(p.zoom), k = Math.cos(p.pitch) * d; return SC.V(H.c[0], H.c[1], H.top).distanceTo(new T.Vector3(p.x + Math.sin(yaw) * k, p.y + Math.sin(p.pitch) * d, p.z + Math.cos(yaw) * k)); };
+    const off = (p) => { const d = Math.exp(p.zoom), k = Math.cos(p.pitch) * d; return SC.V(mid()[0], mid()[1], H.top).distanceTo(new T.Vector3(p.x + Math.sin(yaw) * k, p.y + Math.sin(p.pitch) * d, p.z + Math.cos(yaw) * k)); };
     return b && off(b) <= off(a) * FR.WHOLE ? b : a;
   }
   function stand(c) {
@@ -140,7 +148,7 @@
   function pathOf(key) {
     if (arcs[key]) return arcs[key];
     if (!H) return null;
-    const W = u.res.W, loc = u.S.location, r = clamp(0.95 * Math.max(H.bb[2] - H.bb[0], H.bb[3] - H.bb[1]), 8000, 26000), c = [H.c[0], H.c[1], H.top];
+    const W = u.res.W, loc = u.S.location, bb = G.bbox(FR.outline(H)), r = clamp(0.95 * Math.max(bb[2] - bb[0], bb[3] - bb[1]), 8000, 26000), c = [mid()[0], mid()[1], H.top];
     const to = (s) => [c[0] + s[0] * r, c[1] + s[1] * r, c[2] + s[2] * r];
     const arc = (k, first) => {
       const d = SH.daylight(loc, k), pts = [], hours = [];

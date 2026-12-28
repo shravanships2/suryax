@@ -27,7 +27,7 @@
     if (H && !o.tables && !o.table) {
       for (const w of W.list) {
         if (!w.own || w.shape === 'zone' || w.shape === 'hole') continue;
-        for (const q of w.poly) pts.push(q);
+        for (const q of FR.outline(w)) pts.push(q);
         z1 = Math.max(z1, parTop(w));
       }
       z0 = o.walls != null ? Math.max(0, H.top - o.walls) : 0;
@@ -237,11 +237,11 @@
      clear of its buttons */
   function framer(res, o) {
     const s = o.buttons ? RP.scene.size() : null, room = s && s[0] > 1 && s[1] > 1 ? FR.room(s[0], s[1]) : null, own = !o.points && !o.box, pts = own ? FR.points(res, o) : o.points;
-    const box = o.box || (pts ? null : VW.box(res, o)), all = own && pts ? FR.points(res, { walls: Infinity, pad: o.pad }) : null, H = res.W.house;
+    const box = o.box || (pts ? null : VW.box(res, o)), all = own && pts ? FR.points(res, { walls: Infinity, pad: o.pad }) : null, H = res.W.house, mid = H && (H.cont ? G.centroid(FR.outline(H)) : H.c);
     return (yaw, pitch) => {
       const at = (points) => CAM.frame(box, { yaw, pitch, points, aspect: o.aspect, margin: o.margin, room }), a = at(pts), b = all && at(all);
       // how far off the middle of the roof is, in each
-      const off = (p) => p.pos.distanceTo(RP.scene.V(H.c[0], H.c[1], H.top));
+      const off = (p) => p.pos.distanceTo(RP.scene.V(mid[0], mid[1], H.top));
       return b && off(b) <= off(a) * FR.WHOLE ? b : a;
     };
   }
@@ -254,6 +254,7 @@
     const cross = (a, b, c, d) => { const x = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0]); if (Math.abs(x) < 1e-6) return -1; const t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / x, s = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / x; return t > 0 && t < 1 && s >= 0 && s <= 1 ? t : -1; };
     return (from) => at.filter((p) => !walls.some((x) => { const t = cross(from, p, x.e.a, x.e.b); return t >= 0 && from[2] + (p[2] - from[2]) * t < x.z; })).length / at.length;
   };
+  VW.feetSeen = feetSeen;
   /* The best pose for the view (aspect: width / height of the picture). o.pitch: the tilt to start
      from; o.side: 1 or -1 for the second side of the house; o.box: what to show; o.margin: share of
      the view kept free round it; o.open: o.table before the open background, where there is a choice.

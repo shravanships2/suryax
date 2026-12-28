@@ -221,7 +221,7 @@
       const run = alone ? null : { at: at + 1, of: list.length, name: '', next: nx ? nx.label : null, peek: nx ? { name: nx.name, next: (list[at + 2] || {}).label || null, keys: nx.key === 'faces' ? DEGREES : null } : null, then, skip: () => step(at + 1), stop: () => { over = true; A.redraw(); } };
       const strip = () => numbers().map((y, k) => ({ key: y.key, label: y.label, value: y.value, usual: y.usual, on: k === at, go: () => step(k) }));
       const len = (i) => ({ dim: () => B().dims.side(house(), i), min: 500, max: 300000, usual: [2000, 40000], usualName: 'a side of the roof', value: x.now, onDone: (v) => { setLen(i, v); then(); } });
-      const o = x.i != null ? Object.assign(len(x.i), { title: x.name, hint: H.par ? 'Inside the parapet, wall to wall' : 'Edge to edge' }) :
+      const o = x.i != null ? Object.assign(len(x.i), { title: x.name, hint: (usedOf(plan()) === 'whole' ? '' : 'Area in use, ') + (H.par ? (usedOf(plan()) === 'whole' ? 'Inside the parapet, wall to wall' : 'inside the parapet') : usedOf(plan()) === 'whole' ? 'Edge to edge' : 'to the edge of the roof') }) :
         x.key === 'par' ? { title: x.name, hint: 'Roof surface to its top. 0: no parapet', value: x.now, min: 0, max: 3000, usual: [0, 1800], usualName: 'a parapet height', dim: () => parDim(), onDone: (v) => { setPar(v); then(); } } :
         x.key === 'rise' ? { dim: () => B().dims.ridge(house()), title: x.name, hint: 'Top of the walls to the ridge', value: x.now, min: 50, max: 8000, onDone: (v) => { B().setBlock(H.id, (y) => { y.pitch = Object.assign({}, y.pitch, { rise: v }); }, { keepPanels: true }); then(); } } :
         facesPad(then, step, at, () => { over = false; });
@@ -361,7 +361,9 @@
   const finder = (ph, fn) => h('div', { class: 'field', style: { marginTop: '4px' } }, h('div', { class: 'inp lg-find' }, h('span', { class: 'i', html: icon('search', 18) }), h('input', { type: 'search', placeholder: ph, 'aria-label': ph, oninput: (e) => fn(e.target.value) })));
 
   /* ---------- 2: on the roof ---------- */
-  const countOf = (kind) => { const W = world(); if (kind === 'theirs') return st.res.tables.filter((g) => !g.ours && (W.by.get(g.on) || {}).own).length; const pre = PL.PRESETS[kind]; return W.list.filter((w) => (w.own || onGround(kind)) && (kind === 'tank' ? w.kind === 'tank' || w.kind === 'stand' : kind === 'palm' ? w.kind === 'tree' && w.b.form === 'palm' : kind === 'tree' ? w.kind === 'tree' && w.b.form !== 'palm' : pre ? w.b.name === pre.label : w.kind === kind) && !(kind === 'neighbour' && w.parent)).length; };
+  // (a lift room is a room by its kind and has a tile of its own by its name: it is not counted at Room)
+  const NAMED = new Set(Object.values(PL.PRESETS).map((x) => x.label));
+  const countOf = (kind) => { const W = world(); if (kind === 'theirs') return st.res.tables.filter((g) => !g.ours && (W.by.get(g.on) || {}).own).length; const pre = PL.PRESETS[kind]; return W.list.filter((w) => (w.own || onGround(kind)) && (kind === 'tank' ? w.kind === 'tank' || w.kind === 'stand' : kind === 'palm' ? w.kind === 'tree' && w.b.form === 'palm' : kind === 'tree' ? w.kind === 'tree' && w.b.form !== 'palm' : pre ? w.b.name === pre.label : w.kind === kind && !NAMED.has(w.b.name)) && !(kind === 'neighbour' && w.parent)).length; };
   const tile = (kind, o) => { const n = countOf(kind); return h('button', { class: 'tile' + (o && o.on ? ' on' : ''), data: { kind }, onclick: () => (o && o.on ? A.setMode(null) : AD.choose(kind)) }, kind === 'theirs' || kind === 'table' ? h('i', { class: 'th', html: icon(SIGN[kind], 26) }) : RP.thumbs.el(kind, 36), h('span', { text: nameOf(kind) }), n ? h('i', { class: 'n num', text: String(n) }) : null); };
   const allTile = (o) => h('button', { class: 'tile', data: { kind: 'all' }, onclick: () => AD.all(o) }, ic('search', 24), h('span', { text: 'All objects' }));
   function onStep(t) {

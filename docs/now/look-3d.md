@@ -17,6 +17,7 @@ Seen first: the plant; then our house; then the neighbours, quieter and cooler.
 - **No window and no door is drawn unless the plan has one.** Doors of staircase headrooms and gates stay. `block.open = 'auto'` draws them by a rule, `block.openings` one by one.
 - **Light**: the sun by its true height, the sky and the ground baked once a site on the graphics chip (`bake.js`), AgX tone curve and a light grade. **While the view moves**: one shadow picture with soft edges.
   **At rest**, 220 ms after the last movement: 8 to 24 frames gathered with the sun's true disc (`still.js`).
+- **What a view shows** is our house with what stands on it (`FR.points`, `VW.best`: from the side the panels face, clear of others); of a roof that was mapped in part **the part**, not the roof that is drawn on past it (`FR.outline`).
 - **House appearance** (the card of a building, Appearance): styles in one tap (Standard, North Indian, South Indian, Modern, Rajasthan, West Indian), wall colour, border colour, roof floor, parapet top, windows and doors
   None, Automatic or Manual (placed, dragged, copied to all floors). For a neighbour: this building or all neighbours. Every tap is one step of Undo. It shows in the 3D view, the customer's page, the document and the video.
 
