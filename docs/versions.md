@@ -4,7 +4,7 @@ A row a version: what it brought, in one breath. The long story of each, with hi
 
 | Version, build | Day | What it brought |
 |---|---|---|
-| **7.0.0**, SuryaX Test | from 27 Dec 2026 | A plan in three steps with half the taps; the roofs of 18 cities, roof only, sloping roofs; the whole year in the main result; House appearance; Full view; the customer's page tidied; layouts that try every wall before a size is said not to fit. Being made: `docs/next/plan.md`, its improvement rounds: `docs/next/rounds.md` |
+| **7.0.0**, SuryaX Test | from 27 Dec 2026 | A plan in three steps with half the taps; the roofs of 18 cities, roof only, sloping roofs; the whole year in the main result; House appearance; Full view; the customer's page tidied; layouts that try every wall before a size is said not to fit; a number nobody measured stays one until it is typed or confirmed. Being made: `docs/next/plan.md`, its improvement rounds: `docs/next/rounds.md` |
 | 6.21.0, 180 | 26 Dec | The look of the 3D view: a plaster model of the real house in the true sun, for the eye only |
 | 6.20.0, 167 | 25 Dec | The design link: the customer's roof in 3D on a page of our own, approval, change requested |
 | 6.19.0 to 6.19.2, 162 to 165 | 24, 25 Dec | Gestures by one rule, sharing into the customer's own chat, the opening and the greeting, First Light |

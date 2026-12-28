@@ -485,8 +485,9 @@
     }
     return m.get(key);
   }
-  // what a place over a wall costs the search, in panels a year: little over a wall of our own, half a panel over one that is shared (Claude's numbers, open points)
-  const OVER = 0.05, SHARED = 0.5, wallCost = (fit) => ((fit && fit.walls) || []).reduce((a, x) => a + (x.by ? SHARED : OVER), 0);
+  // what a place over a wall costs the search, in panels a year: little over a wall of our own; a quarter of a panel over our half of one that is shared, half a panel past its middle (Claude's numbers, open
+  // points), a little less the less it is past it: so the search finds the way back
+  const OVER = 0.05, HALF = 0.25, SHARED = 0.5, wallCost = (fit) => ((fit && fit.walls) || []).reduce((a, x) => a + (x.by ? SHARED * (0.7 + 0.3 * Math.min(1, x.over / 300)) : x.half ? HALF : OVER), 0);
   /* can that table stand up to 100 mm to a side, with 20 mm or more round every block, as fit as now */
   function shiftable(plan, g, W, S, tables) {
     const others = (tables || []).filter((x) => x.id !== g.id);
@@ -609,7 +610,8 @@
         if (sMin < -0.5) return no(cap(theWall(Sf, i)) + ' is too high to pass over: ' + mmT(wallTop + clear - low) + ' mm short', wallTop + clear - low, 'wall');
         return no((sMin < 1 ? 'Touches ' : 'Too close to ') + theWall(Sf, i) + ': ' + Math.round(Math.max(0, sMin)) + ' mm, ' + gapW + ' mm needed', gapW - sMin, 'wall');
       }
-      if (sMin < -0.5) res.walls.push({ i, over: Math.round(-sMin), above: Math.round(lowWall - wallTop), h, wall: theWall(Sf, i), by: adjoins(W, Sf, i) });
+      // (by: the next house has a say in it. A wall between two houses is each one's up to its middle: 10 mm over it are over our half (half), said on the card and no reason for two tables in place of one)
+      if (sMin < -0.5) { const next = adjoins(W, Sf, i), past = -sMin > ((Sf.par && Sf.par.t) || 0) / 2 + 0.5; res.walls.push({ i, over: Math.round(-sMin), above: Math.round(lowWall - wallTop), h, wall: theWall(Sf, i), by: past ? next : null, half: !!next && !past }); }
     }
     // 5. past the outside of the house: never over another building; elsewhere told, in mm (wall: the name of that wall of the house)
     const rootW = W.by.get(Sf.root) || Sf, housePoly = rootW.poly;

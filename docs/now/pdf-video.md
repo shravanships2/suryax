@@ -17,13 +17,13 @@ with a ready message, into the customer's own WhatsApp chat. All three are made 
 | 3D views | From two more sides |
 | Roof dimensions | Every wall inside its parapet (the walls of a cut are named inside the roof), the roof edge in words, each thing on the roof with its size and its distances. A wall is named by both, "Wall 3, rear", because the plan beside it carries the numbers; in the narrow columns "4 right: 300" |
 | Shading objects | What rises above our roof, by its side (Left neighbour): height, gap, side |
-| Structure layout plan | Columns named, frame span, bay spacing, distances to two walls, the diagonal; Civil block positions on pages of their own from 14 frames |
-| Side view | One frame to scale with every height, a worker 1,727 mm (5 ft 8 in) under it; a picture from the front and one from the side: a neighbour that stands before the table is left out of the picture (its shadow stays), and the side is seen from as high as it takes to see the feet of the columns over our own parapet (`VW.between`, `SC.unseen`, `feet` in `VW.best`) |
+| Structure layout plan | Columns named, frame span, bay spacing, distances to two walls, the diagonal; no line crosses the number of another, the name of a column stands clear of them; Civil block positions on pages of their own from 14 frames |
+| Side view | One frame to scale with every height, a worker 1,727 mm (5 ft 8 in) under it; over it two pictures, "3D view from the front" and "from the side": a neighbour that stands before the table is left out of the picture (its shadow stays), and the side is seen from as high as it takes to see the feet of the columns over our own parapet (`VW.between`, `SC.unseen`, `feet` in `VW.best`) |
 | Structure colour coding | The steel by part, sections and lengths |
 | Sun and shade | Three plans of 21 December, solar access, shaded panels, generation month by month*, design checks |
 | Annual shade analysis | The chart of the year and what shades when |
 | Electrical layout | Only when the plan has one |
-| Notes and approval | Notes and what the customer arranges (a heading only over something), checks that found no room before, two boxes to sign, or the approval as it was given |
+| Notes and approval | Notes and what the customer arranges (a heading only over something), checks that found no room before; where there is room **what is approved** (picture, system size, structure, panel height, nearest civil block, overhang), so that the signed sheet carries the design; two boxes to sign, or the approval as it was given |
 
 - **Nothing of a draft or of a measurement still to come is in it** (27 Dec: "We make the design after measuring"). What is not measured stays with the team.
 - **The line on the shade** (`R.clientLine`, one for the document, the message, the video and the customer page): "Shadow-free all year, 9 am to 3 pm", or what throws it, when, and what it takes: "Up to 4 of 8 panels partly shaded by the right neighbour,
@@ -32,7 +32,7 @@ with a ready message, into the customer's own WhatsApp chat. All three are made 
 - **Pictures never follow the screen**: drawn clean, at a size of their own, by the sun of 21 December (noon; the sun page 9, 12 and 3), from angles the app works out (`VW.best`, `CAM.frame`). Two documents of
   one plan have the same pictures: a finger test builds it twice. The light is gathered over up to 32 frames a picture, fewer on a slow phone.
 - **Rendered once**: `docKey` is the fingerprint of all that goes in; the pages are kept on the phone until something changes. The PDF is written by a small writer of our own (one JPEG a page).
-- Page 5's tolerance line, the generation page, the annual analysis and the approval page can be switched in the company settings.
+- "Dimensions from the site survey, tolerance ..." on page 5 stands only when nothing required is missing (`R.surveyed`). Page 5's tolerance line, the generation page, the annual analysis and the approval page can be switched in the company settings.
 - **What the customer reads is the trade's language without the supplier's name**; the structure by coating and height.
 
 ## The video (`www/js/video.js`, `VideoMaker.java`)

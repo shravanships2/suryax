@@ -588,13 +588,13 @@
       onClose: () => setTimeout(() => { if (!done && run && run.stop) run.stop(); }, 0) });
   }
   function lineCells(w) {
-    const b = w.b, L = PL.lineOf(b);
+    const b = w.b, L = PL.lineOf(b), ALL = PL.LINE_KEYS.map((k) => PL.LINES[k]);
     return [
       cell('Voltage', voltSet(b) ? L.label : 'Select', () => voltage(w), voltSet(b) ? '' : 'ask'),
       lenCell('Conductor height', b.lift || 0, !!(b.m && b.m.lift), () => pad({ title: 'Height of the lowest conductor', sub: 'Ground to the lowest point of the span beside the house.', value: b.lift || 0, min: 2000, max: 40000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; x.m = Object.assign({}, x.m, { lift: 1 }); }) })),
-      h('div', { class: 'cd wide', data: { row: 'clearance' } }, rowHead('Statutory clearance', U.mm(L.h) + ' mm horizontal'),
+      h('div', { class: 'cd wide', data: { row: 'clearance' } }, rowHead('Statutory clearance', voltSet(b) ? U.mm(L.h) + ' mm horizontal' : U.mm(Math.min(...ALL.map((x) => x.h))) + ' to ' + U.mm(Math.max(...ALL.map((x) => x.h))) + ' mm, by the voltage'),
         // (the rule in full, and how it is measured: docs/now/building.md. 7.0.0: two lines in place of eight)
-        h('p', { class: 'hint', text: 'CEA Regulations 2023, regulation ' + L.reg + '. No structure under the line or within the clearance.' })),
+        h('p', { class: 'hint', text: 'CEA Regulations 2023, ' + (voltSet(b) ? 'regulation ' + L.reg : 'regulations 62 and 63') + '. No structure under the line or within the clearance.' })),
     ];
   }
   /* 6.15.1: usual sizes, length (along the wall it faces) x width x height, mm. The outdoor units from the makers'

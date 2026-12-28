@@ -957,9 +957,10 @@ async function build66(T) {
   // 6.17.3: Training, the guide Site measurement (in place of Measuring the surroundings of How to use)
   await p.evaluate(() => RP.trainui.open('guides')); await wait(500);
   await p.locator('.sheet.in .kv[data-guide=measure]').click(); await wait(900);
-  const g = await p.evaluate(() => ({ title: (document.querySelector('.sheet.in h2') || {}).textContent, figs: document.querySelectorAll('.sheet.in img.gd-fig').length, text: document.querySelector('.sheet.in').innerText }));
+  // (7.0.0: the guide lies over its list)
+  const g = await p.evaluate(() => { const s = [...document.querySelectorAll('.sheet.in')].pop(); return { title: (s.querySelector('h2') || {}).textContent, figs: s.querySelectorAll('img.gd-fig').length, text: s.innerText }; });
   ok('Training, Site measurement: its four drawings (7.0.0: three), the measuring position, the distance in any direction', g.title === 'Site measurement' && g.figs === 4 && /at the centre of the roof/.test(g.text) && /or from the corner of the house/.test(g.text) && /Measure distance/.test(g.text), [g.title, g.figs]);
-  await p.evaluate(() => RoofApp.back()); await wait(400);
+  await p.evaluate(() => RoofApp.back()); await wait(400); await p.evaluate(() => RoofApp.back()); await wait(400);
   // a mobile tower: its distance is the gap from our house to its nearest side
   const tw = await p.evaluate(() => { const W = RP.app.state.res.W, w = W.list.find((x) => x.kind === 'tower'), f = RP.plan.fromHouse(W, w); return { id: w.id, d: f.d, b: f.bearing, gap: Math.round(RP.geo.polyDist(W.house.poly, w.poly)) }; });
   ok('a mobile tower: its distance from our house is the gap to its nearest side', Math.abs(tw.d - tw.gap) <= 1 && tw.d > 1000, tw);
@@ -1406,8 +1407,9 @@ async function build632(T) {
   await p.evaluate(() => RoofApp.back()); await wait(300);
   await p.evaluate(() => RP.app.select(null)); await wait(200);
   // the PDF: the tolerance line on page 5, the months on the shade page (and not when Company settings say so)
-  const pdf = await p.evaluate(async () => { const l = await RP.doc.build(); return { t: l[4].marks.tolerance, m: !!(l.find((q) => q.title === 'Sun and shade') || {}).marks.months }; });
-  ok('page 5 says the tolerance (±300 mm) and the Sun and shade page has the months', pdf.t === 300 && pdf.m, pdf);
+  // (7.0.0: the tolerance of the site survey only where the site was surveyed: with nothing required that is not measured)
+  const pdf = await p.evaluate(async () => { const l = await RP.doc.build(), n = RP.app.state.res.pending ? RP.app.state.res.pending.required.length : -1, was = RP.report.surveyed; RP.report.surveyed = () => true; let q; try { q = await RP.doc.build(); } finally { RP.report.surveyed = was; } return { t0: l[4].marks.tolerance || 0, n, t: q[4].marks.tolerance, m: !!(l.find((q) => q.title === 'Sun and shade') || {}).marks.months }; });
+  ok('page 5 says the tolerance (±300 mm) of a site that was surveyed, and the Sun and shade page has the months', pdf.t === 300 && (pdf.n > 0 ? pdf.t0 === 0 : pdf.t0 === 300) && pdf.m, pdf);
   const pdf2 = await p.evaluate(async () => { RP.app.S.pdfGen = false; RP.app.S.tolerance = 0; const l = await RP.doc.build(); RP.app.S.pdfGen = true; RP.app.S.tolerance = 300; return { t: l[4].marks.tolerance, m: l.some((q) => q.marks.months) }; });
   ok('both can be left out in Company settings, Design PDF and video', !pdf2.t && !pdf2.m, pdf2);
   // the plan's menu: the outputs as tiles, the plan's rows with where they stand, Delete apart
@@ -3787,7 +3789,7 @@ async function build6173(T) {
   ok('Taller neighbour opens unsaved, under its own name, with the tables of the data file', bar.name === 'Taller neighbour, 3 kW' && bar.sub === 'Sample plan · Not saved' && bar.temp === 'training' && bar.id === 'training-i3' && bar.tables === 'st1:2x3', bar);
   ok('its brief: Site, as noted on a survey, read from the plan', s && s.title === 'Taller neighbour, 3 kW' && s.sub === 'Sample plan · Intermediate · 100 sq yd · G+1' && s.heads.join() === 'Site,Design,Exercises' && s.rows.roof === '6,100 × 12,200 mm · G+1' && s.rows.edge === 'Parapet 900 mm' && s.rows.facing === '180° S · road: front wall' && s.rows.on === 'Staircase headroom, Water tank' && s.rows.around === 'Right neighbour G+3, Left neighbour G+1, Rear neighbour G+1', s);
   const live = await p.evaluate(() => { const r = RP.app.state.res, d = RP.trainingData.plans.i3; return { now: [r.count, Math.round(r.units / 10) * 10, Math.round(r.shade.score * 100), r.shade.decPanels].join(), card: [d.panels, d.units, d.access, d.dec].join() }; });
-  ok('Design: the result of the plan as it is now, the same as its card, with the estimate note', s.rows.system === '6 panels · 3.48 kW' && s.rows.units === '3,830 units a year' && s.rows.access === '85%' && s.rows.dec === '6 of 6, all year' && live.now === live.card && live.now === '6,3830,85,3' && /^\*Estimate: 1,310 units per kW a year/.test(s.hints[0]), [s.rows, live, s.hints]);
+  ok('Design: the result of the plan as it is now, the same as its card, with the estimate note', s.rows.system === '6 panels · 3.48 kW' && s.rows.units === '3,830 units a year' && s.rows.access === '85%' && s.rows.dec === '6 of 6, 9 Jan to 9 Nov; 3 of 6, the rest of the year' && live.now === live.card && live.now === '6,3830,85,3' && /^\*Estimate: 1,310 units per kW a year/.test(s.hints[0]), [s.rows, live, s.hints]);
   ok('Exercises: two, none done; Duplicate as a new plan and View the plan', s.tasks.join('|') === 'map:Irradiance map|scenario:Neighbours one floor higher' && s.done === '0 of 2 done' && s.ticked === '' && s.acts.join() === 'Duplicate as a new plan,View the plan', s);
   await read();
   // an exercise opens the screen it needs
@@ -4115,7 +4117,7 @@ async function build6174(T) {
   await wait(1200);
   a = await p.evaluate(() => ({ toast: (document.querySelector('.toast') || {}).textContent, sel: RP.app.state.sel, fit: RP.cam.atFit(), sheet: !!document.querySelector('.sheet.in') }));
   ok('a run gone through to its end: on the last number the tall key is Done and there is no second one; no pad stood over the view, every number had its dimension', steps >= 2 && last && ends.length === 1 && ends[0] === 'Done -' && overMax <= 6 && noDim.length === 0, { start: s, steps, ends, overMax, noDim });
-  ok('at its end nothing stays selected and the view is back on the whole roof', !a.sheet && !a.sel && a.fit && /^\d+ measurements? entered/.test(a.toast || ''), a);
+  ok('at its end nothing stays selected and the view is back on the whole roof', !a.sheet && !a.sel && a.fit && /^(\d+ measurements? entered|\d+ not measured)/.test(a.toast || ''), a);
 
   // (the numbers of a thing just placed run the same way: flows/adding700.cjs, digits700.cjs)
 
@@ -4671,7 +4673,7 @@ async function build6182(T) {
       clear: row.querySelector('.cdh span').textContent, text: row.querySelector('.hint').textContent, soft: RP.plan.soft(w), fits: st.res.tables.filter((g) => g.ours).every((g) => g.fit.ok), marks: RP.scene.workMarks() };
   });
   ok('a power line is put 3 m from the house, its lowest conductor 6 m above the ground, taking no room', s.kind === 'powerline' && s.d === 3000 && s.z0 === 6000 && s.soft && s.fits && /^on the ground · 1[0-9],[05]00 × 1,000$/.test(s.head), s);
-  ok('its card: the voltage, the conductor height, and the statutory clearance with its regulation', s.volt === 'Up to 650 V' && s.cells.includes('Conductor height') && s.clear === '1,200 mm horizontal' && s.text === 'CEA Regulations 2023, regulation 62. No structure under the line or within the clearance.' && !s.cells.includes('Height above base') && !s.cells.includes('Height'), s);
+  ok('its card: the voltage to select (7.0.0: nobody has said it yet), the conductor height, and the statutory clearance by the voltage', s.volt === 'Select' && s.cells.includes('Conductor height') && s.clear === '1,200 to 2,900 mm, by the voltage' && s.text === 'CEA Regulations 2023, regulations 62 and 63. No structure under the line or within the clearance.' && !s.cells.includes('Height above base') && !s.cells.includes('Height'), s);
   ok('the clearance is drawn in the working view', s.marks >= 1, s.marks);
   await T.cell('Voltage').click(); await wait(500);
   s = await p.evaluate(() => [...document.querySelectorAll('.sheet.in .opt, .sheet.in [data-value], .sheet.in button')].map((b) => b.textContent).filter((x) => /kV|650 V/.test(x)));

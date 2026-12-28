@@ -20,12 +20,13 @@ The heart of the app: a person on a roof, with a tape and one free hand, makes a
 **One tray, three steps: Roof, On the roof, Surroundings.** On a new plan they lead: the next question comes by itself, one filled button ends a step. On a plan that is made they are the way back to any part: the same screens build and correct.
 The order is the walk over the roof and that of his printed form, so a form is entered top to bottom.
 
-1. **Roof.** Roof used (Whole roof, A part, Existing panels, Shared roof) and Roof type (`roofs-cities.md`). Then one number pad with its numbers in a strip above the keys: **Front, Side, Parapet, Facing**. A grey number is a usual one, not
-   measured. The wall in question is drawn on the model. Shape: Rectangle, L-shaped (the missing corner by two lengths), Slanted (four sides and one diagonal), Any outline (drawn), each by a small drawing that shows what is taped. Below: Floors,
+1. **Roof.** Roof used (Whole roof, A part, Existing panels, Shared roof) and Roof type (`roofs-cities.md`; Stone slab and Brick slab ask whether it is the whole roof or a part of it). Then one number pad with its numbers in a strip above the
+   keys: **Front, Side, Parapet, Facing**; the two sizes of the roof are called Front and Side everywhere (`PL.sizeName`). **A grey number is a usual one, "not measured", and stays that until somebody takes it**: Next goes on and leaves it, **Confirm**
+   takes it as it stands, a typed number is measured. The wall in question is drawn on the model. Shape: Rectangle, L-shaped (the missing corner by two lengths), Slanted (four sides and one diagonal), Any outline (drawn), each by a small drawing that shows what is taped. Below: Floors,
    City, Floor height, Satellite image, Trace. A new shape keeps what was said of the walls that are still there (`PL.reWall`). On the parapet's pad **Per wall** opens the roof edge (a railing, a perforated parapet or nothing on one side);
    the height of the other walls is asked after it.
 2. **On the roof.** Seven pictures and All objects. **Tap the object, then its place.** A dot stands in every free corner for what is built in; a tank or a dish goes onto the headroom by itself. Then only the numbers not known yet are asked: what
-   was put in a corner has its two distances already, what stands against one wall is asked the other one. A tank is asked its litres first, a solar water heater its LPD (100, 200, 300 by one tap; its size follows). A true size is never refused
+   was put in a corner has its two distances already, what stands against one wall is asked the other one. Under "Length" and "Width" stands which way it runs: along the front, front to rear. A tank is asked its litres first, a solar water heater its LPD (100, 200, 300 by one tap; its size follows). A true size is never refused
    because of a wall: the thing grows away from the walls it is measured from, also when its size is chosen on its card later (`resize` in `build.js`): a distance that was typed is never changed by a size. The front of the house is marked
    "Front" on the model, and until the tables stand the roof is lit by the sun of 21 March, 11 am, so that no long shadow lies over the places (the plan's own day and time are not touched).
    **An AC outdoor unit stands with its back to the wall it is tapped at, a solar water heater with its length across the south** (`turnFor`). **Duplicate** goes along the wall the thing stands at, as far from it as the first one, and that distance is
@@ -33,6 +34,9 @@ The order is the walk over the roof and that of his printed form, so a form is e
 3. **Surroundings.** The sides one after the other, **one tap each**: Road, Open plot, Lower building, Same height, 1, 2 or 3 floors above, Enter height. The walls round a cut of the house (an L, a T, a U) are one side, for a person sees one open corner
    there, and a building in it fills that corner. Then trees, coconut palm, mobile tower, power line: a tap on the ground. **Their height is asked as a person on the roof sees it: "Coconut palm above this roof"** (`b.over`, kept when the number
    of floors is corrected), with a link From the ground for a tower whose height is known (`groundHeight` in `build.js`). Before, a height from the ground was asked without saying so, and one floor wrong moved such a shadow by 3 m.
+   **The height of a building beside ours is the top of its parapet above our roof**, the edge one sees and tapes from below, on every pad and with the camera ("Top of rear neighbour above roof"; `PL.topOver`, `aboveHeight`). Its parapet stands
+   beside the chips and can be changed: the top that was measured stays. (To build 223 a typed number was the slab and got 900 more.) A power line is asked its distance and its voltage; without the voltage it is Required where the steel stands
+   within 2,900 mm of it, the clearance of 132 kV (`linesToAsk`).
 4. **Next: Panels** opens Solar with the tables laid out for the size of the lead.
 
 **Sides have names**: Front, Right, Rear, Left, as one sees the house from the road, for a roof of any shape; the buildings are called by them on every screen and page (Left neighbour).
@@ -50,7 +54,8 @@ is left of the roof before it ("From the front wall").
 shut in one of the walls it can be in (`R.doorWalls`, `doorSide` in `build.js`).
 
 **Pending measurements.** Only those that can change the result are counted (`sun-shade.md`), as one small number in the tray's head and on the Share tab; a tap goes through them one by one with the place marked. Everything else is one line,
-"Standard value used for 4 others". Before Send one line and two buttons: Measure now, Send anyway. **Nothing of it reaches the customer.**
+"Standard value used for 4 others". A new plan whose step On the roof was never opened, with nothing on the roof, says "Objects on the roof: not entered". Before Send one line and two buttons: Measure now, Send anyway. **Nothing of it reaches the
+customer**, nor does a promise that is not kept: that a design was drawn from the measurements of his site is said, on his page and in the document, only when it was (`R.surveyed`).
 
 **A plan without panels sends nothing**: no document, message, video or link; the Share tab says why (`A.canSend`).
 
@@ -64,7 +69,7 @@ same button ends it. The options of the view stand folded in every tab and fold 
 | The three steps, the objects, choosing and placing, the search, the run of the required measurements | `www/js/adding.js` (`RP.adding`), `www/css/adding.css` |
 | The cards of a thing, walls, doors, sunshades, the roof edge | `www/js/build.js` (`RP.build`) |
 | Fingers on the model: select, drag, snap | `www/js/edit.js`; the modes of the view `RP.modes` in `app.js` |
-| The number pad | `ui.js` (`RP.ui.pad`): one pad for a whole run, its keys never move, no digit is lost after Next. **Every pad has the same places**: 0 under the 8, 00 or the point or the sign under the 7, the green key at the right (`pad700`). What is wrong with a number stands in red over it |
+| The number pad | `ui.js` (`RP.ui.pad`): one pad for a whole run, its keys never move, no digit is lost after Next. **Every pad has the same places**: 0 under the 8, 00 or the point or the sign under the 7, the green key at the right (`pad700`). What is wrong with a number stands in red over it. `known: false`: the value shown is nobody's measurement (grey; Next is `skip`, the key `ok` takes it). A number past what is usual asks once, its green key is Re-enter. Three digits or more on a pad in metres that no distance has are millimetres |
 | Drawing an outline | `www/js/draw.js`; L-shaped and slanted by numbers `engine/shapefit.js` |
 | Full view | `www/js/full.js`, `www/css/full.css` |
 | The satellite image, tracing | `www/js/picture.js`; compass, sun and camera as measuring tools `tools.js` |
@@ -74,7 +79,7 @@ A plan's data: `plan.blocks [{ id, kind, on, pts or cx, cy, d, h, floors, above,
 `plan.used`, `plan.scope`, `plan.use`.
 
 **When a place counts as measured** (`b.m.pos`): when two walls that cross hold the thing. `b.m.at` names the walls it is measured from: each distance that was typed and each wall it stands against. With one of two it is half a place, and the
-other distance stays on the list of what is not measured. A finger that drags the thing takes both away.
+other distance stays on the list of what is not measured. A finger that drags the thing takes both away. On the ground it is a distance and a direction (`m.fd`, `m.fb`), each a number of its own; a power line has only its distance.
 
 **What of a roof was measured** is said by one place, `PL.measured(w)`: of a roof-only plan the part, never the roof as it is drawn past it. The document, the customer's page and every card ask it; `part700` reads every word for it.
 
@@ -99,6 +104,6 @@ other distance stays on the list of what is not measured. A finger that drags th
 
 ## How to test it
 
-`tools/dev/process.cjs` (the three houses, taps and stops), `tools/dev/tests.sh test/roof700.test.js test/pending700.test.js test/sides700.test.js test/walls700.test.js test/blocks.test.js`, the finger flows `adding700`, `digits700`, `places700`,
+`tools/dev/process.cjs` (the three houses, taps and stops), `tools/dev/tests.sh test/roof700.test.js test/pending700.test.js test/sides700.test.js test/walls700.test.js test/second700.test.js test/blocks.test.js`, the finger flows `adding700`, `digits700`, `second700`, `places700`,
 `blocks`, `full700`. `places700` taps things at random on roofs of eight shapes and types their numbers; after a change of the placing let it run long: `PLACES=400 PLACES_SEED=7 tools/dev/fingers.sh places700`. By hand: `tools/dev/hand.cjs`, a
 house of your own at 360 px from New plan to the design link.

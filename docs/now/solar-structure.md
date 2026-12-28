@@ -34,12 +34,15 @@ tables on the roof where they generate the most, checks every civil block and ev
    for each panel in shade on the check day (`DEC`, `DEC_MOST`): 21 December, and south of the tropic 21 June too (`RP.cities.south`, `roofs-cities.md`). The customer's old panels count too: a place that shades them is worth less.
 3. Up to six ways to make the size (`K.options`: fewest empty slots, fewest tables, fewest sets) are laid out, each moved to its best place, and compared. An
    empty slot costs 5% of a panel's year. Options within 0.5% are equal: then no shade first, then fewest empty slots, then fewest tables.
+   What a place costs beside its units, in panels a year (Claude's numbers, `open-points.md`): over our own parapet 0.05; **over one where the next house adjoins 0.25 to its middle, 0.35 to 0.5 past it** (`adjoins`, `wallCost`: from there its owner
+   has a say in it, and the app says so); **steel or glass with
+   less than 20 mm to a headroom, a room or a tank on a stand 0.25** (`TIGHT`): it goes in only where the tape was right to the mm. Of 60 row houses between neighbours, 5 kW, 21 stood over the shared parapet before, none now, for 0.1% of the units.
 4. The search goes over a grid of 100 to 200 mm and then every 50 round the best places; `refine` moves each table in turn. A table that would hang over an edge
    or stand too near a tank is never placed by the app. Where a table can stand at all is asked once for a layout (`maps`): a layout takes half the time of build 217.
 5. **The last two steps.** (`clearDays`, 7.0.0). By the clock the sun stands lowest at 9 am in the first weeks of January and at 3 pm in the first of December, not on 21 December (sun and clock differ by up to 16 minutes over the year). So one layout in ten that
    was clear on the check day read "1 panel shaded, 12 December to 28 January", for ten minutes a day. A table with such a panel goes to the nearest place, a metre at the most, where no panel of ours is in shade on any day, for the same units a year (0.1%);
    where there is none, its empty slot goes to that panel. `test/arrester700.test.js` holds it on five roofs in five cities.
-   Then **room beside the civil blocks** (`roomier`): a table with a block nearer than 50 mm to a wall or a thing goes a little aside, 100 mm at the most, where that costs no shade on 21 December and no units (0.1%). Of 59 row houses 9 had a
+   Then **room beside the blocks and the steel** (`roomier`): a table with a block nearer than 50 mm to a wall or a thing, or with its steel that near to a headroom, a room or a tank, goes a little aside, 100 mm at the most, where that costs no shade on 21 December and no units (0.1%). Of 59 row houses 9 had a
    block nearer than 20 mm, some at 0; now 1.
 
 Steel is not weighed ("we don't need to worry more about that for now", 22 Dec).
@@ -69,8 +72,10 @@ Steel is not weighed ("we don't need to worry more about that for now", 22 Dec).
 
 Every civil block on the slab and inside the walls (a roof edge without a parapet too); on no tank, duct opening, keep-out area, chajja; things under the table 150 mm under the lowest
 steel (`clearance`); a wall is passed over only with that clearance, else the panels keep 300 from it (`wallGap`); a block nearer than 20 to a tank or its pipe is a warning (`tankGap`); one nearer than 20
-to a wall, a headroom or a solar water heater is one where the table cannot be shifted either ("Clearance 10 mm at the staircase headroom": a tape is off by that much; `roomOf`, `shiftable`); a
-rainwater outlet keeps 300 free; an overhead line its clearance by voltage (`PL.LINES`, the regulation named there). An overhang past the house is never placed by the app and always said in mm.
+to a wall, a headroom or a solar water heater, or steel that near to a headroom, is one where the table cannot be shifted either ("Clearance 10 mm at the staircase headroom": a tape is off by that much; `roomOf`, `shiftable`); no column on
+an area of stone or brick slab (`roofs-cities.md`); a
+rainwater outlet keeps 300 free; an overhead line its clearance by voltage (`PL.LINES`, the regulation named there). An overhang past the house is never placed by the app and always said in mm. **So is steel that stands over a parapet**: "150 mm over the parapet of wall 2 (right)", on the card, in the document
+and on the customer's page, and as a point to review where the next house adjoins and the steel goes past the middle of the wall between them; past our outer face, over a neighbour's roof, it is refused.
 `SO.raiseToFit` finds the least column extension that would make a table fit.
 **What the customer already has from the sun stays in the sun** (7.0.0): no table of the app's stands over a solar water heater (`fit.sunless`), and one that would shade it from 9 to 3 on 21 December counts as a
 loss (`SO.heaters`, `SO.darkOf`; `darkCost` in the layout). By hand it is allowed and said in the checks: "... is under Table 1 and needs direct sun", "Table 1 shades the solar water heater on 21 December, 9 am to 12 pm" from
@@ -79,7 +84,7 @@ loss (`SO.heaters`, `SO.darkOf`; `darkCost` in the layout). By hand it is allowe
 **The headroom's door opens** (7.0.0): a table whose column stands in the floor the door sweeps, or whose steel hangs lower over it than the door is high, counts as a loss in the layout (`SO.doors`, `SO.shuts`; `DOOR` in `layout.js`). Where the roof
 leaves no other place, or by hand, it is said.
 
-**A design with such a fault says so once, where everyone looks** (`R.toReview`: the door, a solar water heater or the old panels in the shade of the new ones, a civil block that cannot be cast): on the mark over the 3D view, at the head of the Share
+**A design with such a fault says so once, where everyone looks** (`R.toReview`: the door, a solar water heater or the old panels in the shade of the new ones, a civil block that cannot be cast, steel without room beside it, steel over a shared parapet): on the mark over the 3D view, at the head of the Share
 tab ("1 point to review") and in the Checklist. It can still be sent.
 
 ### Panels, inverters, arrester
@@ -95,7 +100,7 @@ over 72 random sites, about 25 units a year on 5 kW). In a plan made before 7.0.
 |---|---|
 | The kit's geometry, sets, joined tables, parts | `www/js/engine/kit.js` (`geom`, `members`, `sizeOf`, `tablesOf`, `options`, `bom`) |
 | Structure types, names, texts, checks | `www/js/engine/types.js`; the steel sections `profiles.js` |
-| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `lock`, `sizeFromTables`, `carried`, `heaters`, `darkOf`, `doors`, `shuts`, `roomOf`, `shiftable`) |
+| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `lock`, `sizeFromTables`, `carried`, `heaters`, `darkOf`, `doors`, `shuts`, `roomOf`, `adjoins`, `wallCost`, `shiftable`) |
 | Auto layout, best place, options | `www/js/engine/layout.js` (`place`, `otherWays`, `placeKit`, `search`, `refine`, `clearDays`, `roomier`, `yearOf`, `best`, `spot`, `fitsHere`) |
 | The Solar tab, the table's card, the sheets | `www/js/solarui.js` (`RP.solarui`) |
 | Structure types, column spacing in the settings | `www/js/structui.js`, its drawings `structart.js` |

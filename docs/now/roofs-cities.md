@@ -34,6 +34,9 @@ by themselves. `BY_CITY` (`adding.js`), the first pictures, only where its roofs
 | Metal sheet | `sheet` | No, the same line | Sloping: one or two slopes, 10°, 300 past the wall (assumed, can be typed) |
 | Clay tile | `tile` | No, the same line | Sloping: two or four slopes, 26°, 450 past the wall (assumed, can be typed) |
 
+- **A roof that is part stone or brick slab, part concrete** (7.0.0, an old house with a new part): Stone slab and Brick slab ask "Whole roof" or "A part of the roof". Of a part the roof is concrete and an **area** lies on it (`slabstone`,
+  `slabbrick`): the wall it starts from is tapped, its depth typed. It is drawn in its material; **no column stands in it, the panels may lie over it** (`passOver` in `solar.js`). It is told on its card, in the document ("no columns") and on the
+  customer's page ("At the front of the roof 6,000 mm (19 ft 8 in) are stone slab: no column stands there."). The search for "stone" leads to it.
 - A house with a flat concrete part keeps its panels on that part; a **sloping roof** beside it (`slope`) is an object of its own.
 - The solid of a sloping roof is what lies under its planes (`pitchOf`): the shade counts it exactly, and the outside check does too (`tools/dev/check`).
 - **Brick slab** is a type of its own (7.0.0) that takes no panels until he says whether our civil blocks may stand on it (`open-points.md`): then `panels: true` in its row of `PL.ROOFS` is all it needs.
@@ -49,7 +52,7 @@ inside the part (`w.use`). For panels on a part of a large roof, beside old pane
 
 ### Heights from our roof
 
-A building beside ours has its height **above our roof**: floors above it (`b.above`), or mm (`b.over`). So a change of our own floors no longer changes its shade, and a person on the roof says what he sees. `b.floors` stays written beside it for
+A building beside ours has its height **above our roof**: floors above it (`b.above`), or mm (`b.over`, its slab). A person enters and reads the **top of its parapet** (`PL.topOver`), the edge he sees from below; the app takes the parapet off. So a change of our own floors no longer changes its shade, and a person on the roof says what he sees. `b.floors` stays written beside it for
 readers that do not know `above` (`syncAbove`).
 
 ### Edges, areas and other objects

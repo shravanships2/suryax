@@ -16,6 +16,8 @@ test('7.0.0: the plans of build 180, worked out as then', async () => {
   for (const x of was.plans) {
     const now = await results(RP, x.plan, S, x.of);
     const same = (r, k) => assert.deepEqual(JSON.parse(JSON.stringify(r[k] === undefined ? null : r[k])), x.was[k], x.name + ': ' + k);
+    // 28 Dec 2026: the walls of a rectangular roof nobody measured are the two numbers that are asked, not four
+    if (x.was.todo) x.was.todo = x.was.todo.map((s) => { const [what, id, n, m] = s.split(':'), b = x.plan.blocks.find((y) => y.id === id); return what === 'walls' && n === '4' && b && RP.plan.isRect(b.pts) ? [what, id, 2, m].join(':') : s; });
     for (const k of Object.keys(x.was)) {
       // 28 Dec 2026: the layout keeps the door of a headroom open (RP.solar, doors): one of these plans had a column of its second table in the floor its door sweeps. And a table with a civil block nearer
       // than 50 mm to a wall goes a little aside where that costs nothing (roomOf). As many panels and the same units; without the two rules the layout is that of build 180. Where the size came short

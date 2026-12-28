@@ -33,3 +33,24 @@ And: distances from what stands in sight, with a corner to tap beside a room and
 first; a palm's distance to its trunk in the PDF, as typed; one number for the shading loss; no direction named before the facing is known. Held by `test/ways700.test.js` (8), `test/sight700.test.js` (7) and the finger flow `round700`.
 Left from this round: the roof's Front and Side are Inside length and Inside width on its card (both are right, two pairs of words); a card that is scrolled down has its X out of sight (the grip and Back close it).
 Pictures from the same angle: `r1-before`, `r1-after` (sent at the end).
+
+## Round 2 (28 Dec 2026): a two-family house in Chennai and an old row house in Shahganj, Agra
+
+**My own house** (Chennai, 6 kW, G+2: headroom with a lift room beside it, two tanks, four outdoor units, a coconut palm and a mobile tower; 360 x 740): 59 taps and 77 digits to 11 panels, shadow-free all year. What it found, mended at once: the front of the house was
+not marked while a place was asked; an outdoor unit stood with its back to the wrong wall and its duplicate went away from the wall; the height of a palm was asked without saying from where; after the distance of a tower only its foot was in sight.
+**The fresh reviewer** (Agra, 3 kW: 6,100 by 15,240 between two neighbours of the same height, a taller one behind, the front 6,000 mm stone slab, headroom, tank on a stand, an 11 kV line; first run 73 taps, 65 digits; the same house without tank, area and line 21 taps,
+34 digits, 71 seconds): building speed 8, accuracy 6, ease of use 7, look 8, language 8, customer page 7.
+
+| | The five weakest, worst first | What was done | Before | Now |
+|---|---|---|---|---|
+| 1 | **The green key Next turned a number nobody measured into a measured one** | Next goes on and leaves it "not measured"; Confirm takes it as it stands. "From the measurements of this site" stands on the page and in the document only when it is so. A step that nobody opened is asked | A plan with three digits typed: "Ready to send" | The same plan: "3 measurements required": front, side, and what stands on the roof |
+| 2 | **A roof that is part stone slab could not be entered**, and the table was put on the stone | Stone slab and Brick slab ask: the whole roof or a part of it. An area by its wall and its depth, without columns, told on the plan, in the document and on the page | Six panels anchored in an old stone slab, "Fits" | The columns stand on the concrete; the panels may lie over the edge of the stone |
+| 3 | **Auto used up all the side room**: steel at a headroom, or over the wall shared with the neighbour, and "Fits" | Room beside the steel as beside the blocks; a shared parapet is the last place, and past its middle it is told with the mm as a point to review, on the card, in the document and on the page | 60 row houses, 5 kW: 21 with steel over the shared parapet, not told | None, for 0.1% of the units. At 3 kW 10 before, none now, and 0.2% more units |
+| 4 | **A neighbour's height meant two things, 900 mm apart** (the slab, or the top one sees) | One meaning everywhere: the top of its parapet above our roof, with the parapet beside it to change | His house with the tops typed: 3,860 units in place of 4,090, shading loss 15.0% in place of 9.9% | The top that is typed is the top |
+| 5 | **The shade said wrongly to the team, not completely to the customer** | "Up to 5 of 6 panels shaded, shading loss 10%"; the days in two levels. The page lists what takes the most first and names every cause | "5 panels shaded, all year". The neighbour that took ten times as much as the tank was not on the page | "5 of 6, 28 Oct to 4 Mar; 2 of 6, 5 Mar to 19 Apr and 10 Aug to 27 Oct". The neighbour first |
+
+**And the ten smaller things of his list**: the plans of a lead keep their numbers; a plan that was only opened keeps "Ready"; labels in the document that were cut or lay under a number; "Length" says which way it runs; 4000 on a pad in metres, the voltage of a line asked;
+the mark Purlin on the purlin; "1 of 6 panels in shade"; Back in Training; the last page of the document carries what is approved instead of two boxes on an empty page; Re-enter is the green key where a number is outside the usual range. Found beside it: the neighbour's wall
+before two panels in the first picture the customer sees goes clear; the fourth side of the roof, where the structure ends at the parapet, stands on the page.
+Taps and digits of the three counted houses are as before (27, 42, 24; 42, 54, 9). Held by `test/second700.test.js` (8) and the finger flow `second700`. Pictures from the same angle: `r2-before`, `r2-after` (sent at the end).
+Left from this round: whether steel may stand over a shared parapet is Bharat's to say (`open-points.md`).

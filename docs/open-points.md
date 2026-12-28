@@ -8,7 +8,7 @@ brackets is the point's number in the old list (`docs/archive/handover/open-1.md
 | What | Why it matters | Now in the app |
 |---|---|---|
 | **Units per kW a year for Telangana, West Bengal and Uttarakhand** | Hyderabad, Kolkata and Dehradun show no units anywhere until then | Empty. Company settings, Cities |
-| **Brick slab roofs** (burnt brick, often laid on steel girders): may our civil blocks stand on them? 13% of the urban households of Agra, 17% of Dehradun, 7% of Kanpur (census of 2011) | It is a roof type of its own on the first screen, and the app says there that no panels are placed on it | No panels. With his yes one word in the code turns them on |
+| **Brick slab roofs** (burnt brick, often laid on steel girders): may our civil blocks stand on them? 13% of the urban households of Agra, 17% of Dehradun, 7% of Kanpur (census of 2011) | It is a roof type of its own on the first screen, for the whole roof or a part of it, and the app says there that no panels are placed on it (of a part: no columns) | No panels. With his yes one word in the code turns them on |
 | **The overhead power line** to be read once by the electrical contractor [501, 502] | A table under a line, or nearer than the clearance, is refused; the numbers are the Central Electricity Authority's rules of 2023 as Claude reads them | A refusal |
 | **What the executive answers when a customer asks whether the structure holds a storm.** The supplier's design wind speed (IS 875, part 3) for the 6 × 8 ft kit on a roof, in writing, city by city (Chennai, Kolkata, Mumbai and the plains differ) | The app says nothing of wind and must not. The question will come in every coastal city | Nothing; Training says only that taller columns take more wind load |
 | Three plants of his: their real units a year beside SuryaX's [363] | The only check of the units against the ground | 1,310 per kW in Uttar Pradesh, SolarSquare's average |
@@ -20,7 +20,8 @@ brackets is the point's number in the old list (`docs/archive/handover/open-1.md
 | The purlin: width at the foot of the hat (56, read from a photo) and where its holes are [162, 164] | The parts list and the drilling | Assumed |
 | The arrester: copper or GI, its diameter, how it is held [113] | Its thin shadow is counted | Copper, 25 mm, 1 m, on the top purlin; at its northern end, of the highest table (Claude, 28 Dec: the shadow falls away from the panels, and what is lower than its tip is what it protects) |
 | **One table or two?** The automatic layout does not weigh steel (his word, 22 Dec), so it splits a system for a little more sun: a 4 kW house in Jaipur with an upper floor gets two tables on two roofs, 6,110 units and 178 kg, where one table makes 5,950 units (2.6% less) with 144 kg, two columns, one roof and one run of cable less | What a site costs in steel and hours he knows, the app does not | The most units; the single table stands in Layout options |
-| **How much room the mason needs beside a civil block**, to a parapet, a headroom, a solar water heater. For a tank he said 15 to 20 mm (10 Dec) | The app looks for 50 mm where that costs nothing, and says so below 20 only where the table cannot be shifted | 50 and 20, Claude's numbers |
+| **How much room the mason needs beside a civil block**, to a parapet, a headroom, a solar water heater, and the fitter beside the purlins next to a headroom. For a tank he said 15 to 20 mm (10 Dec) | The app looks for 50 mm where that costs nothing, and says so below 20 only where the table cannot be shifted | 50 and 20, Claude's numbers |
+| **May the steel stand over the parapet between two row houses?** (28 Dec) On a narrow house 100 to 200 mm over it can make the difference between 5 and 4 kW | The other owner has a say in it. The app takes such a place last; past the middle of the wall it says so as a point to review ("225 mm over the right wall, shared with the right neighbour"), past our outer face it refuses | Last, and told |
 | **Tables that look east or west** where the roof holds more that way (28 Dec): 5 kW whole towards 250° in place of 4.6 kW towards 160° | It is about 5% less a panel and the roof looks different from the street | The size he asked for comes first; Layout options, True south, takes it back |
 | **Rows of Project details nobody typed** (inverter location, payment type, excess cable, offering type) are left out of the design PDF since 28 Dec; before, "To be confirmed" stood there | "The table like them exactly" (7 Dec) was said of the table, not of the blanks | Left out; typed, they are printed as before |
 | His column spacing, typed once in Company settings, Column spacing | ASK's numbers are used until then | ASK's |
@@ -59,6 +60,9 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
   more than 112° from the south (28 Dec).
 - **A solar water heater in the shade of our panels** (7.0.0): all of 9 to 3 on the check day weighs as the year of four panels, up to 12% of those hours nothing; the checks say it from 15%. Its tubes are taken to face south.
 - **A door that a table keeps from opening** (7.0.0) weighs as the year of four panels in the automatic layout. The door is 900 wide and 2,100 high, in the longest wall of the headroom that looks onto the roof, until somebody says otherwise.
+- **What a place costs the layout beside its units** (7.0.0, 28 Dec), in panels a year: over our own parapet 0.05, over one that is shared 0.25 to its middle and 0.5 past it, steel with less than 20 mm beside a headroom, a room or a tank 0.25. The shade is said in two levels, the
+  days with more than half of the most panels first.
+- **The voltage of a power line** is asked where the steel stands within 2,900 mm of it, the clearance of 132 kV; without it the line counts as one of up to 650 V.
 - **Movement** (7.0.0): 240 to 280 ms, chosen by eye on a computer; an added thing rises for 280 ms with its shadow.
 - The road: 6 m wide, 1.5 m off [433]. A pole over 4 m carries a street light [439].
 - Windows and doors are where a person puts them or, on Automatic, where a rule does: never measured, for the eye only [581].
@@ -88,4 +92,7 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
 - "Structure height is in feet only": in the part Equipment of the customer page. The part Raised structure still shows its two heights in mm and feet.
 - "Remove everything that says something will be measured or verified on site later": the document's Draft mark and its line "verified on site before installation" are gone too; the tolerance of the measurements stays.
 - A changed look of a house (paint, windows) makes the next design on a link, as a changed wall colour did before.
+- **Next leaves a grey number not measured; Confirm takes it as it stands** (28 Dec, without words of his: a plan with three digits typed was "Ready to send" and told the customer that it was drawn from the measurements of his site). A usual house
+  costs no tap more, for its numbers are typed; whoever goes on with Next only gets "3 measurements required".
+- The last page of the design PDF carries the picture and the numbers of what is approved, where there is room (28 Dec; before, two boxes on an empty page).
 - Links made with SuryaX Test do not open on the web, because the page on the web is live; the preview shows the page.

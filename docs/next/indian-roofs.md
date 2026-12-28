@@ -80,6 +80,7 @@ brackets are today's process as counted (`build-process.md`).
 | Metal sheet roof as the roof of the house | **N, the same** | L, the same: one or two slopes | F, R | slope height | Roof type | Indore 24%, Bhopal, Pune 20% | 1 |
 | Clay tile roof beside a flat roof | **N, the same** | L: the flat part takes panels, the tile roof is drawn and shades | F, R | its two sizes, ridge height | Sloping roof | Kolkata 19%, Nagpur 14% | 1, 13 |
 | Brick slab (burnt brick, often on girders) | N: taken for concrete | L: a type of its own, its shade counted, no panels until Bharat has answered (6.) | | | | Dehradun 17%, Agra 13%, Kanpur 7% | 1 |
+| Part stone or brick slab, part concrete (an old house with a new part) | N: taken for concrete | S (28 Dec, the second improvement round): an area by the wall it starts from and its depth; no column in it, the panels may lie over it | F, R | wall, depth | Stone slab area, Brick slab area | seen in Agra; how many NC | |
 | **Use by the family** | | | | | | | |
 | Clothes drying, sitting area | L: a keep-out area with no name | S: Drying area, Sitting area; a raised structure may pass over, no column stands in it | F, R | 2 sizes, 2 distances | Use of the roof | Kolkata and all | 10, 11 |
 | Plants | S | S | F, R | sizes | Planters | all | 11 |
@@ -95,7 +96,7 @@ brackets are today's process as counted (`build-process.md`).
 | Coconut palm | S (a form of the tree) | S, its own tile | F, R | height, distance, direction | Coconut palm | Bengaluru 35 to 72 of 100 houses; others NC | 25 |
 | Mobile tower on the ground | S | S | F, R | height, distance | Mobile tower | | 19 |
 | Mobile tower on a neighbour's roof | N | S: tapped onto the building | F, R | height above that roof | Mobile tower | Kolkata; Bengaluru has about 11,000 towers | 22, 23 |
-| Overhead wires | S: clearance by regulation | S | F, R | height, distance, voltage | Overhead power line | all | 21 |
+| Overhead wires | S: clearance by regulation, of up to 650 V until somebody changes it | S: the voltage is asked where it matters | F, R | height, distance, voltage | Overhead power line | all | 21 |
 | Overhead tank, hoarding, pole | S | S | F, R | height, distance | the same | | |
 | **The visit** | | | | | | | |
 | No network | S | S | | | | | |
@@ -105,7 +106,7 @@ brackets are today's process as counted (`build-process.md`).
 | Customer changes his mind | S | S: size, place, undo, roof only to full house | | | | | |
 | Entered later from the printed form | L: other order than the form | S: the form's order, one run | | | From the printed form | | |
 
-**Count**: of 55 situations the app supports 29 today, 19 with a limit, 7 not. After 7.0.0: 50, 5 with a limit (stone slab, brick slab, metal sheet, clay
+**Count**: of 56 situations the app supports 29 today, 19 with a limit, 8 not. After 7.0.0: 51, 5 with a limit (stone slab, brick slab, metal sheet, clay
 tile: no panels on them; a roof on two levels).
 
 ## 3. Built in this order (most common first)

@@ -12,7 +12,7 @@ which time, what the parts agree on, how to test. Kept current by Claude, the le
 | 2 | Agent 3: every screen at 360 px, the settings in three places, the Owner account (`a3-ui.md`, `settings.md`). With it, from the lead's own two houses worked by hand (Lucknow, Bengaluru): things stand where they are tapped on a roof of any shape, sides and neighbours by name, a new outline keeps what was said of its walls, a solar water heater and the door of the headroom are kept free by the layout and asked or said where they are not, the objects' pictures rendered with Blender | **done, 28 Dec** |
 | 3 | Agent 4: icons, words, motion, the SuryaX opening (`a4-words.md`). With it, from the lead's own houses worked by hand (Dehradun, Lucknow): a layout that is clear on the shortest day is moved a little where another day would shade it; the lightning arrester at the northern end of the highest table; one layout of the keys on every number pad; numbers on the model never under a button; brick slab roofs; the design PDF's tables and side views | **done, 28 Dec** |
 | 4 | The lead: the documents finished (old ones to `docs/archive/`, the reader's test and his twelve gaps mended), the first rating (`rounds.md`) | done; the copies in the project STG are made once, after the last round |
-| 5 | Improvement rounds, 5 at the most, one fresh reviewer each (`rounds.md`: the houses, the five weakest things of each, what was done) | round 1 **done, 28 Dec**; round 2 at work |
+| 5 | Improvement rounds, 5 at the most, one fresh reviewer each (`rounds.md`: the houses, the five weakest things of each, what was done) | rounds 1 and 2 **done, 28 Dec**; round 3 next |
 
 Live only on his words "go live". Until then nothing is pushed to `main` or to `web-static`, and `test-latest` stays.
 
@@ -64,6 +64,10 @@ the tests' lists: `engine/looks.js`, `engine/cities.js`, `models.js`, `appear.js
 | `site.city` (the name printed), `site.cityId`, `site.lat`, `site.lon` | the plan's city. A plan without `cityId` is worked out exactly as before | agent 2 |
 | `RP.cities`: `list(S)`, `get(id, S)`, `of(plan, S)`, `nearest(lat, lon, S)`, `match(text, S)`; `S.cities` the company's changes and additions `[{ id, name, state, lat, lon, units or null, months, ... }]` | the cities; the screens that edit `S.cities` are agent 3's | agent 2 |
 | `plan.scope = 'roof'` | a plan of the roof only; absent: the full house. Switching loses nothing | agent 2 |
+| `site.no` | the number of a plan among those of its lead, given as it is made (Plan 1, 2, 3 on Home) | the lead |
+| `block.kind` `slabstone`, `slabbrick`, with `along` (the wall it starts from) | an area of the roof that is stone or brick slab: no column in it | the lead |
+| `block.m.fd`, `m.fb`, `m.kv` | on the ground: its distance, its direction and the voltage of a line, each known by itself (`m.pos`: both places) | the lead |
+| `plan.made = { t, r, o, a }` | the steps a new plan has gone through; a step On the roof (`o`) that nobody opened is asked | agent 2 |
 | the split of the pending measurements: `RP.report.pending(plan, S, res)` gives `{ required: [...], standard: [...] }` | one place decides; every screen, the document and the link read it | agent 2 |
 
 ## Working, testing

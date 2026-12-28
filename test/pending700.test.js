@@ -46,7 +46,7 @@ test('7.0.0: the numbers called standard change neither the shade of any day nor
 });
 test('7.0.0: always required: the facing, the walls of the roof, the surroundings; nothing pending on a measured site', async () => {
   const p = PL.newPlan(S0, {}); await LY.place(p, S0, {}); let res = R.evaluate(p, S0); R.shadeOf(p, S0, res); let q = R.pending(p, S0, res);
-  assert.deepEqual(q.required.map((x) => [x.what, x.why]), [['facing', 'always'], ['walls', 'always'], ['open', 'always']]); assert.equal(q.standard.length, 0); assert.equal(q.n, 6);
+  assert.deepEqual(q.required.map((x) => [x.what, x.why]), [['facing', 'always'], ['walls', 'always'], ['open', 'always']]); assert.equal(q.standard.length, 0); assert.equal(q.n, 4);
   assert.equal(R.pending(p, S0, res), q);   // kept on the result
   R.shadeOf(p, S0, res); assert.equal(res.pending, undefined);
   p.site.faces = 180; p.site.facesHow = 'typed'; p.site.open = true; for (const i of [0, 1, 2, 3]) p.blocks[0].m['e' + i] = 1; await LY.place(p, S0, {}); res = R.evaluate(p, S0); R.shadeOf(p, S0, res); q = R.pending(p, S0, res); assert.equal(q.n, 0); assert.equal(q.required.length + q.standard.length, 0);

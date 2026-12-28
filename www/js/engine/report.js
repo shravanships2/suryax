@@ -617,7 +617,7 @@
     const H = W.house;
     if (H && H.b.pts) {
       const miss = H.b.pts.map((_, i) => i).filter((i) => !(H.b.m && H.b.m['e' + i]));
-      if (miss.length) add({ key: 'walls', id: H.id, what: 'walls', label: PL.isRect(H.b.pts) ? [0, 1].filter((i) => miss.some((k) => k % 2 === i)).map((i) => PL.sizeName(H, i)).join(' and ').replace('and Side', 'and side') + ' of the roof' : cap(PL.wallsName(H, miss)) + ' of the house', how: H.b.how === 'traced' ? HOW_WORD.traced : 'not measured', n: miss.length, margin: H.b.how === 'traced' ? PL.HOW_ERR.traced : MARGIN.size, fit: true, at: { block: H.id, cell: 'size' } });
+      if (miss.length) add({ key: 'walls', id: H.id, what: 'walls', label: PL.isRect(H.b.pts) ? [0, 1].filter((i) => miss.some((k) => k % 2 === i)).map((i) => PL.sizeName(H, i)).join(' and ').replace('and Side', 'and side') + ' of the roof' : cap(PL.wallsName(H, miss)) + ' of the house', how: H.b.how === 'traced' ? HOW_WORD.traced : 'not measured', n: PL.isRect(H.b.pts) ? [0, 1].filter((i) => miss.some((k) => k % 2 === i)).length : miss.length /* (7.0.0: of a rectangle two numbers are asked, not four) */, margin: H.b.how === 'traced' ? PL.HOW_ERR.traced : MARGIN.size, fit: true, at: { block: H.id, cell: 'size' } });
       if (q && H.b.par && !(H.b.m && H.b.m.par)) add({ key: 'parapet:' + H.id, id: H.id, what: 'parapet', label: 'Parapet of the house', how: 'not measured', margin: MARGIN.parapet, shade: true, fit: true, at: { block: H.id, cell: 'edge' } });
     }
     // 7.0.0: nothing stands on this roof and nobody has gone through that step (plan.made, adding.js): the checklist said "6 of 6 done" of a roof whose headroom was forgotten

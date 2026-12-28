@@ -182,7 +182,7 @@
     else if (!short() && r.cand && !r.early && !o.azs && plan.solar.facing !== 'south') {
       const { ways } = otherWays(plan, surfs, W), y = r.cand.y, g = r.list[0].g, f = (az) => SH.directionFactor(Math.round(g.tiltDeg * 10) / 10, G.norm360(W.faces - az), S.location), at = ways.length ? ways[0](r.list[0].t.on === surfs[0].id ? surfs[0] : surfs.find((s) => s.id === r.list[0].t.on)) : [];
       // (or where the tables stand over a wall that is shared with the house next door)
-      if (at.length && (y.over >= SO.SHARED || y.tight || Math.max(...at.map(f)) * y.full > made(y) * f(g.t.az || 0) * (1 + GAIN))) {
+      if (at.length && (y.shared || y.tight || Math.max(...at.map(f)) * y.full > made(y) * f(g.t.az || 0) * (1 + GAIN))) {
         // first the option that won, in wide steps; the others only where that makes more
         const better = (x) => x.cand && x.n >= r.n && worth(x.cand) > worth(r.cand) * (1 + GAIN);
         let x = await lay(ways[0], [], want, true, r.cand.mix);
@@ -358,7 +358,7 @@
           if (ctx.trace) ctx.trace.push({ sizes: mix.sizes.join(','), spare: mix.spare, sum: Math.round(made(got.year) * 1000) / 1000, full: Math.round(got.year.full * 1000) / 1000, dec: got.year.dec });
           // ctx.weigh (the Layout options sheet): every option is weighed, to be shown
           const w = rule(cands);
-          if (!ctx.weigh && !w.y.dec && w.y.over < SO.SHARED && !w.y.tight && made(w.y) >= w.y.full * (1 - NEAR)) { early = true; break; }
+          if (!ctx.weigh && !w.y.dec && !w.y.shared && !w.y.tight && made(w.y) >= w.y.full * (1 - NEAR)) { early = true; break; }
         } else if (r.n && (!part || r.n > part.n)) part = r;
         if (ctx.pause) { await ctx.pause(); if (ctx.cancelled()) return null; }
       }
@@ -584,7 +584,7 @@
           score -= (dz / 1000) * 0.03 * n;
           score -= SO.wallCost(fit);      // glass over a wall only when the roof leaves no other place, over a shared one last
           score -= Math.hypot(su - centre[0], sv - centre[1]) / 1e6;
-          return { t: g.t, score, fit, surf, su, sv, look, step: grid };
+          return { t: g.t, score, fit, surf, su, sv, look, step: grid, u: g0.u, v: g0.v };
         };
         // every 100 mm of a house's roof (150 or 200 of a bigger one); a kit table often has one small pocket to stand in,
         // so where that finds nothing every 50 is tried
@@ -634,6 +634,11 @@
     // round the best places, between the points of the grid
     const close = (f) => {
       let b = f;
+      // 7.0.0: over the wall shared with the next house: first back to our half of it, further than the steps below reach
+      for (const w of ((f.fit && f.fit.walls) || []).filter((x) => x.by)) {
+        const n = G.edge(f.surf.poly, w.i).n, s = w.over - ((f.surf.par && f.surf.par.t) || 0) / 2, x = f.look(b.su - s * (n[0] * f.u[0] + n[1] * f.u[1]), b.sv - s * (n[0] * f.v[0] + n[1] * f.v[1]));
+        if (x && x.score > b.score) b = x;
+      }
       for (let d = f.step / 2; d >= 12; d /= 2) {
         let c = b;
         for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]) { const x = f.look(b.su + i * d, b.sv + j * d); if (x && x.score > c.score + 1e-7) c = x; }
@@ -722,7 +727,7 @@
     let dark = 0;
     for (const h of SO.heaters(W, S)) dark += darkCost(gs.reduce((a, g) => a + SO.darkOf(h, g.panels).share, 0));
     const shut = SO.doors(W).filter((x) => gs.some((g) => SO.shuts(g, x))).length, over = gs.reduce((a, g) => a + SO.wallCost(g.fit), 0), tight = gs.filter((g) => (SO.roomOf(g, W, SO.TAPE - 0.5) || {}).steel).length;
-    return { sum, dec, kept, old: all, full: full + all, dark, shut, over, tight, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) - dark - shut * DOOR - over - tight * TIGHT };
+    return { sum, dec, kept, old: all, full: full + all, dark, shut, over, tight, shared: gs.filter((g) => ((g.fit && g.fit.walls) || []).some((x) => x.by)).length, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) - dark - shut * DOOR - over - tight * TIGHT };
   }
 
   /* 6.16.0: each table in turn moved to the place where the system makes the most in a year, the others where they are.
@@ -754,6 +759,20 @@
         }
       }
       if (!moves || out.length < 2) break;
+    }
+    /* 7.0.0: steel that stands without room beside a headroom (tight): the grid of the search is wider than such a gap, so the table is tried a little aside as well, before this option is weighed against one
+       with two tables: 6 panels on one table 60 from the headroom and 10 over our half of the parapet, in place of two tables */
+    if (now.tight) for (let i = 0; i < out.length; i++) {
+      const x = out[i], rest = fx.concat(out.filter((_, k) => k !== i).map((q) => q.g));
+      if (!(SO.roomOf(x.g, W, SO.TAPE - 0.5) || {}).steel) continue;
+      for (const d of [20, 40, 60, 80, 100]) for (const [a, b] of WAYS.slice(0, 4)) {
+        const q = x.g.at(a * d, b * d), t = Object.assign({}, x.t, { cx: Math.round(q[0]), cy: Math.round(q[1]) }), g = SO.shape(plan, t, W), fit = SO.fits(plan, g, W, S, rest.concat(ctx.theirs || []));
+        if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length)) continue;
+        g.fit = fit; g.dz = fit.dz || 0; g.panels = SO.panels(g, g.dz);
+        const y = yearOf(plan, S, W, rest.concat([g]), ctx.theirs);
+        if (y.worth > now.worth + 0.004) { now = y; out.year = y; out[i] = { t, g, count: x.count, score: x.score }; }
+      }
+      if (ctx.pause) { await ctx.pause(); if (ctx.cancelled()) return null; }
     }
     return out;
   }

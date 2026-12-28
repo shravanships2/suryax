@@ -16,9 +16,9 @@ the app's own engine and 3D code, so it shows the same roof and the same numbers
 | Part of the page | The camera | What it says |
 |---|---|---|
 | Overview | From the front corner, the whole house | The customer's name, city, date, Design 1; kWp, panels, units a year*; Play tour, 3D view |
-| Position on the roof | From above | The distances to the parapet in mm and feet. **Longer to scroll** (`SY.HOLD` in `story.js`): its words and the view stay for 38% of a window more |
+| Position on the roof | From above | The distances to the parapet in mm and feet, **on all four sides** ("At the parapet" where the structure ends there; "150 mm over the parapet", and that the next house adjoins, where it does). An area of stone or brick slab that carries no column. **Longer to scroll** (`SY.HOLD` in `story.js`): its words and the view stay for 38% of a window more |
 | Raised structure | From the side, at eye level, with a person | The two heights and the tilt. What stands before the structure there goes clear: a neighbour's house, and our own staircase headroom with all that stands on it |
-| Sun and shade | From the south | The sun's path, the day moved by a finger, the panels in shade at each moment, what throws the shade and when |
+| Sun and shade | From the south | The sun's path, the day moved by a finger, the panels in shade at each moment; what throws the shade and when, **the one that takes the most first**, three with their hours and months, the others by name in a last line |
 | Sunlight on the roof | Over the roof | The share of the year's sun each part of the roof gets |
 | Generation | A slow way round | Units by month, with the estimate note |
 | Equipment | Under the panels, near a column | Solar panels: quantity, make, wattage. Structure: coating, 6 × 8 ft. **Anchoring: Chemical anchoring**. Lightning arrester. **No sizes in mm** |
@@ -26,7 +26,8 @@ the app's own engine and 3D code, so it shows the same roof and the same numbers
 | Approve this design | | What is approved, the name, a signature if he likes; Request a change; a question on WhatsApp |
 
 - **Nothing on the page says that something will be measured or verified later**, and there is no Draft mark: "We make the design after measuring." What is not
-  measured is the team's own matter (`docs/now/building.md`, Pending measurements) and is not in the link's data either.
+  measured is the team's own matter (`docs/now/building.md`, Pending measurements) and is not in the link's data either. The last lines say "drawn to scale from the measurements of this site" only when that is so (`d.measured`, `R.surveyed`).
+- **A neighbour's house that hides a twentieth of the panels and the roof or more goes clear**, its shadow stays (`inTheWay`; the picture kept with the link leaves it out, `VW.hiding`).
 - **The approval** covers the system size, the position, the height and the structure as drawn, not the price, payment or subsidy. Only the newest design can be
   approved, the first approval stands, and its words are numbered (`LK.TERMS`): changed words are a new entry, never an edit.
 - **A changed plan is the next design** (Design 2) with a link of its own; the first link stays and names the new one. The same design keeps its link: `LK.mark` is

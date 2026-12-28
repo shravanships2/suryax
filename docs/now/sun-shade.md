@@ -20,20 +20,23 @@ the 3D view, the layout, the document, the video and the customer's page. **Meas
 
 ### The numbers a person reads
 
-- **The main result covers the whole year** (7.0.0): every day, every 10 minutes from 9 am to 3 pm (`S.checkFrom`, `checkTo`). **"Shadow-free all year, 9 am to 3 pm"** or **"3 panels shaded, 12 Nov to 30 Jan"**: the most panels on any one day,
-  and the days with any. One place makes it: `RP.report.mainLine`; `SH.yearCheck` counts it in 1 to 23 ms a plan (each table is asked first whether anything can reach it at that sun).
+- **The main result covers the whole year** (7.0.0): every day, every 10 minutes from 9 am to 3 pm (`S.checkFrom`, `checkTo`). **"Shadow-free all year, 9 am to 3 pm"** or **"Up to 5 of 6 panels shaded, shading loss 10%"**: the most panels on any one day and what it takes of the
+  year. The days stand where they are read (the Sun tab, the document, the checks), **in two levels**: "5 of 6, 27 Aug to 14 Apr; 1 of 6, the rest of the year" (the days with more than half of the most, then the others with the most of theirs: `parts` of
+  `yearRun`). Before 28 Dec 2026 the largest number stood beside the longest period: "5 panels shaded, all year". One place makes it: `RP.report.mainLine` (`text`, `when`); `SH.yearCheck` counts it in 1 to 23 ms a plan (each table is asked first whether
+  anything can reach it at that sun).
 - **21 December** stays where it is named: the check day of the layout north of the tropic. South of it (Mumbai, Hyderabad, Bengaluru, Chennai, Pune, Surat, Nagpur, Indore, Kolkata, Ahmedabad, Bhopal) the layout looks at **21 June too**: the noon
   sun then stands in the north, and a taller house on the north shades what 21 December leaves clear.
 - **Solar access**: the share of the year's units kept with this shade. **Shading loss**: the share of the units lost to it (`R.lossOf`: one number on every screen and page). What the customer reads: `R.clientLine` (`pdf-video.md`).
 - **Units a year\***: kWp × the city's units per kW × the share of each month × tilt and facing × (1 − shading loss), month by month. Always with the asterisk and the estimate note. **A city without a number has none anywhere** (`res.units` null).
-- **Annual shade analysis** (`yearShade`): the months by the hours, and which thing shades when.
+- **Annual shade analysis** (`yearShade`): the months by the hours, and which thing shades when, **the one that takes the most first** (panels × minutes × days), here, in the document and on the customer's page.
 - **Irradiance map** (`roofMap`): the year's light on every spot of the roof at the height of the panels.
 - **Range**: units and access when every height not measured is at its worst and at its best (`rangeOf`). **What if**: each neighbour one floor higher (`whatIf`).
 
 ### Pending measurements (`RP.report.pending`)
 
 Each number that was not measured is put on the site at its worst: as much taller, larger and nearer as it can be off. If then any sun of the year reaches a panel it did not reach, or a table loses its fit, it is **Required**, else **Standard value
-used**. Errors of things that stand on each other add up. The facing and the walls of the roof are always required. The screens show the count of the required ones only (`building.md`).
+used**. Errors of things that stand on each other add up. The facing, the walls of the roof, the surroundings and, on a new plan, the step On the roof that nobody opened are always required; the voltage of a power line and the wall of the headroom's door
+where they decide a fit (`linesToAsk`, `doorsToAsk`). The screens show the count of the required ones only (`building.md`).
 
 ## The code
 

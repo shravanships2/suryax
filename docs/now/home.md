@@ -33,10 +33,10 @@ opening (`name.js`). It stands in the head of Home and of the login; in SuryaX T
 | Head | The name SuryaX; the state of the sync as an icon (Synced, Sync pending, Sync failed); the person's initials open the menu (Plans in Arka, Import a plan file, Training, Company settings, Phone settings, Log out) |
 | Greeting | One card: the sky of the hour by the true height of the sun over the phone's city (Phone settings, City for new plans), the rooftops, the person's name, the one thing this day asks for ("First site visit at 11:30 am"), the sun's path with today's visits on it. A finger moved sideways on it takes the sun through the day |
 | Site visits today | From Arka: the leads visited today and the surveys asked of this person, by time, each with **one button**: Start plan or Open plan. Without a network the last list, with its hour |
-| Plans | Search (name, code, address, phone), filters with their counts (All, Draft, Ready, Shared, Not linked), the newest first; a lead with several plans is one row that opens. Each row has the picture of its own 3D model |
+| Plans | Search (name, code, address, phone), filters with their counts (All, Draft, Ready, Shared, Not linked), the newest first; a lead with several plans is one row that opens. **Their numbers are given once, as they are made** (`site.no`, `A.numberPlan`; before, Plan 1 became Plan 5 when it was changed). Each row has the picture of its own 3D model |
 | Foot | New plan |
 
-**The status of a plan** is worked out, not set by hand: Draft while required measurements are open, Ready, Shared (`plan.shared.of` is the stamp of the plan that went out; any change ends it), Approved, Changed after approval.
+**The status of a plan** is worked out, not set by hand: Draft while required measurements are open, Ready, Shared (`plan.shared.of` is the stamp of the plan that went out; any change ends it), Approved, Changed after approval. A plan that was only opened keeps the one it had: while the year and the required measurements are being worked out the word of the last save stands (`D.summary`).
 
 **New plan**: Select lead, then the plan opens at its first step (`building.md`). Without a lead: a plan of its own, linked later.
 
