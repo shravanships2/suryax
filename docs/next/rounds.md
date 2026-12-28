@@ -100,3 +100,25 @@ a copy of a plan is "Plan 2", not "Option 2"; the size of an upper floor inside 
 Held by `test/fourth700.test.js` (12) and the finger flow `fourth700` (16 checks).
 Left from this round: a design is "sent" as soon as its message is opened (Android does not say whether it was); the floors of our own house are taken as G+1 without a question (they decide the cable's length, not the shade); the door stays out of the document (his word of 10 Dec) though the
 reviewer asks for it.
+
+## Round 5, the last one (28 Dec 2026): a sector plot in Noida, a corner house in Lucknow
+
+**My own house** (Noida, 10 kW, G+2 on a sector plot: headroom with a lift room, six outdoor units in a row, two tanks, a tree and a tall neighbour; 360 x 740, from New plan to the design link): 111 taps and 151 digits, 18 panels, 13,080 units, 97% solar access. What it found, mended at once: **a tree typed 1,500 above
+the roof over a grey number below zero became 1,500 below it, and its shadow was gone** (the minus stayed; it comes from its key now); ten numbers called required where five decide (six units in a row are asked once); things missing in the document where there are many; the warning of a door that nobody had placed; the structure's
+pictures from behind the headroom; dimensions under civil blocks in the marking plan; a single point to review that led to a list.
+**The fresh reviewer** (Lucknow, Gomti Nagar, facing 40°, in three sittings as it goes in life: a phone call, 23 taps and 4 digits to 11 panels; the visit with the tape, 11 panels, 7,980 units; the family wants 5 kW, 9 panels): building speed 8, accuracy 6, ease of use 7, look 8, language 8, customer page 7.
+
+| | The five weakest, worst first | What was done | Before (build 235) | Now |
+|---|---|---|---|---|
+| 1 | **A typed number was thrown away by every way out but the green key**: another cell, the X, Back, a tap on the model, a link of the pad; the old one stayed "measured" | Every way out keeps it and says so in one line with the number Undo restores; one that cannot be is not taken, an unusual one is asked once | 9,250 typed, a tap on Side: Front is 9,144 again, and nobody asks for it | "Front: 9,250 mm saved. Undo restores 9,144 mm." |
+| 2 | **What a customer says on the phone counted as measured**, and the page vouched for it | New plan: On site or By phone. A plan by phone counts nothing as measured, asks every number again on site, rounds its distances on the page and takes no approval | Two Confirms in the office: "Drawn to scale from the measurements of this site by ...", Approve design | "Drawn to scale from the details given by phone.", Request a change; after Start measuring a plan like any other |
+| 3 | **Parapet clearance stood in its cell and no table kept it**; Clearance around objects the same | What is typed is kept by glass, steel and civil blocks, Auto lays out for it, and the Layout cell names it where it costs panels. Nothing typed: None | 600 typed, the tables stay at 0; 80 of 90 random houses nearer than the 300 that was shown | Nearest 600; 6,330 units in place of 6,550, said before it is promised |
+| 4 | **Two small tables at a right angle on a house that faces a diagonal**, their units added, nobody told | One way first; two ways only where one leaves panels out, and then told: "SW 6 panels, SE 3 panels: one MPPT input each" on the Layout cell and in the document | 26 of 320 random houses near a diagonal | None of them, all with all their panels, for 0.7% of the units |
+| 5 | **A red frame over the road on the customer's page**: the clearance of a power line, a mark for the team | The page hides what is the team's; pole and wires stay | In its first picture, in the tour and behind the panels | Gone |
+
+**And his smaller ones**: a concrete tank on four columns with its stand height; Panels above, Yes or No, on a duct opening, so that a courtyard stays under the sky without a second object; a tap on a tank that stands there takes it instead of putting another into it; What changed in Preview; no "Table 2" on the page;
+in the document the neighbour's own height before that of its tank, a headline inside its margin, short distances readable beside their wall, open roof counted without the courtyard; "Now" on the sheet of a tree's direction; the line of a table that does not fit clear of the compass; "barsati" finds Room; 2450 on a pad in
+feet.
+**Nothing else moved**: of 120 random houses of any facing 118 are laid out as in build 235, 871 panels both, 549,481 units in place of 549,512, in the same time.
+Held by `test/fifth700.test.js` (9) and the finger flows `fifth700` (14 checks) and `corner700` (11 checks).
+Left from this round: "Duct opening" is no word for a courtyard; a design by phone goes out though nobody measured, and what it may do is Bharat's to say (`open-points.md`); two ways are counted as if each had its own input at the inverter.

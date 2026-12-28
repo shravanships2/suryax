@@ -59,7 +59,7 @@
   L.planFor = function (plan) {
     const p = PL.clone(plan), s = p.site || {};
     // (7.0.0: rules: the values the plan keeps are in the settings that go with it)
-    for (const k of ['lead', 'doc', 'verify', 'sent', 'shared', 'summary', 'picture', 'undo', 'redo', 'elec', 'created', 'updated', 'rules', 'own']) delete p[k];
+    for (const k of ['lead', 'doc', 'verify', 'sent', 'shared', 'summary', 'picture', 'undo', 'redo', 'elec', 'created', 'updated', 'rules', 'own', 'told']) delete p[k];
     p.site = { customer: s.customer || '', city: s.city || '', faces: s.faces == null ? null : s.faces, mobile: '', address: '', executive: '', notes: '' };
     if (s.cityId) p.site.cityId = s.cityId;   // 7.0.0: the plan's city, for its sun
     if (s.open) p.site.open = s.open;
@@ -121,6 +121,8 @@
     if (tol) d.tolerance = tol;
     // 7.0.0: 0, the page does not say that the design was drawn from measurements (report.js, surveyed); the word of a design sent before stays
     d.measured = R.surveyed(plan, S0, res) ? 1 : 0;
+    // from a phone call: the page has no approval, says what it was drawn from, and rounds its lengths
+    if (plan.told) d.told = 1;
     d.by = (plan.site && plan.site.executive) || '';
     d.company = Object.assign({ name: 'ST Green Energy' }, o.company || {});
     d.steps = (o.steps || []).filter((x) => x && x.t);

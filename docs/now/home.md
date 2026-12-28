@@ -38,7 +38,7 @@ opening (`name.js`). It stands in the head of Home and of the login; in SuryaX T
 
 **The status of a plan** is worked out, not set by hand: Draft while required measurements are open, Ready, Shared (`plan.shared.of` is the stamp of the plan that went out; any change ends it), Approved, Changed after approval. A plan that was only opened keeps the one it had: while the year and the required measurements are being worked out the word of the last save stands (`D.summary`).
 
-**New plan**: Select lead, then the plan opens at its first step (`building.md`). Without a lead: a plan of its own, linked later.
+**New plan**: one line says what the numbers will come from, **On site** (as it opens) or **By phone** (`K.pickLead`, `plan.told`; what a plan by phone does differently: `building.md`). Select lead, then the plan opens at its first step. Without a lead: a plan of its own, linked later.
 
 ### The folder on the phone (`www/js/backup.js`, `BackupFolder.java`)
 

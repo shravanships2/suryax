@@ -27,7 +27,10 @@ tables on the roof where they generate the most, checks every civil block and ev
 
 ### How Auto layout decides (`engine/layout.js`)
 
-1. **Which way the tables run** (7.0.0): along the wall nearest the south. **A size that comes short there is laid out along the other walls, then true south, and what is still missing is looked for in any of these ways** (`otherWays`;
+1. **Which way the tables run** (7.0.0): along the wall nearest the south, **and all of a system one way**. Where the house stands diagonally (within about 5° of 45°) two walls lie nearly alike to the south: each of the two ways is laid out by itself and the one with more units is taken (`waysApart`; more than 0.5%
+   apart, `NEAR`); **both ways together only where one of them leaves panels out**. A table added by hand, and `best`, keep to the way of the tables that stand. Two ways are never silent: the Layout cell and the design PDF say "SW 6 panels, SE 3 panels: one MPPT input each" (`waysNow`, `R.waysText`), for one string over both
+   would make less than the app counts. (Until 28 Dec 26 of 320 random houses near a diagonal had two ways for 0.7% more units, unsaid; now none of them, each with all its panels.)
+   **A size that comes short along the wall nearest the south is laid out along the other walls, then true south, and what is still missing is looked for in any of these ways** (`otherWays`;
    none that looks more than 112° from the south, `TURN`): only then is it said that it does not fit. A table that looks west makes about 5% less than one that looks south; a table that is not there makes nothing. Of 80 row houses 8 came short of
    5 kW before and 2 do now (each 8 of 9 panels); Maximum on 20 of them went from 314 to 358 panels. Where the size stands but in much shade the other walls are tried with the option that won, and taken for 3% more units a year (`GAIN`): 4 of 120 houses, up to
    8% more. True south chosen by a person stays. `out.turned` carries it to the Layout cell. `test/ways700.test.js`.
@@ -75,7 +78,8 @@ Steel is not weighed ("we don't need to worry more about that for now", 22 Dec).
 **Nothing of ours past the end of the area in use**: glass, steel and civil blocks (`outsideUse`); on a shared roof that end is the **dividing line**, as firm as a wall: Auto keeps 50 mm of room before it, nearer than 300 the card says it ("Fits, 66 mm to the dividing line"; `endsOf`,
 `fit.end`), it is drawn on the roof, in the marking plan with its mm and on the customer's page. No two tables in one place: `G.overlap` measures the area two outlines share (28 Dec 2026: two shapes flush on both long sides had been "not overlapping", in every version).
 Every civil block on the slab and inside the walls (a roof edge without a parapet too); on no tank, duct opening, keep-out area, chajja; things under the table 150 mm under the lowest
-steel (`clearance`); a wall is passed over only with that clearance, else the panels keep 300 from it (`wallGap`); a block nearer than 20 to a tank or its pipe is a warning (`tankGap`); one nearer than 20
+steel (`clearance`); a wall is passed over only with that clearance, else the panels keep 300 from it (`wallGap`). **A clearance typed for a plan is kept by every table** (`keptFree`; until 28 Dec it stood in its cell and nothing read it under a raised structure): Parapet clearance by glass, steel and civil blocks, over no
+wall; Clearance around objects by the civil blocks with their columns. Nothing typed: the cell says "None, Default", a raised structure goes up to the parapet and over it. What it costs stands on the Layout cell ("8 of 9 panels placed. Parapet clearance 600 mm."); a block nearer than 20 to a tank or its pipe is a warning (`tankGap`); one nearer than 20
 to a wall, a headroom or a solar water heater, or steel that near to a headroom, is one where the table cannot be shifted either ("Clearance 10 mm at the staircase headroom": a tape is off by that much; `roomOf`, `shiftable`); no column on
 an area of stone or brick slab (`roofs-cities.md`); a
 rainwater outlet keeps 300 free; an overhead line its clearance by voltage (`PL.LINES`, the regulation named there). An overhang past the house is never placed by the app and always said in mm. **So is steel that stands over a parapet**: "150 mm over the parapet of wall 2 (right)", on the card, in the document
@@ -110,8 +114,8 @@ over 72 random sites, about 25 units a year on 5 kW). In a plan made before 7.0.
 |---|---|
 | The kit's geometry, sets, joined tables, parts | `www/js/engine/kit.js` (`geom`, `members`, `sizeOf`, `tablesOf`, `options`, `bom`) |
 | Structure types, names, texts, checks | `www/js/engine/types.js`; the steel sections `profiles.js` |
-| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `refused`, `lock`, `sizeFromTables`, `carried`, `noPanels`, `heaters`, `dishes`, `darkOf`, `doors`, `shuts`, `roomOf`, `endsOf`, `adjoins`, `wallCost`, `shiftable`, `theirNew`, `holdIn`) |
-| Auto layout, best place, options | `www/js/engine/layout.js` (`place`, `otherWays`, `placeKit`, `search`, `refine`, `clearDays`, `roomier`, `yearOf`, `best`, `spot`, `fitsHere`) |
+| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `refused`, `lock`, `sizeFromTables`, `carried`, `noPanels`, `heaters`, `dishes`, `darkOf`, `doors`, `shuts`, `roomOf`, `endsOf`, `adjoins`, `wallCost`, `shiftable`, `keptFree`, `theirNew`, `holdIn`) |
+| Auto layout, best place, options | `www/js/engine/layout.js` (`place`, `waysApart`, `waysNow`, `otherWays`, `placeKit`, `search`, `refine`, `clearDays`, `roomier`, `yearOf`, `best`, `spot`, `fitsHere`) |
 | The Solar tab, the table's card, the sheets | `www/js/solarui.js` (`RP.solarui`) |
 | Structure types, column spacing in the settings | `www/js/structui.js`, its drawings `structart.js` |
 | The steel on the roof | `www/js/look/steel.js`, `scene.js` (`look-3d.md`) |
@@ -137,5 +141,5 @@ over 72 random sites, about 25 units a year on 5 kW). In a plan made before 7.0.
 
 ## How to test it
 
-`tools/dev/tests.sh test/blocks.test.js test/layout170.test.js test/engine160.test.js test/names180.test.js` (kit against the invoices, the rule of the layout, joined tables, names), the finger flows `kit`, `build6170`,
-`build6180`. In the app: a usual house at 3, 6 and 10 kW; move a table and change the size; Layout options; a table of 20 panels on a long roof.
+`tools/dev/tests.sh test/blocks.test.js test/layout170.test.js test/engine160.test.js test/names180.test.js test/fifth700.test.js` (kit against the invoices, the rule of the layout, joined tables, names, one way and the typed clearances), the finger flows `kit`, `build6170`,
+`build6180`, `corner700`. In the app: a usual house at 3, 6 and 10 kW; move a table and change the size; Layout options; a table of 20 panels on a long roof.

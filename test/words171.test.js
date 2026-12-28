@@ -41,7 +41,7 @@ const SKIP = /^(config\.js|elecui\.js|engine\/(elec|examples|words)\.js|v4\/|loo
 // client, in the style of the messages he pasted on 24 Dec, one of them with an exclamation mark. 6.19.0: the message with
 // the figures, R.message, in the same style)
 // (6.20.0: the message with the design link, R.shareText and R.message; the steps the customer's page lists, LK.STEPS)
-const OWN = ['\uD83C\uDFE0 See your roof in 3D:', 'Please review it. You can approve it', 'Subsidy in your account', 'Thank you for approving your rooftop solar design', 'We have assumed the shortest possible cable routing.', 'Your rooftop solar design from ST Green Energy:',
+const OWN = ['\uD83C\uDFE0 See your roof in 3D:', 'Please review it. You can approve it', 'Please review it. You can ask for a change', 'Subsidy in your account', 'Thank you for approving your rooftop solar design', 'We have assumed the shortest possible cable routing.', 'Your rooftop solar design from ST Green Energy:',
   'Your rooftop solar design is ready', 'Here is your rooftop solar design', 'Your rooftop solar design in', 'Your revised solar design', 'The 3D video of your revised', 'Please review it and share your confirmation.', 'The inverter is planned on the ground floor.'];
 const NOT = [
   // the register of the notes

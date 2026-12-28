@@ -200,6 +200,10 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .sheet-body .acts{padding-top:4px}
 .sheet-body .lbl:first-child{padding-top:4px}
 .kp-seg{margin:0 16px 8px}
+/* 7.0.0: a new plan on site or by phone, over the list of leads */
+.pk-how .seg{height:48px;margin:4px 16px 10px;border-radius:13px;padding:3px}
+.pk-how .seg button{height:42px;font-size:15px;border-radius:10px}
+.pk-how .cap{margin-top:-2px;margin-bottom:10px}
 .kp-seg button{height:34px;font-size:14px}
 .kp-top{padding:0 20px 4px;text-align:center}
 .kp-num{font-size:40px;line-height:48px;font-weight:700;letter-spacing:-0.03em}

@@ -346,7 +346,7 @@
     for (const i of toReview(res)) {
       const g = res.ours.find((x) => x.id === i.ref.table), w = i.ref.dish ? res.W.by.get(i.ref.dish) : null;
       if (i.ref.dark) out.push(i.text.replace(/ Move the table or the heater\.$/, ''));
-      else if (w && g) out.push('The ' + PL.low(w.label) + ' loses its signal behind ' + g.name + ' and has to be moved before the installation.');
+      else if (w && g) out.push('The ' + PL.low(w.label) + ' loses its signal behind the panels and has to be moved before the installation.');
     }
     return out;
   }
@@ -479,6 +479,8 @@
   }
   /* 7.0.0: the tilt and the directions of all our tables, for the one place that has room for a few words: "12.4° · 200° SSW", of two tables that look two ways "12.4° · ESE and WNW" (page 1 of the document named the
      first table's alone). short: without the degrees of the azimuth */
+  /* 7.0.0 (the fifth improvement round): our tables look two ways, because one way leaves panels out or a person placed them so: what that asks of the inverter, in one line; '' where they look one way */
+  function waysText(res) { const l = RP.layout.waysNow(res.ours); return l.length < 2 ? '' : l.map((x) => RP.sun.compass(x.deg) + ' ' + x.n + (x.n === 1 ? ' panel' : ' panels')).join(', ') + ': one MPPT input each'; }
   function facesText(res, short) {
     const g = res.ours || [], tilt = [...new Set(g.map((x) => Math.round(x.tiltDeg * 10) / 10))].sort((a, b) => a - b), az = [...new Map(g.map((x) => [Math.round(x.facing) % 360, RP.sun.compass(x.facing)])).entries()], c = [...new Set(az.map((x) => x[1]))];
     if (!g.length) return 'No panels';
@@ -599,7 +601,8 @@
       if (rev && note) L.push('', '\u270F\uFE0F What changed: ' + note);
       if (shade && (!rev || !shade.ok)) L.push('', shade.text);
     }
-    L.push('', 'Please review it. You can approve it or ask for a change on the same page.');
+    // (7.0.0: a design from a phone call is not approved: nobody has seen the roof)
+    L.push('', plan.told ? 'Please review it. You can ask for a change on the same page.' : 'Please review it. You can approve it or ask for a change on the same page.');
     const ask = askLine(o.contact, rev);
     if (ask) L.push('', ask);
     L.push('', teamLine(co));
@@ -638,7 +641,7 @@
     }
     if (o.url) more.push('\uD83C\uDFE0 See your roof in 3D: ' + o.url);
     if (more.length) L.push('', ...more);
-    if (!rev && !film) L.push('', o.url ? 'Please review it. You can approve it on that page.' : 'Please review it and share your confirmation.');
+    if (!rev && !film) L.push('', plan.told ? 'Please review it. You can ask for a change in this chat.' : o.url ? 'Please review it. You can approve it on that page.' : 'Please review it and share your confirmation.');
     const ask = askLine(o.contact, rev), web = webText(co.web);
     if (ask) L.push('', ask);
     L.push('', teamLine(co));
@@ -681,6 +684,8 @@
         margin, shade (it can change the shade on the panels), fit (it can change whether a table fits), at }]
      in the order of a walk round the roof: the facing, the walls, the roof edge, what stands on the roof, around it */
   function toMeasure(plan, S, res) {
+    // 7.0.0: of a plan from a phone call nothing is measured
+    if (plan.told) { const q = PL.untold(PL.clone(plan)); return toMeasure(q, S, Object.assign({}, res, { W: PL.world(q, S) })); }
     const W = res.W, out = [], q = plan.q || 0;   // plan.q: made from 6.15.1 on (a parapet typed is marked there)
     const add = (o) => out.push(Object.assign({ n: 1, shade: false, fit: false }, o));
     const nm = (w) => PL.theName(w.label);
@@ -706,7 +711,7 @@
       if (sizeMiss) add({ key: 'size:' + w.id, id: w.id, what: 'size', label: 'Size of ' + nm(w), how: tank ? 'standard for its capacity' : 'not measured', n: sizeMiss, margin: tank ? MARGIN.tank : MARGIN.size, fit: true, at: { block: w.id, cell: 'size' } });
       if (w.shape !== 'hole' && !(m.h || usual || (tank && w.b.litresPicked))) add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: tank ? 'standard for its capacity' : 'not measured', margin: tank ? MARGIN.tank : MARGIN.height, shade: true, fit: true, at: { block: w.id, cell: 'height' } });
       // (7.0.0: the ridge of a sloping roof over its walls)
-      if (w.kind === 'slope' && !(w.b.pitch && w.b.pitch.rise)) add({ key: 'rise:' + w.id, id: w.id, what: 'rise', label: 'Ridge height of ' + nm(w), how: 'not measured', margin: MARGIN.height, shade: true, fit: true, at: { block: w.id, cell: 'height' } });
+      if (w.kind === 'slope' && !(w.b.pitch && w.b.pitch.rise && !w.b.pitch.said)) add({ key: 'rise:' + w.id, id: w.id, what: 'rise', label: 'Ridge height of ' + nm(w), how: 'not measured', margin: MARGIN.height, shade: true, fit: true, at: { block: w.id, cell: 'height' } });
       // (7.0.0: half known: one of its two distances is typed, or it stands against one wall)
       if (!m.pos && w.parent) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Position of ' + nm(w), how: (m.at || []).length ? 'one distance not measured' : 'not measured', n: (m.at || []).length ? 1 : 2, margin: MARGIN.pos, shade: true, fit: true, at: { block: w.id, cell: 'pos' } });
       if (q && w.b.par && !(m.par)) add({ key: 'parapet:' + w.id, id: w.id, what: 'parapet', label: 'Parapet of ' + nm(w), how: 'not measured', margin: MARGIN.parapet, shade: true, fit: true, at: { block: w.id, cell: 'edge' } });
@@ -797,6 +802,8 @@
     out.n = out.required.reduce((a, x) => a + (x.n || 1), 0);
   }
   function pendingRun(plan, S0, res) {
+    const kept = res;
+    if (plan.told) { plan = PL.untold(PL.clone(plan)); res = Object.assign({}, res, { W: PL.world(plan, own(plan, S0)) }); }
     const S = own(plan, S0), list = toMeasure(plan, S, res), out = { required: [], standard: [], n: 0 }, fits = res.ours.filter((g) => g.fit && g.fit.ok).map((g) => g.id), H = res.W.house;
     const why = new Map();                       // number of the list: 'always', 'shade' or 'fit'
     // the wall of our house a building beside it faces: however wrong its gap is, it never stands in our house
@@ -871,7 +878,7 @@
       // (a door that is in nobody's way whichever wall it is in is still a guess, and is listed as one. A plan of an earlier version keeps its list)
       if ((plan.q || 0) >= 2) for (const w of res.W.list) if (w.own && w.kind === 'mumty' && !(w.b.door && w.b.door.wall != null) && !out.required.some((x) => x.key === 'door:' + w.id)) { const D = PL.doorOf(w, res.W); if (D) out.standard.push({ key: 'door:' + w.id, id: w.id, what: 'door', label: 'Door of ' + PL.theName(w.label), how: 'assumed at ' + PL.theWall(w, D.wall), n: 1, at: { block: w.id, cell: 'door' } }); }
       together(plan, res, out);
-      return (res.pending = out);
+      return (kept.pending = out);
     } };
   }
   function pending(plan, S, res) {
@@ -990,6 +997,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { surveyed, doorWalls, customerNotes, toReview, placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, lossOf, cutOf, lossParts, mostText, whenText, unitsOf, rangeOf, whatIf, plannedOf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, spanText, bandsText, wholeText, facesText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { waysText, surveyed, doorWalls, customerNotes, toReview, placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, lossOf, cutOf, lossParts, mostText, whenText, unitsOf, rangeOf, whatIf, plannedOf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, spanText, bandsText, wholeText, facesText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

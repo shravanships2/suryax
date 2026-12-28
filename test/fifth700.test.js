@@ -46,3 +46,52 @@ test('a tree nobody measured can be 5 m higher than it is drawn: where it would 
   assert.equal(h(make(2)).margin, 5000); assert.equal(h(make(1)).margin, 1500); assert.equal(h(make(2, { h: 1 })), undefined);
   const p = make(2); return RP.layout.place(p, S, {}).then(() => { const r = seen(p); assert.ok(r.count > 0 && !r.shade.decPanels); assert.ok(R.pending(p, S, r).required.some((x) => x.what === 'height'), 'the tree shades nothing as it is drawn, and its height is asked'); });
 });
+
+/* ---------- the reviewer's house: a corner house in Lucknow that faces 40, 9,250 by 15,300 (fixtures/corner-house.json) ---------- */
+const { site, rng } = require('./sites700.js');
+const LY = RP.layout, SO = RP.solar, SH = RP.shade, LK = RP.link;
+const corner = (faces, kw) => { const p = JSON.parse(JSON.stringify(require('./fixtures/corner-house.json'))); PL.normalise(p, S); if (faces != null) PL.setFaces(p, faces, S); if (kw !== undefined) p.solar.target = kw ? { kw } : null; return p; };
+const lay = async (p) => { await LY.place(p, S, { all: true }); return R.evaluate(p, S); };
+
+test('the tables of a system look one way; two ways only where one leaves panels out, and then it is told', async () => {
+  for (const [f, kw] of [[40, 5], [41, 5], [40, 8]]) { const p = corner(f, kw), r = await lay(p); assert.equal(r.count, r.want); assert.equal(LY.waysNow(r.ours).length, 1, f + ' ' + kw); assert.equal(R.waysText(r), ''); }
+  // (houses near a diagonal, of the kind that had one table turned in build 235: 9 panels as before, one way)
+  for (const k of [153, 342]) { const { p } = site(k, { city: 'lucknow' }), r0 = rng(k * 31 + 5); p.site.faces = Math.round((45 + 90 * Math.floor(r0() * 4) + (r0() * 2 - 1) * 5) * 10) / 10; p.solar.target = { kw: 5 }; const r = await lay(p); assert.equal(r.count, 9); assert.equal(LY.waysNow(r.ours).length, 1, 'house ' + k); }
+  // a roof of 8,120 by 10,740 that takes 21 panels only two ways
+  const { p } = site(26, { city: 'lucknow' }), r1 = rng(26 * 31 + 5); p.site.faces = Math.round((45 + 90 * Math.floor(r1() * 4) + (r1() * 2 - 1) * 4) * 10) / 10; p.solar.target = { kw: 12 };
+  const r = await lay(p); assert.equal(r.count, 21); assert.equal(LY.waysNow(r.ours).length, 2); assert.match(R.waysText(r), /^SE 16 panels, SW 5 panels: one MPPT input each$/);
+  // a table added beside others looks where they look
+  const q = corner(40, 5); await lay(q); const W = PL.world(q, S), x = await LY.spot(q, S, W, ['2x2'], {}); assert.ok(x && Math.abs(G.norm180(x.t.az - q.tables[0].az)) < 45);
+});
+test('the clearances typed for a plan are kept by every table, and nothing moves where none is typed', async () => {
+  const kept = (r, d) => { const e = r.W.house.inner, inn = (q, i) => { const x = G.edge(e, i); return -((q[0] - x.a[0]) * x.n[0] + (q[1] - x.a[1]) * x.n[1]); }; return r.ours.every((g) => g.fit.legs.list.reduce((a, l) => a.concat(l.sq), g.steelFoot.concat(g.foot)).every((q) => e.every((_, i) => inn(q, i) >= d - 1))); };
+  const p0 = corner(), was = JSON.stringify(p0.tables.map((t) => [t.cx, t.cy, t.az, t.size])), a = await lay(p0); assert.equal(JSON.stringify(a.ours.map((g) => [g.t.cx, g.t.cy, g.t.az, g.t.size])), was, 'the layout the fixture was made with');
+  assert.equal(kept(a, 600), false);
+  const p1 = corner(); p1.solar.wallGap = 600; let r = R.evaluate(p1, S); assert.ok(r.ours.some((g) => !g.fit.ok && /600 mm clearance needed$/.test(g.fit.why)), r.ours.map((g) => g.fit.why).join()); r = await lay(p1); assert.equal(r.count, 9); assert.ok(kept(r, 600));
+  // round what stands there: a block of a table 600 from the tank, the headroom, the units
+  const p2 = corner(); p2.solar.itemGap = 600; r = await lay(p2); assert.equal(r.count, 9);
+  const things = r.W.list.filter((w) => w.own && w.poly && w.id !== r.W.house.id && !w.virtual && !w.b.att && w.shape !== 'hole' && w.shape !== 'zone' && w.parent === r.W.house.id);
+  for (const g of r.ours) for (const l of g.fit.legs.list) for (const w of things) assert.ok(G.polyDist(w.poly, l.sq) > 598, l.name + ' to ' + w.label + ' ' + Math.round(G.polyDist(w.poly, l.sq)));
+  // more than the roof has: fewer panels, never a table that breaks it
+  const p3 = corner(40, 8); p3.solar.wallGap = 1500; r = await lay(p3); assert.ok(r.count < r.want && r.ours.every((g) => g.fit.ok) && kept(r, 1500));
+});
+test('no panels above an opening whose owner wants it under the sky', async () => {
+  const p = corner(), d = p.blocks.find((b) => b.kind === 'duct'); d.pts = d.pts.map((v) => [v[0] + 1500, v[1] - 2000]); let r = await lay(p); const over = (x) => x.ours.some((g) => G.overlap(g.steelFoot, d.pts)); assert.ok(over(r), 'a raised table passes over it as before');
+  d.clear = 1; r = R.evaluate(p, S); assert.ok(r.ours.some((g) => !g.fit.ok && /Over the duct opening, no panels above it/.test(g.fit.why))); r = await lay(p); assert.ok(r.count >= 6 && !over(r) && r.ours.every((g) => g.fit.ok));
+});
+test('a concrete tank stands on its columns: its shade begins at its underside', () => {
+  const p = corner(), t = p.blocks.find((b) => b.tank), r = R.evaluate(p, S), w = r.W.by.get(t.id); assert.equal(PL.concreteTank(t), true); assert.deepEqual([w.z0 - r.W.house.top, w.z1 - r.W.house.top], [2100, 3100]);
+  assert.equal(PL.concreteTank({ kind: 'box', name: 'Concrete tank 2' }), true); assert.equal(PL.concreteTank({ kind: 'box', name: 'Generator' }), false);
+});
+test('a plan from a phone call: nothing in it counts as measured, and it vouches for nothing', () => {
+  const p = corner(), r = seen(p), n0 = R.pending(p, S, r).n; assert.equal(n0, 0); assert.equal(R.surveyed(p, S, r), true);
+  const q = corner(); q.told = 1; const r2 = seen(q), P = R.pending(q, S, r2), keys = P.required.map((x) => x.key);
+  assert.ok(P.n >= 8 && keys.includes('faces') && keys.includes('walls'), P.required.map((x) => x.label).join()); assert.equal(R.surveyed(q, S, r2), false); assert.equal(q.told, 1); assert.equal(q.site.facesHow, 'typed', 'the plan itself is not touched');
+  // the same result to the last digit: only what is known of it differs
+  assert.deepEqual([r2.count, r2.units, r2.shade.score], [r.count, r.units, r.shade.score]); assert.equal(LK.mark(q, S), LK.mark(p, S));
+  const d = LK.pack(q, S, r2, {}); assert.equal(d.told, 1); assert.equal(d.measured, 0); assert.equal(d.plan.told, undefined); assert.equal(LK.pack(p, S, r, {}).told, undefined);
+  assert.ok(!/approve/i.test(R.shareText(q, S, r2, null, { kind: 'link', url: 'x' }) + R.shareText(q, S, r2, null, { kind: 'pdf' }))); assert.match(R.shareText(p, S, r, null, { kind: 'link', url: 'x' }), /approve/);
+  // on site: the numbers stay, the marks go, and the same list is asked
+  const was = JSON.stringify(q.blocks.map((b) => [b.pts, b.cx, b.cy, b.h, b.d, b.over])); PL.untold(q); assert.equal(q.told, undefined); assert.equal(JSON.stringify(q.blocks.map((b) => [b.pts, b.cx, b.cy, b.h, b.d, b.over])), was); assert.ok(q.blocks.every((b) => !Object.keys(b.m).length)); assert.equal(q.site.facesHow, 'chip');
+  const r3 = seen(q); assert.deepEqual(R.pending(q, S, r3).required.map((x) => x.key), keys);
+});

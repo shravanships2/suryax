@@ -31,9 +31,11 @@
   SY.icon = icon;
 
   /* ---------- the words of a number ---------- */
-  const feet = (mm) => { const half = Math.round((Math.abs(mm) / 25.4) * 2), f = Math.floor(half / 24), r = (half - f * 24) / 2, inch = r % 1 ? (Math.floor(r) || '') + '\u00bd' : String(r); return (f ? f + '\u00a0ft' : '') + (r ? (f ? '\u00a0' : '') + inch + '\u00a0in' : f ? '' : '0\u00a0in'); };
+  // 7.0.0: a design from a phone call (d.told): lengths to the 100 mm and the half foot, no nearer than they were said
+  const rough = () => !!(u && u.d && u.d.told);
+  const feet = (mm) => { const half = rough() ? Math.max(1, Math.round(Math.abs(mm) / 152.4)) * 12 : Math.round((Math.abs(mm) / 25.4) * 2), f = Math.floor(half / 24), r = (half - f * 24) / 2, inch = r % 1 ? (Math.floor(r) || '') + '\u00bd' : String(r); return (f ? f + '\u00a0ft' : '') + (r ? (f ? '\u00a0' : '') + inch + '\u00a0in' : f ? '' : '0\u00a0in'); };
   // a figure and its unit stay on one line
-  const mmt = (v) => U.mm(v) + '\u00a0mm';
+  const mmt = (v) => U.mm(rough() ? Math.max(100, Math.round(v / 100) * 100) : v) + '\u00a0mm';
   const kwp = (kw) => (Math.round(kw * 100) / 100).toFixed(2).replace(/\.?0+$/, '') + '\u00a0kWp';
   const units = (v) => U.num(Math.round(v / 10) * 10);
   const sqm = (a) => Math.round(a / 1e6) + ' m\u00b2', sqft = (a) => U.num(Math.round(a / 92903.04)) + ' sq ft';
@@ -101,7 +103,7 @@
     four.sort((q, r) => (two ? 0 : order.indexOf(q.w) - order.indexOf(r.w)));
     const area = res.ours.reduce((a, t) => a + t.Wu * t.Dv, 0), roofs = [...new Map(res.ours.filter((t) => t.surf && t.surf.inner).map((t) => [t.surf.id, t.surf])).values()], part = roofs.some((s) => s.cont);
     // (a part of a roof: the area that was measured, not the roof as it is drawn. The fourth improvement round: "21 of the 101 m\u00b2 inside the parapet", and 41 of those lay under the upper floor: without the rooms on it)
-    const built = part ? [] : res.W.list.filter((w) => w.own && w.k.room && !w.b.att && w.poly && roofs.some((s) => s.id === w.parent)), roof = Math.max(area, roofs.reduce((a, s) => a + (s.cont ? RP.plan.measured(s).area : Math.abs(G.area(s.inner))), 0) - built.reduce((a, w) => a + Math.abs(G.area(RP.plan.wallsOf(w))), 0));
+    const built = part ? [] : res.W.list.filter((w) => w.own && (w.k.room || w.shape === 'hole') && !w.b.att && w.poly && roofs.some((s) => s.id === w.parent)), roof = Math.max(area, roofs.reduce((a, s) => a + (s.cont ? RP.plan.measured(s).area : Math.abs(G.area(s.inner))), 0) - built.reduce((a, w) => a + Math.abs(G.area(w.shape === 'hole' ? w.poly : RP.plan.wallsOf(w))), 0));
     // "Distance from the structure to the parapet, at the rear to the upper floor:"
     const toWhat = () => { const l = gaps.filter((q) => q.room).map((q) => ({ Front: 'at the front', Rear: 'at the rear', Left: 'on the left', Right: 'on the right' }[name(q)] || name(q).toLowerCase()) + ' to the ' + q.room); const on = roofs.length > 1 && main.surf && main.surf.parent ? ' On the ' + RP.plan.low(main.surf.label) + ', distance' : roofs.length > 1 ? ' On the main roof, distance' : ' Distance'; return on + ' from the structure to the parapet' + (l.length ? ', ' + l.join(', ').replace(/, ([^,]*)$/, ' and $1') : '') + ':'; };
     const where = res.ours.length > 1 ? res.ours.length + ' tables of panels' : 'One table of ' + res.count + ' panels';
@@ -122,16 +124,19 @@
   }
   /* The shade over the year in the one line the document, the message and the video say it (R.clientLine: the main line of the design, for its city; the thin line of the arrester
      named only when it counts), then what throws it and when */
+  // (7.0.0: "Table 2" is a word of the team: no picture of this page carries the numbers)
+  const nameOf = (o) => (/^Table \d/.test(o.name) ? 'Another table of panels' : o.name);
   function sunPart() {
     const S = u.S, y = u.year, sh = u.res.shade, line = y ? R.clientLine(u.plan, S, u.res, y) : null, hrs = R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
     const ok = line ? line.ok : !(sh && sh.decPanels), head = line ? line.short : ok ? 'No shade on the panels on 21 December, ' + hrs : sh.decPanels + ' of ' + u.res.count + ' panels in shade on 21 December, ' + hrs;
     /* 7.0.0: by what each takes, the first three with their hours and months, the others by name in a last line.
        (the third improvement round: the list ended at 3 pm, and at 3:45 pm the page itself showed two panels in the neighbour's shade): over the whole day (y.whole); a design sent before has the check hours only */
     const all = !y || ok ? [] : y.whole && y.whole.length ? y.whole : y.objects.filter((o) => !o.thin).map((o) => ({ o, w: o.panels * o.minutes * o.days })).sort((a, b) => b.w - a.w).map((x) => x.o);
-    const first = all.filter((o, i) => i < 3 && (!o.bands || o.w >= 0.05)), rest = [...new Set(all.slice(first.length).map((o) => RP.plan.bareName(o.name)))];
-    const by = first.map((o) => o.name + ': ' + (o.bands ? R.wholeText(o, true) : R.spanText(o, y) + ', ' + (o.days >= 365 ? 'every day' : R.periodsText(o.periods, true).replace(/^./, (c) => c.toLowerCase()))));
+    const first = all.filter((o, i) => i < 3 && (!o.bands || o.w >= 0.05)), rest = [...new Set(all.slice(first.length).map((o) => RP.plan.bareName(nameOf(o))))];
+    const by = first.map((o) => nameOf(o) + ': ' + (o.bands ? R.wholeText(o, true) : R.spanText(o, y) + ', ' + (o.days >= 365 ? 'every day' : R.periodsText(o.periods, true).replace(/^./, (c) => c.toLowerCase()))));
     return part('sun', 'Sun and shade',
       h('p', { class: 'say ' + (ok ? 'ok' : 'some'), text: head + '.' }),
+      u.d.told ? h('p', { class: 'fine', text: 'By the surroundings as described on the phone.' }) : null,
       by.length ? h('ul', { class: 'by' }, by.map((t) => h('li', { text: t })), rest.length ? h('li', { text: 'For short periods also: ' + list(rest.length > 4 ? rest.slice(0, 3).concat((rest.length - 3) + ' more') : rest) }) : null) : null,
       h('div', { class: 'sunbox', data: { sun: 'story' } }),
       // (what the year loses is said of the whole day, apart from the minutes above it)
@@ -265,7 +270,7 @@
     return h('footer', { class: 'foot' },
       h('img', { src: SY.logo(), alt: c.name || 'ST Green Energy', class: 'flogo' }),
       h('p', { class: 'fco' }, h('b', { text: c.name || 'ST Green Energy' }), ph.map((t) => h('a', { href: 'tel:' + t.replace(/[^\d+]/g, ''), text: t })), c.web ? h('a', { href: 'https://' + String(c.web).replace(/^https?:\/\//i, ''), target: '_blank', rel: 'noopener', text: String(c.web).replace(/^https?:\/\//i, '') }) : null),
-      u.d.measured === 0 ? null : h('p', { class: 'fine', text: 'Drawn to scale from the measurements of this site' + (u.d.by ? ' by ' + u.d.by : '') + (tol ? ', tolerance \u00b1' + mmt(tol) : '') + '.' }),
+      u.d.told ? h('p', { class: 'fine', data: { told: 1 }, text: 'Drawn to scale from the details given by phone.' }) : u.d.measured === 0 ? null : h('p', { class: 'fine', text: 'Drawn to scale from the measurements of this site' + (u.d.by ? ' by ' + u.d.by : '') + (tol ? ', tolerance \u00b1' + mmt(tol) : '') + '.' }),
       SY.live ? h('p', { class: 'fine', text: 'When this page is opened, and which parts are viewed, is shown to the ' + (c.name || 'ST Green Energy') + ' team that prepared it.' }) : null,
       // the one line of the developer, as on page 1 of the design PDF
       h('p', { class: 'dev' }, 'SuryaX Solar Roof Planner. Developed by ', h('b', { text: 'Shravan Chaudhary' })));

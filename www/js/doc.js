@@ -39,7 +39,8 @@
   /* the Notes and approval page: the last page of the PDF, a separate PDF to print and sign, or none */
   const APPROVAL = { last: 'Last page', separate: 'Separate PDF', none: 'Not included' };
   // the company's; 7.0.0: a plan may have its own (Plan settings)
-  const approval = (p) => { const own = p && p.own && p.own.approval; return APPROVAL[own] ? own : APPROVAL[A.S.approval] ? A.S.approval : 'last'; }, approvalNow = () => approval(A.state.plan);
+  // (7.0.0: a design from a phone call is not approved, on paper neither)
+  const approval = (p) => { if (p && p.told) return 'none'; const own = p && p.own && p.own.approval; return APPROVAL[own] ? own : APPROVAL[A.S.approval] ? A.S.approval : 'last'; }, approvalNow = () => approval(A.state.plan);
   const APP = { name: 'SuryaX', line: 'Solar Roof Planner', by: 'Shravan Chaudhary' };
   /* the pictures the pages carry: the company's logo and the icon of the app */
   const ART = { logo: 'img/stg-logo.svg', icon: 'img/app-icon.png' }, art = {}, artSrc = {};
@@ -104,7 +105,10 @@
   }
   function text(ctx, s, x, y, o) {
     o = o || {};
-    ctx.font = font(o.w || 400, o.px || 22); ctx.fillStyle = o.c || C.ink; ctx.textAlign = o.al || 'left'; ctx.textBaseline = o.bl || 'alphabetic';
+    ctx.font = font(o.w || 400, o.px || 22);
+    // o.max (7.0.0): never wider than that: the headline of the annual shade ran past the margin
+    if (o.max) { const wide = ctx.measureText(String(s)).width; if (wide > o.max) ctx.font = font(o.w || 400, Math.floor(((o.px || 22) * o.max * 2) / wide) / 2); }
+    ctx.fillStyle = o.c || C.ink; ctx.textAlign = o.al || 'left'; ctx.textBaseline = o.bl || 'alphabetic';
     // o.halo: a white edge round the letters, so a name stays readable over the lines of a drawing
     if (o.halo) { ctx.save(); ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.strokeText(String(s), x, y); ctx.restore(); }
     ctx.fillText(String(s), x, y);
@@ -133,6 +137,12 @@
     const free = (k) => { const x = p[0] + dx * k, y = p[1] + dy * k; return !boxes.some((r) => x - hx < r[2] && x + hx > r[0] && y - hy < r[3] && y + hy > r[1]); }, k = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].find((v) => Math.min(v, 1 - v) * L > w / 2 + 4 && free(v));
     return k == null ? null : k;
   }
+  // the box of a number that stands past the end q of its line, gap px beyond it (dim, o.beyond); SHORT: what a line needs besides its number
+  const SHORT = 26;
+  function beyond(p, q, w, px, gap) {
+    const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, ux = (q[0] - p[0]) / L, uy = (q[1] - p[1]) / L, hw = w / 2 + 5, hh = px * 0.68, k = gap + Math.abs(ux) * hw + Math.abs(uy) * hh, c = [q[0] + ux * k, q[1] + uy * k];
+    return [c[0] - hw, c[1] - hh, c[0] + hw, c[1] + hh];
+  }
   /* a dimension between two page points, its line `off` pixels along the unit normal n */
   function dim(ctx, a, b, n, off, label, o) {
     o = o || {};
@@ -150,6 +160,15 @@
     const w = ctx.measureText(label).width;
     // (7.0.0: o.shy: boxes the number does not stand on, the civil blocks of another table: it slides along its line)
     let mid = 0.5;
+    // (7.0.0, the fifth improvement round: 725 and 899 lay over their own arrows and the line of the wall: a number longer than its line stands level beyond the wall, o.beyond px past the end b)
+    if (o.beyond != null && w + SHORT > L) {
+      const c = beyond(a2, b2, w, px, o.beyond);
+      seg(ctx, b2, [b2[0] + ux * o.beyond, b2[1] + uy * o.beyond]);
+      ctx.fillStyle = '#FFFFFF'; ctx.fillRect(c[0], c[1], c[2] - c[0], c[3] - c[1]);
+      ctx.fillStyle = o.tc || C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, (c[0] + c[2]) / 2, (c[1] + c[3]) / 2 + 1);
+      if (o.said) o.said.push(c);
+      ctx.restore(); return;
+    }
     if (o.shy) mid = slot(a2, b2, w, px, o.shy) || 0.5;
     ctx.translate(a2[0] + dx * mid, a2[1] + dy * mid); ctx.rotate(ang);
     // a number wider than its line, between two others: a row further out (the short bay where two sets join)
@@ -369,7 +388,7 @@
     for (let r = 0; r < q.n; r++) for (let c = 0; c < q.n; c++) if (q.bits[r * q.n + c]) { const x0 = Math.round(x + c * m), y0 = Math.round(y + r * m); ctx.fillRect(x0, y0, Math.round(x + (c + 1) * m) - x0, Math.round(y + (r + 1) * m) - y0); }
     text(ctx, RP.link.codeText(L.code), x + QR / 2, y + QR + 26, { px: 17, c: C.ink2, al: 'center' });
     text(ctx, 'See it in 3D', x - 24, y + 30, { w: 700, px: 25, c: C.greenD, al: 'right' });
-    text(ctx, L.approved ? 'Scan or tap to open' : 'Scan or tap to open and approve', x - 24, y + 60, { px: 18, c: C.ink2, al: 'right' });
+    text(ctx, L.approved || (A.state.plan && A.state.plan.told) ? 'Scan or tap to open' : 'Scan or tap to open and approve', x - 24, y + 60, { px: 18, c: C.ink2, al: 'right' });
     marks.link = { url, n: q.n, box: [x - 330, y - 8, QR + 338, QR + 44] };
   }
   /* the picture of a design for the customer's design page: what stands there until its 3D view is drawn, and in its place
@@ -500,6 +519,8 @@
     if (many) y = grid(ctx, MX, y, PW - 2 * MX, [{ t: 'Table', w: 0.16 }, { t: 'Size', w: 0.26 }, { t: 'Panels', w: 0.12 }, { t: 'Tilt', w: 0.12 }, { t: 'Azimuth', w: 0.14 }, { t: 'Height (mm)', w: 0.2 }],
       all.map((g) => [g.name, g.size ? setShort(g.size) : g.rows + ' × ' + g.cols, String(g.count), Math.round(g.tiltDeg * 10) / 10 + '°', Math.round(g.facing) + '° ' + RP.sun.compass(g.facing), mm(g.front) + ' to ' + mm(g.back)]).concat(all.length < res.ours.length ? [['+ ' + (res.ours.length - all.length) + ' tables', '', String(res.ours.slice(all.length).reduce((a, g) => a + g.count, 0)), '', '', '']] : []), { px: res.ours.length > 6 ? 17 : 19, rh: Math.min(44, Math.floor((BOT - y) / (Math.min(res.ours.length, room) + 1))) });
     if (!res.ours.length) caption(ctx, 'No panels placed.', y + 40);
+    // 7.0.0: for the electrician: tables that look two ways (there is room: as many tables as that leave a line free)
+    const ways = R.waysText(res); if (ways && y + 34 < BOT) caption(ctx, ways + '.', y + 30);
   }
   /* two more sides of the roof: the picture of page 1 is not shown again */
   function isoViews(ctx, x) {
@@ -605,7 +626,7 @@
   }
   // 6.14.1: a building by its walls (what stands on the roof), not by a parapet that stands out on its chajja edge
   // (7.0.0: an upper floor inside its parapet, as it was typed: 8,000 × 5,500 stood under "inside the parapet" for 7,700 × 5,200)
-  const sizeText = (w) => (w.round ? '⌀ ' + mm(w.b.d || 0) : ((q) => mm(G.edge(q, 0).len) + ' × ' + mm(G.edge(q, 1).len))(w.kind === 'part' && w.ins && w.inner ? w.inner : w.body || w.poly)) + (w.shape === 'zone' || w.shape === 'hole' || !(w.h > 0) ? '' : ' × ' + mm(w.h) + ' h');
+  const sizeText = (w) => (w.round ? '⌀ ' + mm(w.b.d || 0) : ((q) => mm(G.edge(q, 0).len) + ' × ' + mm(G.edge(q, 1).len))(w.kind === 'part' && w.ins && w.inner ? w.inner : w.body || w.poly)) + (w.shape === 'zone' || w.shape === 'hole' || !(w.h > 0) ? '' : ' × ' + mm(w.h) + ' h') + (w.b.lift > 0 && (w.kind === 'stand' || w.kind === 'tank' || PL.concreteTank(w.b)) ? ', stand ' + mm(w.b.lift) : '');
   /* what stands on our roof: not a balcony or a chajja on the outside of a wall (6.3), which is below
      the roof and not part of its layout */
   // (7.0.0: an area of stone or brick slab is: no column stands on it)
@@ -743,6 +764,7 @@
     const tol = RP.link.toleranceOf(A.state.plan, S);
     // (7.0.0: only where that is true: R.surveyed)
     if (tol && R.surveyed(A.state.plan, A.S, res)) { y = caption(ctx, 'Dimensions from the site survey, tolerance ±' + mm(tol) + ' mm.', y + 2); marks.tolerance = tol; }
+    else if (A.state.plan.told) { y = caption(ctx, 'Dimensions from the details given by phone.', y + 2); marks.told = 1; }
     y += 12;
     marks.items = items.length; marks.rows = below ? rows.length : 0;
     if (rows.length && below) grid(ctx, MX, y, PW - 2 * MX, OBJ, rows, { rh: Math.min(44, Math.floor((BOT - y - 10) / (units(rows) + 1))), px: 19 });
@@ -758,10 +780,15 @@
     const topOf = (w) => Math.max(...W.list.filter((k) => k.root === w.id).map((k) => k.z1 + (k.par ? k.par.h : 0)));
     const around = W.list.filter((w) => !w.own && !w.parent), things = around.filter((w) => topOf(w) > roof + 50), low = around.filter((w) => !things.includes(w));
     const cols = [{ t: '', w: 0.08 }, { t: 'Surroundings', w: 0.27 }, { t: 'Height above the roof (mm)', w: 0.26 }, { t: M.part ? 'Gap to the area in use (mm)' : 'Gap to the house (mm)', w: 0.27 }, { t: 'Side', w: 0.12 }];
+    /* 7.0.0 (the fifth improvement round: a neighbour typed 900 above our roof stood here with 1,250, the top of its tank): the building as it is typed, then what is highest on it */
+    const height = (w) => {
+      const own = w.z1 + (w.par ? w.par.h : 0), hi = W.list.filter((k) => k.root === w.id && k.id !== w.id).map((k) => ({ k, z: k.z1 + (k.par ? k.par.h : 0) })).sort((a, b) => b.z - a.z)[0], sg = (v) => (v < 0 ? '\u2212' : '') + mm(Math.abs(v));
+      return sg(own - roof) + (hi && hi.z > own + 50 ? ', ' + PL.low(String(hi.k.label).replace(/ \d+$/, '').replace(/ [\d,]+ L$/, '').replace(/^Staircase headroom/, 'Headroom')) + ' ' + sg(hi.z - roof) : '');
+    };
     const rows = things.map((w, i) => {
       // the gap as it is typed in the app: to the wall of a building, to the trunk of a tree (a palm 4,000 away stood here as 2,240, to its crown)
       const hc0 = (W.home || H).c, gap = Math.max(0, PL.fromHouse(W, w).d);
-      return [{ tag: letter(i), fill: C.ink2 }, w.label, mm(topOf(w) - roof), w.b.side && w.b.side.auto ? 'Beyond the roof' : gap < 30 ? 'Adjoining' : mm(gap),   // (auto: past a side where the roof goes on, nobody typed how far)
+      return [{ tag: letter(i), fill: C.ink2 }, w.label, height(w), w.b.side && w.b.side.auto ? 'Beyond the roof' : gap < 30 ? 'Adjoining' : mm(gap),   // (auto: past a side where the roof goes on, nobody typed how far)
         RP.sun.compass(bearing(W, [w.c[0] - hc0[0], w.c[1] - hc0[1]]))];
     });
     return { around, things, low, cols, rows };
@@ -921,12 +948,13 @@
         const busy = others.concat(said, runs);
         // (the fifth improvement round: "2,825" lay over the 2,250 of the row it crosses: the line goes a step further out, or to the other side, where its number is free)
         ctx.font = font(600, 18);
-        const wide = ctx.measureText(mm(dist)).width, ways = [away, -away, away * 1.7, -away * 1.7, away * 2.4, -away * 2.4], open = (k) => slot(run(k)[0], run(k)[1], wide, 18, busy) != null, way = ways.find((k) => !cuts(k) && open(k)) || ways.find(open);
+        const wide = ctx.measureText(mm(dist)).width, ways = [away, -away, away * 1.7, -away * 1.7, away * 2.4, -away * 2.4], edge = d.line ? null : ((g.surf && g.surf.par && g.surf.par.edges[d.i] && g.surf.par.edges[d.i].t) || 0) * T.s + 12, past = edge != null && wide + SHORT > dist * T.s;
+        const open = (k) => (past ? ((c) => !busy.some((r) => c[0] < r[2] && c[2] > r[0] && c[1] < r[3] && c[3] > r[1]))(beyond(run(k)[0], run(k)[1], wide, 18, edge)) : slot(run(k)[0], run(k)[1], wide, 18, busy) != null), way = ways.find((k) => !cuts(k) && open(k)) || ways.find(open);
         if (way) away = way;
         const L = run(away), m = Math.ceil(Math.hypot(L[1][0] - L[0][0], L[1][1] - L[0][1]) / 10);
         lines.push(L);
         for (let k = 0; k <= m; k++) { const x = L[0][0] + ((L[1][0] - L[0][0]) * k) / m, y = L[0][1] + ((L[1][1] - L[0][1]) * k) / m; said.push([x - 3, y - 3, x + 3, y + 3]); }
-        dim(ctx, a, b, n, away, mm(dist), { px: 18, tc: C.blue, c: C.blue, said, shy: busy });
+        dim(ctx, a, b, n, away, mm(dist), { px: 18, tc: C.blue, c: C.blue, said, shy: busy, beyond: edge });
       }
     }
     // and how far the nearest block stands from the end of the part in use, where that is near: nobody may set one past it
@@ -1265,7 +1293,7 @@
     marks.year = true;
     const t = R.yearText(year, S, true);
     ctx.beginPath(); ctx.arc(MX + 9, y - 8, 8, 0, 7); ctx.fillStyle = t.ok ? C.green : C.gold; ctx.fill();
-    text(ctx, t.head, MX + 28, y, { w: 700, px: 23, c: t.ok ? C.greenD : '#7A4B00' });
+    text(ctx, t.head, MX + 28, y, { w: 700, px: 23, max: w - 28, c: t.ok ? C.greenD : '#7A4B00' });
     y = wrap(ctx, t.sub, MX + 28, y + 34, w - 28, 29, { px: 20 });
     y = yearChart(ctx, year, S, MX, y + 14, w, { px: 20, rowH: 30 });
     // the rows that fit above the note at the foot of the page; the rest counted in one line

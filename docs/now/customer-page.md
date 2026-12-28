@@ -28,6 +28,10 @@ the app's own engine and 3D code, so it shows the same roof and the same numbers
 
 - **Nothing on the page says that something will be measured or verified later**, and there is no Draft mark: "We make the design after measuring." What is not
   measured is the team's own matter (`docs/now/building.md`, Pending measurements) and is not in the link's data either. The last lines say "drawn to scale from the measurements of this site" only when that is so (`d.measured`, `R.surveyed`).
+- **A design made from a phone call says so** (`d.told`, `plan.told`; `building.md`): its foot line is "Drawn to scale from the details given by phone.", its distances are rounded to 100 mm and half a foot (`rough` in `story.js`), its surroundings are "as described on the phone", and in place of the approval stands
+  **Your wishes for this design** with Request a change and the WhatsApp question (`answer.js`). The sheet in the app says "3D design page, by phone: no approval". Measured on site it is the next design, and that one asks for the approval.
+- **No mark of the team is on the page**: the red clearance of a power line, the marks of what is not measured, the numbers of tables (`SC.bare`; until 28 Dec a red frame stood in the air beside the roof of a family with a line).
+- **What changed** (Design 2 on): the lines a person ticks as he sends it stand on the page and in his Preview.
 - **A neighbour's house that hides a twentieth of the panels and the roof or more goes clear**, its shadow stays (`inTheWay`; the picture kept with the link leaves it out, `VW.hiding`).
 - **The marks on the picture keep clear of what lies over it** (the keys, the tour's bar, the clock, the compass: `overIt` in `stage.js`).
 - **The approval** covers the system size, the position, the height and the structure as drawn, not the price, payment or subsidy. Only the newest design can be
@@ -101,7 +105,7 @@ pushed as the last step only, for the push puts the page live at once; `main` is
 
 ## How to test
 
-- `node --test test/link200.test.js test/qr200.test.js`; finger flows `build6200` (from the empty address to the approval, with a fake Arka) and `page700` (what he
-  asked for on 27 Dec, with a link sent before).
+- `node --test test/link200.test.js test/qr200.test.js`; finger flows `build6200` (from the empty address to the approval, with a fake Arka), `page700` (what he
+  asked for on 27 Dec, with a link sent before) and `corner700` (a design by phone, then the same one measured).
 - Look at it: `node tools/dev/page-shots.cjs test/fixtures/design-v1.json <folder>` (every part, the steps, the foot); `hold` as a third word shows the longer stay.
 - In the app on a computer: `index.html?demo=1&sheet=design` (Preview), `&sheet=link`, `&sheet=linksteps`; the page alone: `design.html?c=sample`.

@@ -785,8 +785,11 @@
     inView(n, xy);
     // over a handle or a button of the view that is in its way
     const w = n.offsetWidth / 2, h2 = n.offsetHeight, x = parseFloat(n.style.left); let y = xy[1] - 18;
-    for (const r of handles().concat(busy().filter((q) => !q.pill)).sort((a, b) => b[1] - a[1])) if (x + w > r[0] && x - w < r[2] && y > r[1] && y - h2 < r[3]) y = r[1] - 6;
-    if (y - h2 > 4) n.style.top = y + 'px';
+    const inWay = handles().concat(busy().filter((q) => !q.pill)), on = (r, v) => x + w > r[0] && x - w < r[2] && v > r[1] && v - h2 < r[3];
+    for (const r of inWay.slice().sort((a, b) => b[1] - a[1])) if (on(r, y)) y = r[1] - 6;
+    // (7.0.0: no room over it at the head of the view: under it. "Front block 1 is on AC unit 4" lay behind the compass and the clock)
+    if (y - h2 <= 4) { y = xy[1] - 18; for (const r of inWay.slice().sort((a, b) => a[1] - b[1])) if (on(r, y)) y = r[3] + h2 + 6; }
+    n.style.top = y + 'px';
   }
   /* 7.0.0: a tag stands over its point and inside the view ("Front block 5 is 238 mm on wall 2" began outside the screen) */
   function inView(n, xy) { const w = n.offsetWidth / 2 + 8; n.style.left = Math.max(w, Math.min(layer.clientWidth - w, xy[0])) + 'px'; }

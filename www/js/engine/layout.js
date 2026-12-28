@@ -34,6 +34,21 @@
     if (!list.length) return [G.norm360(W.faces - 180)];
     return list.filter((x) => x.off <= list[0].off + 10).slice(0, 2).map((x) => x.az);
   }
+  /* 7.0.0 (the fifth improvement round: a house in Lucknow that faces 40: 6 panels to the south-west and 3 to the south-east, one table turned for 4% more units, and nobody told that each direction needs an input of
+     its own at the inverter): THE TABLES OF A SYSTEM LOOK ONE WAY, the one in which it makes the most; two ways only where one leaves panels out. Where two walls at a right angle lie nearly alike to the south
+     (directions gives both): those ways, each as directions would give it alone; null where there is one */
+  const ASIDE = 45, sameWay = (a, b) => Math.abs(G.norm180((a || 0) - (b || 0))) < ASIDE;
+  function waysApart(plan, surfs, W) {
+    const all = [];
+    for (const s of surfs) for (const a of directions(plan, s, W)) if (!all.some((b) => sameWay(a, b))) all.push(a);
+    return all.length < 2 ? null : all.map((a) => Object.assign((s) => { const d = directions(plan, s, W), m = d.filter((x) => sameWay(x, a)); return m.length ? m : d.slice(0, 1); }, { az: a }));
+  }
+  // the ways the tables of ours look, each with its panels, the most first: [{ deg (from north), n }]
+  function waysNow(gs) {
+    const out = [];
+    for (const g of gs) { if (g.ours === false) continue; const x = out.find((y) => sameWay(y.az, g.t.az)); if (x) x.n += g.count; else out.push({ az: g.t.az || 0, deg: Math.round(G.norm360(g.facing)), n: g.count }); }
+    return out.sort((a, b) => b.n - a.n);
+  }
   /* 7.0.0 (the first improvement round: a row house in Pune that faces 250: "5 kW does not fit, space for 8 of 9 panels", while a 10-panel table stands along the other wall with 7,860 units instead of 6,180): the
      other ways, for a size that comes short along the wall nearest the south. First along the other walls, then true south; then the best of these stands and what is still missing is looked for in any of the ways.
      None that looks more than TURN from the south: tilted away from the sun. Only then is it said that a size does not fit. At a tilt of 12 degrees a table that looks west makes about 5% less than one that looks
@@ -161,7 +176,14 @@
       const ctx = Object.assign({}, base, { azs, trial, only, fixed: fixed.concat(on), have: have + on.reduce((x, g) => x + g.count, 0), want0 }), r = await (st.kind === 'prefab' ? placeKit : placeCut)(plan, S, W, surfs, left, maps, ctx);
       return r && !cancelled() ? Object.assign(r, { ctx, n: r.list.reduce((x, y) => x + y.count, 0) }) : null;
     };
-    let r = await lay(o.azs || null, [], want, want === Infinity);
+    const apart = o.azs || plan.solar.facing === 'south' ? null : waysApart(plan, surfs, W);
+    let r = null;
+    if (apart) {
+      // one way after the other, first the way of the tables that are locked; both together only for panels that find no place in one
+      const own1 = fixed.length ? apart.findIndex((f) => fixed.every((g) => sameWay(g.t.az, f.az))) : -1, val = (x) => (x.cand ? worth(x.cand) : x.list.reduce((s, y) => s + y.score, 0));
+      for (const azs of own1 >= 0 ? [apart[own1]] : apart) { const x = await lay(azs, [], want, want === Infinity); if (!x) return null; if (!r || x.n > r.n || (x.n === r.n && x.n && above(val(x), val(r), NEAR))) r = x; }
+      if (want === Infinity || r.n < want) { const x = await lay(null, [], want, want === Infinity); if (!x) return null; if (x.n > r.n) r = x; }
+    } else r = await lay(o.azs || null, [], want, want === Infinity);
     if (!r) return null;
     const first = r.n, short = () => want === Infinity || r.n < want;
     let more = 0;
@@ -554,7 +576,9 @@
         const gapW = plan.solar.wallGap != null ? plan.solar.wallGap : S.wallGap;
         // a cut table keeps the wall gap all round; a kit table may come near a low wall, so its
         // blocks only have to stand inside the walls and the check decides the rest
-        const usable = kg ? surf.inner : surf.cont ? G.insetEdges(surf.inner, surf.cont.map((c) => (c ? 0 : gapW))) : G.inset(surf.inner, gapW);
+        // (7.0.0: and the clearance typed for this plan from the walls)
+        const free = kg ? Math.max(0, Number(plan.solar.wallGap) || 0) : 0;
+        const usable = kg ? (free ? G.insetEdges(surf.inner, surf.inner.map((_, i) => (surf.cont && surf.cont[i] ? 0 : free))) : surf.inner) : surf.cont ? G.insetEdges(surf.inner, surf.cont.map((c) => (c ? 0 : gapW))) : G.inset(surf.inner, gapW);
         if (!usable) continue;
         // the spots the middle of the table may take, on a grid along the table's own axes
         const loc = usable.map((q) => g0.local(q));
@@ -866,7 +890,9 @@
     if (!move.length || !surfs.length) return { tables: [], moved: 0, before: 0, after: 0, why: surfs.length ? 'No table to move.' : 'No roof of the house is set for panels. Select a roof and enable Panels on top.' };
     ctx.theirs = theirs;
     const row = (g) => ({ t: g.t, g, count: g.count });
-    const azs = (surf, t) => { const d = directions(plan, surf, W); return t.on === surf.id && !d.some((a) => Math.abs(G.norm180(a - (t.az || 0))) < 0.6) ? d.concat([t.az || 0]) : d; };
+    // (7.0.0: tables that look one way together go on doing so)
+    const alike = ours.length > 1 && ours.every((g) => sameWay(g.t.az, ours[0].t.az));
+    const azs = (surf, t) => { const d0 = directions(plan, surf, W), d = t.on === surf.id && !d0.some((a) => Math.abs(G.norm180(a - (t.az || 0))) < 0.6) ? d0.concat([t.az || 0]) : d0, m = alike ? d.filter((a) => sameWay(a, t.az)) : d; return m.length ? m : [t.az || 0]; };
     // the tables that stay are part of what the system makes, and are never moved
     const fixed = stay.map(row);
     const total = (list) => yearOf(plan, S, W, fixed.concat(list).map((x) => x.g), theirs);
@@ -932,11 +958,13 @@
     const surfs = opt.surfs ? opt.surfs.map((id) => partOf(W.by.get(id))).filter(Boolean) : roofs(W), maps = opt.maps || new Map();
     const ctx = { pause: opt.pause || null, cancelled: opt.cancelled || (() => false), st: plan.solar.structure, theirs };
     const kit = plan.solar.kit || K.KIT;
-    for (const x of keys) {
+    // 7.0.0: a table beside others looks where they look; the other way only where it finds no place in that one
+    const theirsWay = !opt.azs && ours.length && ours.every((g) => sameWay(g.t.az, ours[0].t.az)) && surfs.some((s) => { const d = directions(plan, s, W); return d.some((a) => sameWay(a, ours[0].t.az)) && d.some((a) => !sameWay(a, ours[0].t.az)); }) ? (s) => { const d = directions(plan, s, W), m = d.filter((a) => sameWay(a, ours[0].t.az)); return m.length ? m : d; } : null;
+    for (const x of keys) for (const way of theirsWay ? [theirsWay, null] : [null]) {
       const key = typeof x === 'string' ? x : x.key, places = K.slots(kit, key, plan.solar.W), n = Math.max(1, typeof x === 'string' ? places : Math.min(places, x.count || places)), base = ours.length ? yearOf(plan, S, W, ours, theirs) : { worth: 0, sum: 0 };
       let bestOne = null;
       for (const size of K.mixedKey(key) ? [key, K.partsOf(key).reverse().join('+')] : [key]) {
-        const spots = await search(plan, S, W, surfs, { size, like: opt.like || null, azs: opt.azs || null }, n, ours, maps, Object.assign({}, ctx, { top: opt.top || 4 }));
+        const spots = await search(plan, S, W, surfs, { size, like: opt.like || null, azs: opt.azs || way }, n, ours, maps, Object.assign({}, ctx, { top: opt.top || 4 }));
         if (!spots || ctx.cancelled()) return null;
         for (const c of spots) {
           c.g.id = c.t.id = '_new';
@@ -1003,6 +1031,6 @@
 
   /* the ways our tables look that do not run along the wall nearest the south (otherWays), in degrees from north; locked ones are the person's */
   const turnedOf = (plan, W, gs) => (plan.solar.facing === 'south' ? [] : [...new Set(gs.filter((g) => g.ours && !g.t.locked && g.surf && !directions(plan, g.surf, W).some((a) => Math.abs(G.norm180(a - (g.t.az || 0))) < 0.6)).map((g) => Math.round(G.norm360(W.faces - (g.t.az || 0)))))]);
-  RP.layout = { place, best, spot, otherWays, turnedOf, yearOf, directions, roofs, partOf, noRoof, fitsHere, setsOf, emptyPlaces, lockedOver, NEAR };
+  RP.layout = { place, best, spot, otherWays, waysApart, waysNow, turnedOf, yearOf, directions, roofs, partOf, noRoof, fitsHere, setsOf, emptyPlaces, lockedOver, NEAR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.layout;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -30,6 +30,23 @@ const flow = async (T, KIT) => {
   await ev((id) => RP.build.pads.side(RP.app.block(id), 0), ac1); await pad(); await press(['del']); const e1 = await disp(); await press(['del', 'del']); const e2 = await disp(); await press(['done']); await over(); await calm();
   ok('Delete takes the last digit first; an empty number changes nothing and is not measured', e1 === '85 mm' && /^0 mm/.test(e2) && (await ev((id) => { const b = RP.app.state.plan.blocks.find((x) => x.id === id); return Math.round(RP.geo.edge(RP.geo.ccw(b.pts), 0).len) + ' ' + ((b.m || {}).e0 || 0); }, ac1)) === '850 0', [e1, e2]);
 
+  // ---------- a typed number is kept by every way out of the pad ----------
+  const H = () => ev(() => { const b = RP.app.state.plan.blocks.find((x) => x.kind === 'house'), q = RP.geo.ccw(b.pts); return { l: Math.round(RP.geo.edge(q, 0).len), w: Math.round(RP.geo.edge(q, 1).len), par: b.par && b.par.h, m: b.m || {}, faces: Math.round(RP.app.state.plan.site.faces) }; });
+  const said = () => ev(() => { const t = document.querySelector('.toast.in'); return t ? t.textContent : ''; }), cross = () => ev(() => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); s.querySelector('[aria-label="Close"]').click(); });
+  const roof0 = async (k) => { await ev((k) => { RP.app.select(null); RP.app.setTab('build'); RP.adding.go(0); RP.adding.runRoof(k); }, k); await pad(); await wait(350); };   // (the pad has slid in: a link is 32 px high)
+  await roof0('l'); await press(['1', '1', '2', '5', '0']); await tapOn('.kpad [data-strip="w"]'); await pad(); const k1 = await H(), on1 = await ev(() => document.querySelector('.sheet.kpad.in .kp-strip .on').dataset.strip);
+  await press(['1', '6', '0', '0', '0']); await cross(); await over(); const t2 = await said(); await calm(); const k2 = await H();
+  ok('typed, then another cell of the strip, then typed and the cross: both numbers are kept, and the message says so', k1.l === 11250 && on1 === 'w' && k2.w === 16000 && k2.l === 11250 && k2.m.e0 === 1 && k2.m.e1 === 1 && /: 16,000 mm saved\. Undo restores 16,200 mm\.$/.test(t2), [k1, on1, k2, t2]);
+  await roof0('par'); await press(['1', '0', '5', '0']); await tapOn('.kpad [data-act="link"]'); await over(); await wait(300); const k3 = await H(), sh3 = await ev(() => [...document.querySelectorAll('.sheet.in h2')].map((n) => n.textContent).pop()); await ev(() => RP.ui.back()); await pad(); await cross(); await over(); await calm();   // (the run goes on with the facing)
+  ok('typed, then Per wall: the number stands for all walls and the sheet is open', k3.par === 1050 && sh3 === 'Roof edge', [k3, sh3]);
+  await roof0('l'); await press(['9']); await cross(); await over(); const t4 = await said(), k4 = await H(); await roof0('par'); await press(['2', '5', '0', '0']); await ev(() => RP.ui.back()); await wait(200); const q5 = await ev(() => (document.querySelector('.sheet.kpad.in .kp-ask') || {}).innerText || ''); await ev(() => RP.ui.back()); await over(); const k5 = await H();
+  ok('a number that cannot stand is not kept and that is said; an unusual one is asked about, and Back once more leaves it', k4.l === 11250 && /not changed\. At least 500 mm\.$/.test(t4) && /Outside the usual range/.test(q5) && k5.par === 1050, [t4, k4, q5, k5]);
+  const wh = await ev(() => RP.app.state.plan.blocks.find((b) => b.kind === 'heater').id), dist = (i) => ev(([id, i]) => { const W = RP.app.state.res.W, g = RP.plan.gapTo(W, W.by.get(id), i); return Math.round(g.d); }, [wh, i]);
+  const w0 = await ev((id) => { RP.app.select({ kind: 'block', id }, { bare: true }); const d = RP.plan.wallDists(RP.app.state.res.W, RP.app.block(id))[0]; RP.build.pads.dist(RP.app.block(id), d); return d.i; }, wh); await pad(); await wait(350);
+  const h0 = await ev(() => document.querySelector('.sheet.kpad.in h2').textContent); await press(['2', '4', '0', '0']); await tapOn('.kpad [data-act="link"]'); await wait(300); await pad(); const h1 = await ev(() => document.querySelector('.sheet.kpad.in h2').textContent), d6 = await disp(); await press(['done']); await over(); await calm();
+  const far = await dist((w0 + 2) % 4), back6 = await dist(w0);
+  ok('the same number from the other wall: the digits go along', h0 !== h1 && d6 === '2,400 mm' && far === 2400 && back6 !== 2400, [h0, h1, d6, far, back6]);
+
   // ---------- a row of copies ----------
   await open('fifth700b', "const a = p.blocks.filter((b) => b.kind === 'ac').slice(1).map((b) => b.id); p.blocks = p.blocks.filter((b) => !a.includes(b.id));");
   const at = () => ev(() => RP.app.state.plan.blocks.filter((b) => b.kind === 'ac').map((b) => Math.min(...b.pts.map((v) => v[1]))));
@@ -65,4 +82,4 @@ const flow = async (T, KIT) => {
   const n1 = await names();
   ok('more than stand under the plan: a page of their own after it', /Roof dimensions\|Objects on the roof\|Shading objects/.test(n1), n1);
 };
-module.exports = { name: 'fifth700', seconds: 150, flow };
+module.exports = { name: 'fifth700', seconds: 190, flow };

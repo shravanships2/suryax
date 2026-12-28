@@ -263,6 +263,7 @@
     const me = RP.arka.me();
     p.site.executive = (me && me.name) || A.S.executive || '';
     if (o && o.lead) RP.arka.apply(p, o.lead);
+    if (o && o.told) p.told = 1;   // 7.0.0: what the customer said on the phone (PL.untold)
     // 6.9: Company settings, Defaults for new plans, Electrical layout
     if (A.S.elecNew && RP.elec) p.elec = RP.elec.make();
     // 7.0.0: the three steps lead a new plan. Its roof has the usual parapet from the start, grey until it is typed (before, it had none and nothing said so); a high building or a shared
@@ -551,7 +552,7 @@
      sizeKey: with the size (the options of Layout options); layoutKey: with the chosen sets and the locked tables */
   // (7.0.0: and the plan's city, the part of the roof in use, the rules it is worked out by)
   const rulesKey = (p) => { const S = RP.cities.settings(p, A.S); return PL.RULES.map((k) => S[k]); };
-  const siteKey = (p) => JSON.stringify([p.site.cityId || 0, rulesKey(p), p.scope || 0, p.use || 0, p.blocks, p.site.faces, p.solar.watt, p.solar.L, p.solar.W, p.solar.gap, p.solar.structure, p.solar.kit || null, p.solar.facing, p.solar.wallGap, p.tables.filter((t) => t.ours === false)]);
+  const siteKey = (p) => JSON.stringify([p.site.cityId || 0, rulesKey(p), p.scope || 0, p.use || 0, p.blocks, p.site.faces, p.solar.watt, p.solar.L, p.solar.W, p.solar.gap, p.solar.structure, p.solar.kit || null, p.solar.facing, p.solar.wallGap, p.solar.itemGap == null ? 0 : p.solar.itemGap, p.tables.filter((t) => t.ours === false)]);
   const sizeKey = (p) => siteKey(p) + JSON.stringify(p.solar.target === undefined ? 0 : p.solar.target);
   const layoutKey = (p) => sizeKey(p) + JSON.stringify([p.solar.sets || null, p.tables.filter((t) => t.ours !== false && t.locked)]);
   A.siteKey = () => (state.plan ? siteKey(state.plan) : '');
@@ -1008,7 +1009,7 @@
     $('ttName').textContent = t ? t.title || 'Sample plan' : p.site.customer || 'New plan';
     // 7.0.0: while a new plan is built up no table is in sight and none is counted: the system asked for and its city
     const first = RP.adding.first1() && state.tab === 'build';
-    subLine(t ? 'Sample plan · Not saved' : first ? [p.solar.target && p.solar.target.kw ? p.solar.target.kw + ' kW' : '', p.site.city || ''].filter(Boolean).join(' · ') : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels') : '', !t && !first && res && p.site.address ? ' · ' + p.site.address : '');
+    subLine(t ? 'Sample plan · Not saved' : first ? [p.solar.target && p.solar.target.kw ? p.solar.target.kw + ' kW' : '', p.site.city || '', p.told ? 'By phone' : ''].filter(Boolean).join(' · ') : res ? (res.count ? R.kwText(res.kwp) + ' · ' + res.count + ' panels' : 'No panels') + (p.told ? ' · By phone' : '') : '', !t && !first && res && !p.told && p.site.address ? ' · ' + p.site.address : '');
     $('ttSub').classList.toggle('temp', !!t);
     // 6.15.1, Guide mode (Phone settings; off by default): the Next line under the name and the six steps at the
     // foot of the bar (the sixth paper's G1 and G2). Off, nothing about done and missing is on the working screen.

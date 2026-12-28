@@ -28,6 +28,8 @@ brackets is the point's number in the old list (`docs/archive/handover/open-1.md
 | **Tables that look east or west** where the roof holds more that way (28 Dec): 5 kW whole towards 250° in place of 4.6 kW towards 160° | It is about 5% less a panel and the roof looks different from the street | The size he asked for comes first; Layout options, True south, takes it back |
 | **Rows of Project details nobody typed** (inverter location, payment type, excess cable, offering type) are left out of the design PDF since 28 Dec; before, "To be confirmed" stood there | "The table like them exactly" (7 Dec) was said of the table, not of the blanks | Left out; typed, they are printed as before |
 | **A floor the family plans on the main roof itself** (28 Dec): the whole system would have to come down and go up again. What do we tell them: a structure that can be taken off, another roof, or wait? | On an upper floor "Planned floor" keeps that roof free and says what the floor will cost in sun. On the main roof there is nothing it could do but refuse | Not offered on the main roof |
+| **A design made from a phone call** (New plan, By phone; 28 Dec): may it go to the family at all, and may they approve it? | It shows them their roof on the first day. It is also drawn from what somebody remembered: a wall that is 1 m shorter takes a panel away | It goes out, says that it was drawn from the details given by phone, rounds its distances and takes no approval; measured on site it is the next design, with one |
+| **How wide a way along the parapet do families ask for**, and does the fitter need one? | The clearance is kept now by every table, and it costs: 5 kW on the corner house of Lucknow makes 6,550 units without one, 6,330 with 600 mm | None until one is typed |
 | His column spacing, typed once in Company settings, Column spacing | ASK's numbers are used until then | ASK's |
 | The page's address, typed once in Company settings, Design link [576] | No link can be sent without it | Empty |
 | The days written into the next steps of the customer page, and whether they are a promise he can keep [559] | A customer reads them as one | None since 27 Dec: four steps without days |
@@ -64,6 +66,9 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
 - **What is best**: a panel in shade on the check day weighs 2% of its year, all together at most 1%; an empty slot 5% of a panel's year [349, 402]. The tables turn away from the wall nearest the south for a size that comes short there, or for 3% more units; never
   more than 112° from the south (28 Dec).
 - **A solar water heater in the shade of our panels** (7.0.0): all of 9 to 3 on the check day weighs as the year of four panels, up to 12% of those hours nothing; the checks say it from 15%. Its tubes are taken to face south.
+- **Tables that look two ways** (28 Dec) are counted as if each way had an MPPT input of its own at the inverter; the app says so where it happens and does not know how many inputs an inverter has. One way is taken before two unless it leaves a panel out; of two single ways within 0.5% the first.
+- **A design by phone** rounds its distances to 100 mm and half a foot (28 Dec): Claude's measure of how near a person remembers.
+- **Under a concrete tank on columns** four columns of 230 mm are drawn (28 Dec), for the eye: the shade counts the tank itself, as with a steel stand. Its stand height is typed.
 - **A door that a table keeps from opening** (7.0.0) weighs as the year of four panels in the automatic layout. The door is 900 wide and 2,100 high, in the longest wall of the headroom that looks onto the roof, until somebody says otherwise.
 - **A dish antenna** (28 Dec) looks at one of five satellites of the television services in India: 83.0, 88.0, 91.5, 95.0 and 108.2 degrees east (lyngsat.com, read on 28 Dec 2026); which one is not asked, so each that passes through the glass counts. Auto does not go round a dish:
   it is moved in ten minutes.
@@ -105,6 +110,8 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
   costs no tap more, for its numbers are typed; whoever goes on with Next only gets "3 measurements required".
 - **While a table does not fit nothing goes to the customer** (28 Dec, without words of his): no link, preview, document, video or message, one key Resolve. His "Send anyway" of 27 Dec was of measurements; a table that stands in another one cannot be built. Every other fault may still be
   sent.
+- **A typed number is kept however the pad is left** (28 Dec, without words of his): before, only the green key kept it, and a person who tapped the next thing on the roof lost it unseen. Undo brings the old one back.
+- **A plan by phone counts nothing as measured** (28 Dec), by "We make the design after measuring": on site every required number is asked again, with what was said on the phone in grey.
 - **A number confirmed as it stands counts as measured** (28 Dec): at the end one line says how many were typed and how many only confirmed. Whoever confirms without measuring is not found out by the app.
 - **The door that a table blocks is not in the document**: "don't show the opening of door thing in all of the pdf or normally viewing" (10 Dec). It is the first point to review for the team; the customer's page does not have it either.
 - A copy of a plan is "Plan 2", "Plan 3" (28 Dec; before, "Option 2" beside "Plan 1").

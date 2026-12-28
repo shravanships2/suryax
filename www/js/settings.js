@@ -232,7 +232,7 @@
     place: (api) => {
       const S = A.S;
       return [
-        group(len(api, 'wallGap', 'Parapet clearance', 'Inside face of the wall to the panels', 0, 3000), len(api, 'itemGap', 'Around objects', 'Low structure', 0, 3000), len(api, 'clearance', 'Above objects and walls', 'Steel to the object below it', 0, 2000),
+        group(len(api, 'wallGap', 'Parapet clearance', 'To a wall the panels do not pass over', 0, 3000), len(api, 'itemGap', 'Around objects', 'Low structure', 0, 3000), len(api, 'clearance', 'Above objects and walls', 'Steel to the object below it', 0, 2000),
           len(api, 'steelClear', 'Beside columns and bracing', null, 0, 1000), len(api, 'tankGap', 'Civil block to a tank or pipe', 'For casting the block', 0, 600),
           row('Empty slots on a table', 'A slot shaded in winter first', EMPTY[S.emptyAt] || EMPTY.front, () => emptyPick(api, S.emptyAt, (v) => { S.emptyAt = v; save(); }), { key: 'emptyAt' })),
         h('p', { class: 'cap', text: 'Applies to new plans.' }),
@@ -317,9 +317,15 @@
   const planRules = (p) => {
     const P = A.PS(), S = A.S, mm = (v) => U.mm(v) + ' mm', len2 = (title, min, max) => (back, v, done) => pad({ back, title, value: v, min, max, onDone: done });
     const fresh = RP.cities.settings(Object.assign({}, p, { rules: null }), Object.assign({}, S, { before: null }));
-    return [
+    // 7.0.0: what this plan keeps free under a raised structure (none is usual); of a structure cut to size the company's clearances hold
+    const kit = p.solar.structure.kind === 'prefab', none = (v) => (v ? mm(v) : 'None');
+    return (kit ? [
+      { key: 'wallGap', name: 'Parapet clearance', plan: p.solar.wallGap || 0, company: 0, text: none, edit: (back) => RP.solarui.clearancePad(back), solar: true },
+      { key: 'itemGap', name: 'Clearance around objects', plan: p.solar.itemGap || 0, company: 0, text: none, solar: true, edit: (back, v, done) => pad({ back, title: 'Clearance around objects', sub: 'Civil blocks and columns to the water tank, the headroom and other objects. 0: none.', value: v, min: 0, max: 3000, presets: [0, 300, 450, 600, 900].map((x) => ({ label: x ? U.mm(x) : 'None', value: x, on: v === x })), grid: true, onDone: done }) },
+    ] : [
       { key: 'wallGap', name: 'Parapet clearance', plan: p.solar.wallGap != null ? p.solar.wallGap : P.wallGap, company: S.wallGap, text: mm, edit: (back) => RP.solarui.clearancePad(back) },
       { key: 'itemGap', name: 'Clearance around objects', plan: P.itemGap, company: S.itemGap, text: mm, edit: len2('Clearance around objects', 0, 3000) },
+    ]).concat([
       { key: 'emptyAt', name: 'Empty slots on a table', plan: P.emptyAt || 'front', company: S.emptyAt || 'front', text: (v) => EMPTY[v] || EMPTY.front, edit: (back, v, done) => emptyPick(back, v, done) },
       { key: 'tolerance', name: 'Measurement tolerance', sub: 'On the design PDF', plan: RP.link.toleranceOf(p, S), company: S.tolerance || 0, text: tolText, edit: tolerancePick, own: true },
       { key: 'approval', name: 'Notes and approval page', plan: D().approval(p), company: D().approval(), text: (v) => D().APPROVAL[v], edit: approvalPick, own: true },
@@ -329,11 +335,12 @@
       // what a person on site reads and does not change: a roof in shade must not look free of it
       { key: 'hours', name: 'Shade check hours', sub: 'Set by the company', plan: [P.checkFrom, P.checkTo], company: [S.checkFrom, S.checkTo], text: (v) => hours(v[0], v[1]), more: true },
       { key: 'units', name: 'Units per kW a year', sub: 'Set by the company', plan: P.unitsPerKwp, company: fresh.unitsPerKwp, text: (v) => (v == null ? 'Not set' : U.num(v)), more: true },
-    ];
+    ]);
   };
   // a value of the plan's own (v undefined: the company's of today again); the tables that are not locked are laid out again where it decides about them
   function setRule(x, v) {
     A.change((p) => {
+      if (x.solar) { p.solar[x.key] = v || null; return; }
       if (x.own) { const o = Object.assign({}, p.own); if (v === undefined) delete o[x.key]; else o[x.key] = v; if (Object.keys(o).length) p.own = o; else delete p.own; return; }
       PL.pin(p, A.S);
       const to = v === undefined ? x.company : v;

@@ -81,7 +81,7 @@
     for (const x of list) {
       const o = (was || []).find((q) => q.code === x.code);
       if (!o) continue;
-      for (const f of ['packed', 'lead_name', 'lead_code']) if (o[f] != null && x[f] == null) x[f] = o[f];
+      for (const f of ['packed', 'lead_name', 'lead_code', 'said']) if (o[f] != null && x[f] == null) x[f] = o[f];
       if (x.approved && o.approved && o.approved.sign && !x.approved.sign) x.approved.sign = o.approved.sign;
     }
   }
@@ -235,7 +235,7 @@
     if (!A.state.res || !A.state.res.count) return { key: 'empty', sub: 'No panels on this plan' };
     // 7.0.0: a table that does not fit: a new design is not sent (what was sent before keeps its state)
     const u = A.unfit(); if (u && !(L && L.approved && now)) return { key: 'unfit', sub: u.short || 'A table does not fit', att: true, send: 'Resolve' };
-    if (!L) return { key: 'none', sub: '3D design page with approval', send: 'Send' };
+    if (!L) return { key: 'none', sub: p.told ? '3D design page, by phone: no approval' : '3D design page with approval', send: 'Send' };
     if (!on) return { key: 'off', sub: 'Switched off', send: 'Send' };
     if (L.approved) return now ? { key: 'approved', sub: 'Approved by ' + L.approved.name + ', ' + when(L.approved.at), more: L.approved.name + ', ' + when(L.approved.at, true), good: true } : { key: 'changed', sub: 'Plan changed after the approval of Design ' + L.rev, att: true, send: 'Send Design ' + (L.rev + 1) };
     if (!now) return { key: 'stale', sub: (openAsks(L).length ? 'Change requested. ' : '') + 'Plan changed since Design ' + L.rev, att: true, send: 'Send Design ' + (L.rev + 1) };
@@ -278,10 +278,11 @@
     if (!L && was && o.note === undefined) return revised(was);
     if (!L) { L = await LU.make({ note }); if (!L) return; } else if (!L.approved && L.packed !== packKey()) {
       // the same design with other lines of the company or other steps: its page is brought up to date
-      const again = await LU.make({ note });
+      const again = await LU.make({ note: note === undefined ? L.said : note });
       if (again) L = again;
     }
-    const pk = LU.of(p.id); if (pk) { pk.packed = packKey(); save(); }
+    // (7.0.0: said, what changed in this design: Preview shows it as the customer's page does)
+    const pk = LU.of(p.id); if (pk) { pk.packed = packKey(); if (note) pk.said = note; save(); }
     const text = R.shareText(p, A.S, A.state.res, A.yearNow(), { kind: 'link', url: LU.url(L), revised: L.rev > 1, note, remind: !!o.remind, contact: HS().contact(), company: RP.doc.company() });
     const to = HS().to(), test = RP.testapp && RP.testapp.on;
     // (a link of SuryaX Test does not open: whoever gets the message reads that first)
@@ -289,7 +290,8 @@
     if (to) HS().chat([{ kind: 'text', text: words }], to); else HS().text(words);
     LU.sent(L);
   };
-  const packKey = () => X().hash([company(), LK.steps(A.S), A.S.tolerance || 0]);
+  // (7.0.0: and once a plan from a phone call was measured, its page has the approval)
+  const packKey = () => X().hash([company(), LK.steps(A.S), A.S.tolerance || 0].concat(A.state.plan && A.state.plan.told ? ['told'] : []));
   function revised(was) {
     let note = '';
     sheet({ title: 'Send Design ' + (was.rev + 1), sub: 'Replaces Design ' + was.rev + '. The earlier link remains active and refers to this design.', content: (api) => [
@@ -368,7 +370,7 @@
     out.push(h('div', { class: 'lbl', text: 'Approval' }), h('div', { class: 'g', data: { list: 'approval' } },
       L.approved ? [kv('Approved by', HOW[L.approved.how] + (L.approved.by ? ' \u00b7 recorded by ' + L.approved.by : ''), L.approved.name, null, 'approved'), kv('Date', 'Design ' + L.rev + ', code ' + LK.codeText(L.code), cap(when(L.approved.at, true))),
         L.approved.how !== 'link' ? kv('Withdraw the approval', 'Recorded by mistake', null, async () => { if (await confirm({ title: 'Withdraw the approval?', text: 'The approval of Design ' + L.rev + ' is removed. The log in Arka keeps the entry.', yes: 'Withdraw', danger: true })) await again(async () => put(p.id, await X().rpc('design_link_approve', { p_code: L.code, p_how: null })))(); }, 'unapprove') : null]
-        : now ? kv('Record approval', 'Given at the visit, on paper or on WhatsApp', null, () => record(L, again), 'record') : kv('Not approved', 'Design ' + L.rev, 'Pending')));
+        : p.told ? kv('No approval', 'Details by phone: approved after measuring on site', '') : now ? kv('Record approval', 'Given at the visit, on paper or on WhatsApp', null, () => record(L, again), 'record') : kv('Not approved', 'Design ' + L.rev, 'Pending')));
     // the designs before it, and the link itself
     const old = all.filter((x) => x.code !== L.code);
     if (old.length) out.push(h('div', { class: 'lbl', text: 'Other designs' }), h('div', { class: 'g', data: { list: 'designs' } }, old.map((x) => kv('Design ' + x.rev, [x.approved ? 'Approved by ' + x.approved.name : x.opened ? 'Opened ' + (x.opened === 1 ? 'once' : x.opened + ' times') : 'Not opened', x.off ? 'switched off' : ''].filter(Boolean).join(' \u00b7 '), day(new Date(x.made_at)), x.off ? null : () => HS().openLink(LU.url(x) + '?staff=1')))));
@@ -431,7 +433,7 @@
       try {
         await RP.motion.painted();
         const p = A.state.plan, L = LU.current(), was = LU.of(p.id), can = !A.state.temp && X().on() && p.lead && p.lead.id && !!A.S.designPage;
-        const design = await LU.pack({ say: (t) => { wait.el.querySelector('.ld-t').textContent = t; } });
+        const design = await LU.pack({ note: L && L.said, say: (t) => { wait.el.querySelector('.ld-t').textContent = t; } });
         return { design, state: L ? pageState(L) : { rev: was ? was.rev + 1 : 1 }, answers: !!can, to: (o && o.to) || '' };
       } catch (e) { toast(why(e)); setTimeout(LU.close, 0); return null; } finally { wait.gone(); }
     })();

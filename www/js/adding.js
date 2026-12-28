@@ -102,7 +102,7 @@
     const need = AD.required();
     return h('div', { class: 'ad-h' },
       h('div', { class: 'seg', data: { steps: 1 } }, ['Roof', 'On the roof', 'Surroundings'].map((x, i) => h('button', { class: (st.step === i ? 'on' : '') + (made(plan()) && doneStep(i) ? ' dn' : ''), data: { step: i }, 'aria-current': st.step === i ? 'step' : null, onclick: () => go(i) }, made(plan()) && doneStep(i) && st.step !== i && !need ? ic('check', 15) : null, h('span', { text: x })))),
-      need ? h('button', { class: 'ad-req', data: { act: 'required' }, 'aria-label': need + (need === 1 ? ' measurement' : ' measurements') + ' required', onclick: () => AD.measure() }, ic('ruler', 18), h('b', { class: 'num', text: String(need) })) : null);
+      need ? h('button', { class: 'ad-req', data: { act: 'required' }, 'aria-label': (plan().told ? 'Details by phone: ' : '') + need + (need === 1 ? ' measurement' : ' measurements') + ' required', onclick: () => AD.measure() }, ic(plan().told ? 'phone' : 'ruler', 18), h('b', { class: 'num', text: String(need) })) : null);
   }
   // (with the way on in it, it stays at the foot of the tray however long the step is)
   const foot = (...list) => h('div', { class: 'ad-f' + (list.some((x) => x && x.dataset && x.dataset.next) ? ' stick' : '') }, list.filter(Boolean));
@@ -222,15 +222,17 @@
       const step = (to) => RP.ui.later(() => open(to), 60), then = alone ? () => A.redraw() : () => step(at + 1), nx = list[at + 1];
       const run = alone ? null : { at: at + 1, of: list.length, name: '', next: nx ? nx.label : null, peek: nx ? { name: nx.name, next: (list[at + 2] || {}).label || null, keys: nx.key === 'faces' ? DEGREES : null } : null, then, skip: () => step(at + 1), stop: () => { over = true; A.redraw(); } };
       const strip = () => numbers().map((y, k) => ({ key: y.key, label: y.label, value: y.value, usual: y.usual, on: k === at, go: () => step(k) }));
-      const len = (i) => ({ dim: () => B().dims.side(house(), i), min: 500, max: 300000, usual: [2000, 40000], usualName: 'a side of the roof', value: x.now, onDone: (v) => { setLen(i, v); then(); } });
+      const len = (i) => ({ dim: () => B().dims.side(house(), i), min: 500, max: 300000, usual: [2000, 40000], usualName: 'a side of the roof', value: x.now, set: (v) => setLen(i, v) });
       const o = x.num != null ? partOpts(x.num, then) :
         x.i != null ? Object.assign(len(x.i), { title: x.name, hint: (usedOf(plan()) === 'whole' ? '' : 'Area in use, ') + (H.par ? (usedOf(plan()) === 'whole' ? 'Inside the parapet, wall to wall' : 'inside the parapet') : usedOf(plan()) === 'whole' ? 'Edge to edge' : 'to the edge of the roof') }) :
-        x.key === 'par' ? { title: x.name, hint: 'Roof surface to its top. 0: no parapet', value: x.now, min: 0, max: 3000, usual: [0, 1800], usualName: 'a parapet height', dim: () => parDim(), onDone: (v) => { setPar(v); then(); } } :
-        x.key === 'rise' ? { dim: () => B().dims.ridge(house()), title: x.name, hint: 'Top of the walls to the ridge', value: x.now, min: 50, max: 8000, onDone: (v) => { B().setBlock(H.id, (y) => { y.pitch = Object.assign({}, y.pitch, { rise: v }); }, { keepPanels: true }); then(); } } :
+        x.key === 'par' ? { title: x.name, hint: 'Roof surface to its top. 0: no parapet', value: x.now, min: 0, max: 3000, usual: [0, 1800], usualName: 'a parapet height', dim: () => parDim(), set: setPar } :
+        x.key === 'rise' ? { dim: () => B().dims.ridge(house()), title: x.name, hint: 'Top of the walls to the ridge', value: x.now, min: 50, max: 8000, set: (v) => B().setBlock(H.id, (y) => { y.pitch = Object.assign({}, y.pitch, { rise: v }); }, { keepPanels: true }) } :
         facesPad(then, step, at, () => { over = false; });
       if (at === 0 && !alone) o.link = shapeLink;
       // 7.0.0 (the first improvement round): one side with a railing or without an edge is set from here; it stood on the card of the house only. The height of the other walls is asked after it
       if (x.key === 'par') o.link = () => ({ text: '', label: 'Per wall \u203a', run: (api) => { B().roofEdge(house(), () => { over = false; const m = house().b.m || {}; if (alone) A.redraw(); else RP.ui.later(() => open(m.par ? at + 1 : at), 60); }); setTimeout(() => api.close(), 0); } });
+      // (set keeps a number and stays, for a tap on another cell; onDone goes on after it)
+      if (!o.onDone) o.onDone = (v) => { o.set(v); then(); };
       pad(Object.assign({ run, strip, known: !x.usual }, o));
     };
     const endRun = () => { if (!alone) endRoof(); };
@@ -245,7 +247,7 @@
   function partOpts(i, then) {
     const N = parts(house().b), now = N.v[i], how = HOW[N.k][i];
     return { title: PL.PARTS[N.k][i][2], hint: i < (N.k === 'l' ? 2 : 4) ? inside(how) : how, dim: () => partDim(i), min: 200, max: 300000, usual: [1000, 40000], usualName: 'a side of the roof', value: now,
-      check: (v) => (v == null || !isFinite(v) || v === now ? '' : RP.shapefit.withNumber(G.ccw(house().b.pts), parts(house().b), i, v).why || ''), onDone: (v) => { setPart(i, v); then(); } };
+      check: (v) => (v == null || !isFinite(v) || v === now ? '' : RP.shapefit.withNumber(G.ccw(house().b.pts), parts(house().b), i, v).why || ''), set: (v) => setPart(i, v), onDone: (v) => { setPart(i, v); then(); } };
   }
   AD.partPad = (i, run) => pad(Object.assign({ run: run && run.then ? run : null, known: !!parts(house().b).t[i] }, partOpts(i, () => { if (run && run.then) RP.ui.later(run.then, 120); })));
   function setPart(i, v) {
@@ -278,7 +280,7 @@
       fn: { label: 'Compass', icon: 'compass', run: () => RP.tools.compass({ title: 'House facing', sub: 'Hold the phone flat, away from steel. Point its top edge straight out from the front of the house.', onDone: (v) => { setFaces(v, 'compass'); then(); }, onCancel: back }) },
       // the eight directions, the shadow of the sun, the satellite image
       link: () => ({ text: '', label: 'Other ways \u203a', run: (api) => { B().direction({ then, skip: then, stop: back }); setTimeout(() => { api.close(); on(); }, 0); } }),
-      onDone: (v) => { setFaces(v % 360, 'typed'); then(); } };
+      set: (v) => setFaces(v % 360, 'typed'), onDone: (v) => { setFaces(v % 360, 'typed'); then(); } };
   }
   // the front wall and an arrow out of it: the direction that is asked
   function frontDim() { const H = house(), e = G.edge(H.poly, 0), m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], z = H.top + (H.par ? H.par.h : 0), at = (d) => [m[0] + e.n[0] * d, m[1] + e.n[1] * d, z]; return { a: at(150), b: at(2100), arrow: true, wall: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, frame: H.poly.map((x) => [x[0], x[1], H.top]) }; }
@@ -317,7 +319,7 @@
       const then = () => { if (over) return; if (nx) step(at + 1); else done(); };
       pad({ run: { at: at + 1, of: list.length, name: '', next: nx ? nx.label : roof[1], peek: { name: nx ? nx.name : roof[1], cell: nx ? nx.key : roof[0], next: (list[at + 2] || {}).label || (nx ? roof[1] : 'Facing') }, then, skip: then, stop: () => { over = true; A.redraw(); } },
         strip: () => list.map((y, k) => ({ key: y.key, label: y.label, value: mm(y.v), usual: !y.typed, on: k === at, go: () => step(k) })),
-        link: at ? null : () => Object.assign(shapeLink(), { label: word + ' \u203a' }), known: !!x.typed, title: x.name, hint: x.hint, value: x.v, min: 200, max: 300000, dim: x.dim ? () => x.dim() : null, check: (v) => { const o = x.v; x.v = v; const r = draw(false); x.v = o; return r || ''; }, onDone: (v) => { x.v = Math.round(v); x.typed = true; draw(true); then(); } });
+        link: at ? null : () => Object.assign(shapeLink(), { label: word + ' \u203a' }), known: !!x.typed, title: x.name, hint: x.hint, value: x.v, min: 200, max: 300000, dim: x.dim ? () => x.dim() : null, check: (v) => { const o = x.v; x.v = v; const r = draw(false); x.v = o; return r || ''; }, set: (v) => { x.v = Math.round(v); x.typed = true; draw(true); }, onDone: (v) => { x.v = Math.round(v); x.typed = true; draw(true); then(); } });
     };
     open(0);
   }
@@ -524,8 +526,16 @@
     if (at && ALONG.has(kind)) { const w = W.house, q = inner(w), k = PL.onWall(q, at.c); return { on: w.id, c: at.c, side: k.i }; }
     return at;
   }
+  /* 7.0.0 (the fifth improvement round: a tap on the tank that stands there put the third one into it): what of that kind is tapped, to be corrected; nothing where a corner's dot is meant */
+  const FAMILY = [['tank', 'stand']];
+  function standing(x, y, kind) {
+    if (dots().some((o) => Math.hypot(o.s[0] - x, o.s[1] - y) < 30)) return null;
+    const hit = SC.pick(x, y, { skip: (u) => u.kind === 'table' }), w = hit && hit.kind === 'block' ? world().by.get(hit.id) : null, pre = PL.PRESETS[kind], real = pre ? pre.kind : kind === 'palm' ? 'tree' : kind;
+    if (!w || w.virtual || !(w.kind === real || FAMILY.some((f) => f.includes(w.kind) && f.includes(real)))) return null;
+    return pre && w.b.name !== pre.label && !(kind === 'mtank' && PL.concreteTank(w.b)) ? null : w.id;
+  }
   RP.modes.add = {
-    tap(hit, f) { const P = st.add, at = P && pointAt(f.x, f.y, P.kind); if (!at) { RP.edit.buzz(20); return; } place(P.kind, at); },
+    tap(hit, f) { const P = st.add, old = P && !P.moving && standing(f.x, f.y, P.kind); if (old) { A.setMode(null); A.select({ kind: 'block', id: old }); return; } const at = P && pointAt(f.x, f.y, P.kind); if (!at) { RP.edit.buzz(20); return; } place(P.kind, at); },
     labels(label, scr) {
       for (const d of dots()) label(d.s, '', 'pdot');
       // (7.0.0: which side is the front, at the moment a place is looked for)
@@ -563,6 +573,7 @@
       else {
         b = PL.makeBlock(p, real, at.c, Object.assign({ on: at.on }, pre ? { l: pre.l, w: pre.w, h: pre.h } : {}));
         if (pre) b.name = pre.label;
+        if (kind === 'mtank') b.tank = 1;
         // (a solar water heater comes as the 200 LPD one, the usual size of a house)
         if (kind === 'heater') { B().toUsual(b, B().heaterOf(200)); b.m = {}; delete b.usual; }
         if (kind === 'palm') { b.form = 'palm'; b.h = PL.TREES.palm.h; b.trunk = Math.round(b.h * PL.TREES.palm.trunk); b.d = 4000; }
@@ -606,7 +617,7 @@
     }, { keepPanels: first(), fitAgain: true });
     calm(); st.add = null; A.setMode(null);
     // put onto the headroom without asking: the first pad has the way out of it; a place taken there asks for all of its numbers
-    if (id) { RP.edit.buzz(12); after(id, walls, !!moving && !fresh, at.once ? { label: 'Other position', run: (api) => { api.close(); setTimeout(() => { if (A.block(id)) AD.choose(kind, { moving: id, fresh: true }); }, 80); } } : null); }
+    if (id) { RP.edit.buzz(12); after(id, walls, !!moving && !fresh, at.once ? { label: 'Other position', anew: true, run: (api) => { api.close(); setTimeout(() => { if (A.block(id)) AD.choose(kind, { moving: id, fresh: true }); }, 80); } } : null); }
   }
   AD.place = place;
   /* while a place on the model is asked for, the controls over the view are out of the way; for a moment after the tap too, or the same tap would press the one that comes back
@@ -685,7 +696,7 @@
       if (w.kind === 'part' || w.k.slab) { const k = (Number(Object.keys(b.m).find((q) => /^e[01]$/.test(q)).slice(1)) + 1) % 2; add('Depth', (x, run) => P.side(x, k, 'Depth', run), null, null, w.ins ? 'inside its parapet' : ''); if (!w.k.slab) tall(); }
       else if (w.kind === 'tank' || w.kind === 'stand') { add('Capacity', (x, run) => litresPad(x, run)); if (w.parent === (house() || {}).id || w.kind === 'stand' || (A.block(w.parent) || {}).kind === 'part') add('Stand height', (x, run) => standPad(x, run)); }
       else if (w.kind === 'heater') add('Capacity', (x, run) => B().heaterPad(x, run));
-      else if (['mumty', 'room', 'liftroom', 'slope', 'shed', 'tattar', 'box', 'mtank', 'wall', 'cooler', 'stub'].includes(w.kind)) { size(); tall(); if (w.kind === 'slope') add('Ridge', (x, run) => risePad(x, run)); }
+      else if (['mumty', 'room', 'liftroom', 'slope', 'shed', 'tattar', 'box', 'mtank', 'wall', 'cooler', 'stub'].includes(w.kind)) { size(); tall(); if (w.kind === 'slope') add('Ridge', (x, run) => risePad(x, run)); if (PL.concreteTank(b)) add('Stand height', (x, run) => standPad(x, run)); }
       else if (w.kind === 'duct' || w.shape === 'zone' || w.kind === 'pots' || w.kind === 'piperun') size();
       else if (['dish', 'mast', 'vent', 'tree', 'tower', 'pole', 'ohtank', 'hoarding'].includes(w.kind)) { tall(); if (w.kind === 'tree') add('Crown width', (x, run) => P.dia(x, run)); }
       else if (w.kind === 'neighbour' && !w.parent) { tall(); if (b.side && home()) { add('Length', (x, run) => P.side(x, 0, null, run), null, null, 'along ' + PL.theWall(home(), b.side.i)); add('From the ' + PL.cornerWord(home().poly, b.side.i) + ' corner', (x, run) => P.corner(x, run), P.cornerName(w)); } }
@@ -709,7 +720,7 @@
   /* a round thing on a small top stays inside it when it grows */
   function inTop(p, id, held) { if (held.length) PL.holdTo(p, A.S, id, held.map((q) => ({ i: q.i, d: Math.max(0, q.d) }))); }
   function standPad(w, run) {
-    const up = () => { const x = A.block(w.id); if (!x) return null; const r = (x.b.d || 1000) / 2, a = CAM.state().yaw, q = [x.c[0] - Math.cos(a) * (r + 150), x.c[1] - Math.sin(a) * (r + 150)]; return { a: [q[0], q[1], x.base], b: [q[0], q[1], x.base + Math.max(1, x.b.lift || 0)] }; };
+    const up = () => { const x = A.block(w.id); if (!x) return null; const r = (x.b.d || (x.b.pts ? G.edge(G.ccw(x.b.pts), 0).len : 1000)) / 2, a = CAM.state().yaw, q = [x.c[0] - Math.cos(a) * (r + 150), x.c[1] - Math.sin(a) * (r + 150)]; return { a: [q[0], q[1], x.base], b: [q[0], q[1], x.base + Math.max(1, x.b.lift || 0)] }; };
     pad({ run, dim: up, title: 'Stand height of ' + PL.theName(w.label), hint: 'Roof to the underside of the tank. 0: no stand', value: w.b.lift || 0, min: 0, max: 6000, grid: true, presets: [['None', 0], ['600', 600], ['1,000', 1000], ['1,500', 1500]].map(([label, value]) => ({ label, value, on: (w.b.lift || 0) === value })),
       onDone: (v) => B().setBlock(w.id, (x) => { x.lift = v; if (x.kind === 'tank' || x.kind === 'stand') x.kind = v > 0 ? 'stand' : 'tank'; }, { after: run && run.then }) });
   }
@@ -967,6 +978,14 @@
     return !P || st.temp || first() || !st.res.count ? 0 : P.n;
   };
   AD.measure = function () {
+    // 7.0.0: a plan from a phone call is measured from its first number: said once, then its numbers are asked as on any roof
+    if (plan().told) {
+      const n = AD.required();
+      sheet({ title: 'Measure on site', sub: 'The numbers of this plan were given by phone. On site each of them is measured.', low: true, content: (api) => h('div', { class: 'acts pad', style: { marginTop: '10px' } },
+        h('button', { class: 'bt f bl', data: { act: 'onsite' }, onclick: () => { api.close(); const P = st.res.pending; A.change((p) => PL.untold(p), { keepPanels: true }); if (P && st.res && !st.res.pending) st.res.pending = P;   /* (the same list: nothing was measured before either) */ setTimeout(() => { if (st.plan && !st.plan.told) AD.measure(); }, 220); } }, ic('ruler', 18), 'Start measuring' + (n ? ' · ' + n + ' required' : '')),
+        h('button', { class: 'bt gy bl', text: 'Later', onclick: () => api.close() })) });
+      return;
+    }
     // (what is a question and no number opens its step: nothing entered on the roof, or around it)
     const P = RP.report.pending(plan(), A.S, st.res), l = P.required.filter((x) => x.what !== 'open' && x.what !== 'bare');
     if (!l.length) { if (P.required.length) { A.setTab('build'); go(P.required.some((x) => x.what === 'bare') ? 1 : 2); } return; }
@@ -976,7 +995,7 @@
   /* the start of a new plan: with a lead at once; without one its customer's name and the city are asked, nothing else */
   AD.start = function (o) {
     const S = A.S, L = o.lead || null, f = L ? RP.arka.form(L) : {}, city = L ? RP.cities.match([L.city, L.area, L.address], S) || (L.lat != null && L.lng != null ? RP.cities.nearest(L.lat, L.lng, S).city : null) : null;
-    const make = (name, c) => A.newPlan(Object.assign({ customer: name, mobile: '', address: '', floors: 2 }, f, name ? { customer: name } : {}, { floors: f.floors || 2, city: c }), { lead: L });
+    const make = (name, c) => A.newPlan(Object.assign({ customer: name, mobile: '', address: '', floors: 2 }, f, name ? { customer: name } : {}, { floors: f.floors || 2, city: c }), { lead: L, told: o.told });
     if (L && city) return make('', city);
     let c = city || RP.settings.city(), name = f.customer || '';
     const s = sheet({ title: 'New plan', sub: L ? 'Lead ' + (L.code || '') + ': the city is not entered in Arka.' : null, content: (api) => [

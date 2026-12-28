@@ -427,10 +427,10 @@
     const head = faults.length ? faults.length + (faults.length === 1 ? ' issue to resolve' : ' issues to resolve') : P.n ? P.n + (P.n === 1 ? ' measurement required' : ' measurements required') : rev.length ? rev.length + (rev.length === 1 ? ' point to review' : ' points to review') : 'Ready to send';
     // (the fourth improvement round: every point by its name, not the first alone)
     const names = rev.map((i) => i.short), two = names.length > 3 ? names.slice(0, 2).concat(names.length - 2 + ' more') : names;
-    const sub = faults.length ? faults[0].text : rev.length ? (P.n ? 'To review: ' : '') + two.join('. ') : P.n ? stdText : std ? stdText.replace(/ others?$/, std === 1 ? ' measurement' : ' measurements') : 'All measurements complete';
+    const sub = faults.length ? faults[0].text : rev.length ? (P.n ? 'To review: ' : '') + two.join('. ') : P.n ? stdText : std ? stdText.replace(/ others?$/, std === 1 ? ' measurement' : ' measurements') : 'All measurements complete', said = st.plan.told && P.n && !faults.length ? 'Details by phone' : '';
     const line = h('button', { class: 'bshare ' + (state === 'review' ? 'todo' : state), data: { state }, onclick: () => (state === 'review' && rev.length === 1 ? toPoint(rev[0]) : faults.length || state === 'review' ? H.checks() : std ? H.toMeasure() : H.checks()) },
       h('span', { class: 'it', html: icon(state === 'ok' ? 'check' : state === 'todo' ? 'ruler' : 'alert', 18, state === 'ok' ? 3 : 2) }),
-      h('span', { class: 'm' }, h('b', { text: head }), sub ? h('span', { class: 's', text: sub }) : null),
+      h('span', { class: 'm' }, h('b', { text: head }), said || sub ? h('span', { class: 's', text: [said, sub].filter(Boolean).join('. ') }) : null),
       h('span', { class: 'chv', html: icon('chev', 18) }));
     const shut = !!A.unfit();
     if ((state !== 'todo' && state !== 'bad') || (!shut && sentAnyway()) || st.temp) return line;

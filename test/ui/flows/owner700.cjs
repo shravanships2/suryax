@@ -24,7 +24,7 @@ const flow = async (T, KIT) => {
   const part = async (key) => { await shut(); await p.evaluate((k) => RP.settings.part(k), key); await wait(450); };
   // a length in the part that is open, by the pad
   const len = async (row, v) => { await p.locator('.sheet.in [data-row="' + row + '"]').click(); await wait(350); await T.press(String(v).split('')); };
-  const plan = () => p.evaluate(() => { const pl = RP.app.state.plan; return { id: pl.id, rules: pl.rules, wall: RP.app.PS().wallGap }; });
+  const plan = () => p.evaluate(() => { const pl = RP.app.state.plan; return { id: pl.id, rules: pl.rules, wall: RP.app.PS().wallGap, item: pl.solar.itemGap || 0 }; });
   const makePlan = async (name) => { await shut(); await p.evaluate((n) => RP.app.newPlan({ customer: n, floors: 2, l: 9000, w: 12000, m: 1 }), name); await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 40000 }); await wait(400); return plan(); };
 
   // ---- the Owner, with nothing of the company's in Arka: his phone's settings are offered once
@@ -50,20 +50,21 @@ const flow = async (T, KIT) => {
   const before = await makePlan('Before the change');
   ok('a new plan writes down the company\'s rules of that day', before.rules && before.rules.wallGap === 300 && before.rules.checkFrom === 9 && before.rules.unitsPerKwp === 1310, before.rules);
   await T.leave(700);
-  await part('place'); await len('wallGap', 450); await len('itemGap', 350);
+  await part('place'); await len('wallGap', 450); await len('itemGap', 350); await len('steelClear', 80);
   ok('while the settings are open nothing is sent', S.settings.length === 1 && (await at()).st.state === 'wait', (await at()).st);
   await shut(); await p.evaluate(() => RP.company.flush()); await until(() => S.settings.length === 2);
-  ok('two changes are one version in Arka, with who made it', S.settings.length === 2 && newest().body.set.wallGap === 450 && newest().body.set.itemGap === 350 && newest().changed_by === 'Nikhil Arora' && (await at()).st.state === 'saved', [S.settings.length, newest().body.set.wallGap, (await at()).st]);
+  ok('three changes are one version in Arka, with who made it', S.settings.length === 2 && newest().body.set.wallGap === 450 && newest().body.set.itemGap === 350 && newest().changed_by === 'Nikhil Arora' && (await at()).st.state === 'saved', [S.settings.length, newest().body.set.wallGap, (await at()).st]);
   await p.evaluate((id) => RP.app.openPlan(id), before.id); await p.waitForFunction(() => RP.app.state.screen === 'edit' && RP.app.state.res && !RP.app.state.busy, null, { timeout: 40000 }); await wait(400);
   const same = await plan();
   ok('the plan made before still has its parapet clearance', same.wall === 300 && same.rules.wallGap === 300, same);
   // Plan settings say what the company has today, and one tap takes it
-  await p.evaluate(() => RP.settings.plan()); await wait(450);
+  // (7.0.0: of a raised structure the two free widths are the plan's own; the company's hold where a structure is cut to size)
+  await p.evaluate(() => RP.settings.plan()); await wait(450); await p.locator('.sheet.in [data-act="more"]').click(); await wait(300);
   const own = await p.evaluate(() => [...document.querySelectorAll('.sheet.in [data-back]')].map((e) => e.dataset.back + ' ' + e.querySelector('.k').textContent));
   await pic('plan');
-  ok('Plan settings show the company\'s values of today where they differ', own.join('|') === 'wallGap Company: 450 mm|itemGap Company: 350 mm', own);
-  await p.locator('.sheet.in [data-back="wallGap"]').click(); await wait(700);
-  ok('one tap takes the company\'s value into this plan', (await plan()).wall === 450 && (await plan()).rules.itemGap === 300 && await p.locator('.sheet.in [data-back]').count() === 1, await plan());
+  ok('Plan settings show the company\'s values of today where they differ', own.join('|') === 'steelClear Company: 80 mm', own);
+  await p.locator('.sheet.in [data-back="steelClear"]').click(); await wait(700);
+  ok('one tap takes the company\'s value into this plan', (await plan()).rules.steelClear === 80 && (await plan()).rules.wallGap === 300 && await p.locator('.sheet.in [data-back]').count() === 0, await plan());
   await shut(); await T.leave(700);
   const after = await makePlan('After the change');
   ok('a plan made after the change has the new values', after.rules.wallGap === 450 && after.rules.itemGap === 350, after.rules);
@@ -129,7 +130,7 @@ const flow = async (T, KIT) => {
   // ---- everything else is theirs
   const mine = await makePlan('Employee\'s plan');
   await p.evaluate(() => RP.settings.plan()); await wait(450); await len('itemGap', 600); await wait(300);
-  ok('Plan settings: the clearance of this plan is theirs to change', (await plan()).rules.itemGap === 600 && mine.rules.itemGap === 350 && await p.evaluate(() => RP.app.S.itemGap) === 350, await plan());
+  ok('Plan settings: the clearance of this plan is theirs to change', (await plan()).item === 600 && (await plan()).rules.itemGap === 350 && mine.item === 0 && await p.evaluate(() => RP.app.S.itemGap) === 350, await plan());
   await shut(); await p.evaluate(() => RP.settings.phone()); await wait(450);
   await p.locator('.sheet.in [data-row="contrast"]').click(); await wait(300);
   ok('Phone settings: theirs too, and they never go to Arka', await p.evaluate(() => RP.app.S.contrast === true && document.documentElement.classList.contains('hc')) && S.settings.length === 6 && !S.settings.some((x) => 'contrast' in x.body.set));

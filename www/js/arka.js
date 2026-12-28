@@ -355,14 +355,20 @@
     const list = h('div', { class: 'g' });
     // 6.19.1: the rows of the list to come, until it is there
     const note = h('p', { class: 'cap', hidden: true }), rows = RP.motion.rows(5, true);
+    /* 7.0.0 (the fifth improvement round): where the numbers of the new plan come from: the tape, or what the customer says on the phone (plan.told). On site is what a visit needs, without a tap */
+    let told = false;
+    const HOW = h('div', { class: 'pk-how' }), how = () => HOW.replaceChildren(h('div', { class: 'seg', data: { how: 1 } }, [['On site', false], ['By phone', true]].map(([t, v]) => h('button', { class: told === v ? 'on' : '', data: { told: v ? '1' : '0' }, 'aria-pressed': told === v ? 'true' : 'false', text: t, onclick: () => { told = v; how(); } }))),
+      ...(told ? [h('p', { class: 'cap', text: 'What the customer says on the phone. It counts as not measured until the site visit.' })] : []));
+    if (o.how) how();
     const inp = h('input', { type: 'search', placeholder: 'Lead code, name or phone', oninput: () => { clearTimeout(timer); timer = setTimeout(load, 350); } });
     const api = sheet({ title: o.title || 'Select lead', sub: 'Today\'s visits and surveys first', tall: true, content: () => [
+      o.how ? HOW : null,
       h('div', { class: 'field', style: { marginTop: '4px' } }, h('div', { class: 'inp lg-find' }, h('span', { class: 'i', html: icon('search', 18) }), inp)),
       note, rows, list,
-      o.without ? h('div', { class: 'acts pad', style: { marginTop: '16px' } }, h('button', { class: 'bt gy bl', text: 'Continue without a lead', onclick: () => { api.close(); o.without(); } })) : null,
+      o.without ? h('div', { class: 'acts pad', style: { marginTop: '16px' } }, h('button', { class: 'bt gy bl', text: 'Continue without a lead', onclick: () => { api.close(); o.without(told); } })) : null,
       o.without ? h('p', { class: 'cap', text: 'Without a lead a plan is saved on this phone only.' }) : null,
     ] });
-    const row = (l) => h('button', { class: 'c lead', data: { lead: l.code || '' }, onclick: () => { api.close(); o.onPick(l); } },
+    const row = (l) => h('button', { class: 'c lead', data: { lead: l.code || '' }, onclick: () => { api.close(); o.onPick(l, undefined, told); } },
       h('span', { class: 'it soft', html: icon('lead', 18) }),
       // 7.0.0: the name has the whole line, as a plan's on Home; the visit, the survey and the plans are a line of their own (beside the name they broke it in two at 360 px)
       h('div', { class: 'm' },
@@ -437,18 +443,18 @@
   };
   /* New plan: the lead first. A lead with plans in Arka offers them before a new one. */
   K.newPlan = function () {
-    return K.pickLead({ title: 'New plan: select lead', onPick: chosen, without: () => app().newPlanSheet({ free: true }) });
+    return K.pickLead({ title: 'New plan: select lead', how: true, onPick: chosen, without: (told) => app().newPlanSheet({ free: true, told }) });
   };
-  async function chosen(l, facts) {
+  async function chosen(l, facts, told) {
     let f = facts || null;
     if (!f) { try { f = await RP.motion.during(K.lead(l.id), 'Loading lead', 'lead'); } catch (e) { f = null; } }
     const lead = Object.assign({}, l, f || {});
     const plans = (f && f.plans) || [];
-    if (!plans.length) return app().newPlanSheet({ lead });
+    if (!plans.length) return app().newPlanSheet({ lead, told });
     pick({ title: (lead.code || 'This lead') + ': ' + (plans.length === 1 ? '1 saved plan' : plans.length + ' saved plans'), sub: 'Open the saved plan or create a new one.',
       options: plans.slice(0, 6).map((pl) => ({ label: (pl.summary && pl.summary.title ? pl.summary.title + ', saved ' : 'Saved ') + when(Date.parse(pl.updated_at)), sub: [pl.summary && pl.summary.panels ? pl.summary.panels + ' panels, ' + kwText(pl.summary.kwp) : null, pl.updated_by ? 'by ' + pl.updated_by : null].filter(Boolean).join(' · '), icon: 'file', value: pl.id })).map((o, i) => (plans[i].live ? Object.assign(o, { sub: [o.sub, 'From SuryaX, opens as a copy'].filter(Boolean).join(' · ') }) : o))
         .concat([{ label: 'Create new plan', icon: 'plus', value: '' }]),
-      onPick: (v) => (v ? K.bring(v) : app().newPlanSheet({ lead })) });
+      onPick: (v) => (v ? K.bring(v) : app().newPlanSheet({ lead, told })) });
   }
   /* 6.17.5: Start plan on a visit of today (Home): as New plan, Select lead, this lead */
   K.startFor = (l) => chosen(l);

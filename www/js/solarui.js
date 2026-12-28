@@ -59,18 +59,23 @@
     const want = res.want, gain = A.gainOf(), why = st.layoutNote && st.layoutNote.ver === p.updated ? st.layoutNote.text : '';
     const options = { label: 'Options', run: () => P.layoutOptions() }, optimise = { label: 'Optimise', run: () => P.optimise() };
     if (st.busy && !ours.length) return { key: 'busy', value: 'Calculating' };
-    if (!ours.length) return { key: 'none', value: 'No table placed', why, tone: 'att', link: options };
+    // 7.0.0: the clearances typed for this plan are kept, and what they cost is said here
+    const kept = p.solar.structure.kind !== 'prefab' ? '' : [[p.solar.wallGap, 'Parapet clearance'], [p.solar.itemGap, 'Clearance around objects']].filter((x) => x[0]).map(([v, t], i) => (i ? PL.low(t) : t) + ' ' + U.mm(v) + ' mm').join(', ');
+    if (!ours.length) return { key: 'none', value: 'No table placed', why: [why, kept && kept + '.'].filter(Boolean).join(' '), tone: 'att', link: options };
     if (bad.length) return { key: 'unfit', value: bad.length === 1 ? bad[0].name + ' does not fit' : bad.length + ' tables do not fit', tone: 'bad', act: gain && gain.fit ? optimise : null, link: gain && gain.fit ? null : options };
-    if (want !== Infinity && res.count !== want && !st.busy) return { key: 'short', value: res.count + ' of ' + want + ' panels placed', tone: 'att', act: { label: 'Set ' + kwWord(res.kwp), run: () => setTarget({ panels: res.count }) } };
+    if (want !== Infinity && res.count !== want && !st.busy) return { key: 'short', value: res.count + ' of ' + want + ' panels placed', why: kept && kept + '.', tone: 'att', act: { label: 'Set ' + kwWord(res.kwp), run: () => setTarget({ panels: res.count }) } };
+    // 7.0.0: tables that look two ways: the team has to know it, for the inverter
+    const two = st.busy ? '' : R.waysText(res), twoWays = two && two + '.';
     if (locked.length) {
       const loss = gain ? (gain.units >= 10 ? '\u2212' + r10(gain.units) + ' units a year*' : gain.dec > 0 ? gain.dec + ' more shaded, 21 Dec' : '') : '';
-      return { key: 'manual', value: 'Manual', lock: true, note: loss || tablesWord(locked.length) + ' locked', tone: loss ? 'att' : '', act: gain ? optimise : null, link: gain ? null : options };
+      return { key: 'manual', value: 'Manual', lock: true, note: loss || tablesWord(locked.length) + ' locked', why: twoWays, tone: loss ? 'att' : '', act: gain ? optimise : null, link: gain ? null : options };
     }
     // an option selected in Layout options, or tables added and deleted by the person: the sets are theirs, the positions the app's
-    if (Array.isArray(p.solar.sets) && p.solar.sets.length) return { key: 'selected', value: 'Selected', note: st.busy ? 'calculating' : optionName(p, ours.map((g) => g.size).filter(Boolean)).replace(/^\d+ tables? · /, ''), link: options };
+    if (Array.isArray(p.solar.sets) && p.solar.sets.length) return { key: 'selected', value: 'Selected', note: st.busy ? 'calculating' : optionName(p, ours.map((g) => g.size).filter(Boolean)).replace(/^\d+ tables? · /, ''), why: twoWays, link: options };
     // 7.0.0: the size asked needs another wall than the one nearest the south: it is said which way the tables look, and what the other way takes
     const ways = st.busy ? [] : RP.layout.turnedOf(p, res.W, ours), T = st.turned && st.turned.key === A.sizeKey() ? st.turned : null, looks = (d) => d + '\u00b0 ' + RP.sun.compass(d);
-    if (ways.length) { const d0 = RP.layout.directions(p, res.W.house, res.W)[0]; return { key: 'auto', value: 'Auto', note: 'faces ' + (ways.length > 1 ? ways.map((d) => RP.sun.compass(d)).join(' and ') : looks(ways[0])), why: T && d0 != null && T.first < res.count ? 'Facing ' + looks(Math.round(G.norm360(res.W.faces - d0))) + ': ' + (T.first ? T.first + ' of ' + (T.want === Infinity ? res.count : T.want) + ' panels fit.' : 'no table fits.') : '', link: options }; }
+    if (ways.length) { const d0 = RP.layout.directions(p, res.W.house, res.W)[0]; return { key: 'auto', value: 'Auto', note: 'faces ' + (ways.length > 1 ? ways.map((d) => RP.sun.compass(d)).join(' and ') : looks(ways[0])), why: T && d0 != null && T.first < res.count ? 'Facing ' + looks(Math.round(G.norm360(res.W.faces - d0))) + ': ' + (T.first ? T.first + ' of ' + (T.want === Infinity ? res.count : T.want) + ' panels fit.' : 'no table fits.') : twoWays, link: options }; }
+    if (twoWays) return { key: 'auto', value: 'Auto', note: 'faces ' + RP.layout.waysNow(ours).map((x) => RP.sun.compass(x.deg)).join(' and '), why: twoWays, link: options };
     return { key: 'auto', value: 'Auto', note: st.busy ? 'calculating' : shadowFreeAlt() ? 'shadow-free alternative' : 'optimised', link: options };
   };
   const layoutCell = (o, label) => h('div', { class: 'sv-row' + (o.tone ? ' ' + o.tone : ''), data: { lay: o.key } },
@@ -164,7 +169,8 @@
       // 6.20.0: the height it stands at (longer columns: "ASK 9 × 11 ft · HDG"), and the kit it is made of
       pcell('Structure', prefab ? RP.types.nowName(p, A.S) : structName(S), prefab ? RP.types.extText(p) || 'Prefabricated kit' : 'Site-cut · ' + S.rows + (S.rows === 1 ? ' row' : ' rows') + ' · ' + (S.steel === 'hdg' ? 'HDG' : 'GI'), structureSheet, 'structure'),
       pcell('Orientation', s.facing === 'south' ? 'True south' : 'Parallel to walls', 'Azimuth ' + Math.round(az) + '°', orientation, 'orientation'),
-      pcell('Parapet clearance', U.mm(s.wallGap != null ? s.wallGap : A.PS().wallGap) + ' mm', s.wallGap != null ? 'This plan' : 'Default', () => P.clearancePad(), 'clearance')));
+      // (7.0.0: a raised structure goes up to the wall and over it unless this plan keeps a width free: "300 mm, Default" stood here and was kept by nobody)
+      pcell('Parapet clearance', prefab ? (s.wallGap ? U.mm(s.wallGap) + ' mm' : 'None') : U.mm(s.wallGap != null ? s.wallGap : A.PS().wallGap) + ' mm', (prefab ? s.wallGap : s.wallGap != null) ? 'This plan' : 'Default', () => P.clearancePad(), 'clearance')));
     // 6.3.2: the existing panels on the site, each by its number and the building it stands on
     old();
     t.appendChild(h('div', { style: { height: '6px' } }));
@@ -746,6 +752,7 @@
   // this plan's own; the company's value of today and the way back to it: Plan settings
   P.clearancePad = function (back) {
     const s = A.state.plan.solar;
+    if (s.structure.kind === 'prefab') return pad({ back, title: 'Parapet clearance', sub: 'Width kept free along the parapet: panels, steel and civil blocks. 0: none.', value: s.wallGap || 0, min: 0, max: 3000, presets: [0, 300, 450, 600, 900].map((v) => ({ label: v ? U.mm(v) : 'None', value: v, on: (s.wallGap || 0) === v })), grid: true, onDone: (v) => setSolar((x) => { x.wallGap = v || null; }) });
     return pad({ back, title: 'Parapet clearance', sub: 'Parapet to the panels. Panels that pass over the parapet need none.', value: s.wallGap != null ? s.wallGap : A.PS().wallGap, min: 0, max: 3000, presets: [200, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.wallGap = v; }) });
   };
 

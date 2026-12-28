@@ -14,7 +14,7 @@ In each the common ones stand in front, the rest under **More**. The same settin
 
 - **Company settings**, in front: Company, Design link, Design PDF and video, Structure types, Panel models, Cities, Defaults for new plans. Under More: Column spacing, Inverters, Clearances, Sun and generation, Electrical layout. **Pending setup** stands
   first for the CEO while something is not set: column spacing not confirmed, no page address, cities without units per kW.
-- **Plan settings**: Parapet clearance (also a cell of the Solar tab), Clearance around objects, Empty slots, Measurement tolerance, Notes and approval page, Electrical layout; under More the other clearances, and to read: Shade check hours, Units per kW. Where
+- **Plan settings**: Parapet clearance (also a cell of the Solar tab), Clearance around objects (both the plan's own: None until one is typed, then kept by every table, `solar-structure.md`; for a site-cut structure the company's value stands until then), Empty slots, Measurement tolerance, Notes and approval page, Electrical layout; under More the other clearances, and to read: Shade check hours, Units per kW. Where
   a value is not the company's of today, **"Company: 300 mm"** stands under it and one tap takes it.
 - **Phone settings**: the person and Log out, City for new plans, Feet beside mm, Keep the screen on, High contrast; under More: House position locked, Eye height, 3D quality, Guide mode, Backup folder, Videos and design PDFs, Device check, Open-source licences.
 

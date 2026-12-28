@@ -1041,6 +1041,11 @@
     const holes = (w.holes || []).map((h) => G.ccw(h.poly));
     if (w.shape === 'prism') {
       const k = w.kind;
+      // 7.0.0: a concrete tank on its four columns
+      if ((w.b.lift || 0) > 150 && RP.plan.concreteTank(w.b)) {
+        const q = G.inset(G.ccw(w.poly), 150) || w.poly, e = G.edge(G.ccw(w.poly), 0), a = Math.atan2(e.d[1], e.d[0]);
+        add(mesh(merge(q.map((v) => boxAt(v[0], v[1], w.base, 230, 230, w.z0 - w.base, a))), m.pole));
+      }
       if (k === 'ac') {
         const g = extrude(w.poly, w.z0, w.z1); add(mesh(g, m.ac)); add(edges(g, edgeM));
         // the fan behind its grille, on the long face
@@ -1408,8 +1413,10 @@
   /* ---------- 6.18.2: the objects of the eleventh paper (section 6) ----------
      Each inside the size the plan gives it: the engine counts the shade and the fit from that size. A mark of the
      working view (the clearance of a power line, the surround of a rainwater outlet) is no part of a document's
-     picture: workMarks, hidden as the tags of existing panels are. */
-  let workMarks = [];
+     picture: workMarks, hidden as the tags of existing panels are.
+     7.0.0 (the fifth improvement round: a red wire frame stood over the road on the customer's page, in its first picture, without a word): nor of the page (SC.bare, stage.js) */
+  let workMarks = [], bare = false;
+  SC.bare = (v) => { bare = !!v; };
   const workLine = () => mat('workline', () => new T.LineBasicMaterial({ color: '#C8392B', transparent: true, opacity: 0.85 }));
   // a galvanised pipe: darker than the white of a tank's air vent, so that a thin pipe reads on a light roof
   const gi = () => mat('gipipe', () => std('#A3AAB1', { roughness: 0.5, metalness: 0.35 }));
@@ -3020,7 +3027,7 @@
     return [(v.x + 1) * 0.5 * r.width, (1 - v.y) * 0.5 * r.height];
   };
   // 6.18.2: how many marks of the working view the scene carries (the clearance of a power line, an outlet's surround)
-  SC.workMarks = () => workMarks.filter((t) => t.parent).length;
+  SC.workMarks = (seen) => workMarks.filter((t) => t.parent && (!seen || t.visible)).length;
   SC.size = () => { if (shotSize) return shotSize; const r = el.getBoundingClientRect(); return [r.width, r.height]; };
   /* metres on the screen at a point: pixels per mm, for snapping by screen distance */
   SC.pxPerMm = function (x, y, z) {
@@ -3048,7 +3055,7 @@
     // 6.9: the length tags keep their size on the screen in 3D; the flat plan has none
     for (const t of elTags) t.visible = !flatV;
     // 6.18.0: the tag of an existing table shows in the Plan view, the same size on the screen at every zoom
-    for (const t of workMarks) t.visible = true;
+    for (const t of workMarks) t.visible = !bare;
     if (exTags.length) { const hh = flatV ? flatV.half * 2 * 0.034 : 0; for (const t of exTags) { t.visible = !!flatV; if (flatV) t.scale.set(hh * t.userData.ratio, hh, 1); } }
     if (rising) riseStep();
     if (LK.pace) LK.pace.frame(view()); else if (LK.bake) LK.bake.step();

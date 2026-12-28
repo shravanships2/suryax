@@ -547,7 +547,8 @@
   function clearMarks(cls) { marks = marks.filter((m) => { if (cls && m.set !== cls) return true; m.g.remove(); m.chip.remove(); return false; }); }
   ST.mark = (o) => { const m = mark(Object.assign({ kind: 'pin', set: 'pin' }, o)); dirty = true; go(); return m; };
   ST.clearMarks = (set) => { clearMarks(set); dirty = true; go(); };
-  const mmft = (v) => [U.mm(v) + ' mm', U.ft(v)];
+  // (7.0.0: of a design from a phone call no nearer than the words of the page: story.js)
+  const mmft = (v) => (u && u.d && u.d.told ? [U.mm(Math.max(100, Math.round(v / 100) * 100)) + ' mm', U.ft(Math.max(1, Math.round(v / 152.4)) * 152.4)] : [U.mm(v) + ' mm', U.ft(v)]);
   function makeMarks() {
     clearMarks('plan');
     const res = u.res, g = main, dim = (ch, a, b, v, o) => mark(Object.assign({ set: 'plan', kind: 'dim', ch, a, b, text: mmft(v)[0], sub: mmft(v)[1] }, o || {}));
@@ -701,6 +702,7 @@
   };
   function build() {
     const res = u.res;
+    SC.bare(true);   // (the clearance of a power line is a mark for the team)
     SC.build(res, u.plan, { map: true, path: true });
     drawPath();
     SC.setSunMap(u.map.length ? u.map : null, ST.color);
