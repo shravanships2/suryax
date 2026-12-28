@@ -83,7 +83,7 @@
       const all = [...sh.panels.values()].flat(), low = Math.min(...all.map((x) => x.score)), g = R.rangeOf(p, A.S, res);
       t.appendChild(h('div', { class: 'cards yr' },
         cd('Solar access', pc(sh.score), g && pc(g.access[0]) !== pc(g.access[1]) ? pc(g.access[0]).replace('%', '') + ' to ' + pc(g.access[1]) : 'lowest panel ' + pc(low), { data: { y: 'access' } }),
-        cd('Shading loss', (sh.loss * 100).toFixed(1) + '%', 'of annual generation', { data: { y: 'loss' } }),
+        cd('Shading loss', (R.lossOf(res) * 100).toFixed(1) + '%', 'of annual generation', { data: { y: 'loss' } }),
         // (a city without units per kW has no generation, here as everywhere)
         res.units == null ? null : cd('Generation*', r10(res.units), g && g.units ? r10(g.units[0]) + ' to ' + r10(g.units[1]) + ' units' : 'units a year', { data: { y: 'units' }, onclick: () => RP.solarui.generation() }),
         res.units == null ? null : cd('Specific yield*', U.num(Math.round(res.units / res.kwp)), 'units per kW a year', { data: { y: 'yield' } })));

@@ -964,7 +964,7 @@ async function build66(T) {
   await p.evaluate((id) => { RP.app.setTab('build'); RP.app.select({ kind: 'block', id }); }, tw.id); await wait(600);
   await T.cell('Distance from the house').click(); await p.waitForSelector('.sheet.in .sheet-head .small', { timeout: 15000 }).catch(() => {}); await wait(300);
   const pad = await p.evaluate(() => ({ sub: (document.querySelector('.sheet.in .sheet-head .small') || {}).textContent, link: (document.querySelector('.sheet.in .kp-link button') || {}).textContent }));
-  ok('its pad says what is measured, with How to measure', pad.sub === 'Shortest gap, outer wall of the house to its nearest side.' && pad.link === 'How to measure', pad);
+  ok('its pad says what is measured, with How to measure', pad.sub === 'Shortest gap from the outer wall' && pad.link === 'How to measure', pad);
   await T.press(['2', '0']); await calm();
   const tw2 = await p.evaluate((id) => RP.plan.fromHouse(RP.app.state.res.W, RP.app.block(id)), tw.id);
   ok('20 m typed: 20 m from our house, the direction kept', Math.abs(tw2.d - 20000) <= 2 && Math.abs(((tw2.bearing - tw.b + 540) % 360) - 180) < 0.3, [tw, tw2]);
@@ -3153,15 +3153,16 @@ async function build6160(T) {
   a = await now();
   ok('ZAM: a 14-panel table, an 8 and a 6-panel set joined', a.t[0].size.split('+').sort().join() === '2x3,2x4' && a.t[0].ok, a.t);
 
-  // ---- Sizes that fit (was Fit check): with the tables placed, or the empty roof
+  // ---- Sizes that fit (was Fit check): the empty roof (7.0.0: first), or with the tables placed
   await T.open('demo=1&example=tight&tab=solar'); await calm();
   await p.locator('#tray [data-act="fit"]').click(); await wait(900);
   const rows = () => p.evaluate(() => ({ title: document.querySelector('.sheet.in h2').textContent, on: [...document.querySelectorAll('.sheet.in .chip.on')].map((x) => x.textContent), rows: [...document.querySelectorAll('.sheet.in button.kv')].map((x) => x.querySelector('.k').firstChild.textContent + ': ' + x.querySelector('.vv').textContent + ' · ' + x.querySelector('.why').textContent) }));
   s = await rows();
-  ok('Sizes that fit, with the tables placed: a 6-panel table more does not fit', s.title === 'Table sizes that fit' && s.on.some((x) => /^With the tables? placed$/.test(x)) && /^6-panel table: Does not fit/.test(s.rows[1]) && s.rows.length === 9, s);
-  await p.locator('.sheet.in [data-roof="empty"]').click(); await wait(900);
+  ok('Sizes that fit, on the empty roof: the 4 and the 6-panel tables fit, from 8 panels up the mm that are missing', s.title === 'Table sizes that fit' && s.on.includes('Empty roof') && /^4-panel table: Fits · Margin/.test(s.rows[0]) && /^6-panel table: Fits · Margin/.test(s.rows[1]) && /^8-panel table: Does not fit · Civil blocks need 4,890 across, roof has 4,380$/.test(s.rows[2]) && s.rows.length === 9, s);
+  await p.locator('.sheet.in [data-roof="beside"]').click(); await wait(900);
   s = await rows();
-  ok('on the empty roof: the 4 and the 6-panel tables fit, from 8 panels up the mm that are missing', s.on.includes('Empty roof') && /^4-panel table: Fits · Margin/.test(s.rows[0]) && /^6-panel table: Fits · Margin/.test(s.rows[1]) && /^8-panel table: Does not fit · Civil blocks need 4,890 across, roof has 4,380$/.test(s.rows[2]) && s.rows.length === 9, s);
+  ok('with the tables placed: a 6-panel table more does not fit', s.on.some((x) => /^With the tables? placed$/.test(x)) && /^6-panel table: Does not fit/.test(s.rows[1]) && s.rows.length === 9, s);
+  await p.locator('.sheet.in [data-roof="empty"]').click(); await wait(900);
   await p.locator('.sheet.in button.kv', { hasText: /^4-panel table/ }).click(); await wait(400); await calm();
   a = await now();
   ok('a size selected there takes the place of the tables on the roof; the system size follows', a.t.length === 1 && a.t[0].size === '2x2' && a.t[0].ok && a.t[0].locked === 'pos' && (await p.evaluate(() => RP.app.state.res.count === RP.app.state.res.want)), a.t);

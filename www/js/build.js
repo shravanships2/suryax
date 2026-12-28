@@ -241,7 +241,7 @@
     // a table: its outline on the roof as a thing
     table: (g, d) => dimDist({ poly: g.foot, base: g.base, h: 600, parent: 1 }, d) };
   B.pads = { side: (...a) => typeSide(...a), height: (...a) => typeHeight(...a), dist: (...a) => typeDist(...a), dia: (...a) => typeDia(...a), parapet: (...a) => typeParapet(...a), distance: (...a) => distancePad(...a), direction: (...a) => directionSheet(...a) };
-  B.roofEdge = (w) => roofEdge(w); B.copy = (w) => copy(w); B.del = (w) => del(w);
+  B.roofEdge = (w, done) => roofEdge(w, done); B.copy = (w) => copy(w); B.del = (w) => del(w);
   const runWord = (run) => [run.of > 1 ? run.at + ' of ' + run.of : '', run.how || ''].filter(Boolean).join(' · ');
   /* To measure, Start: every pending number of the plan in the order of the list (the order of a survey, what can
      shade panels first), each row as the numbers it holds. Not in a run: the surroundings not entered yet (a question,
@@ -401,15 +401,19 @@
     const W2 = PL.world(q, A.S), w2 = W2.by.get(w.id), bad = PL.misfit(W2, w2);
     if (!bad) return { ok: true, d: [0, 0] };
     const d = bad.kid ? null : PL.freeSpot(W2, PL.wallsOf(w2).map((v) => v.slice()), w2.parent, ids, { room: !!w.k.room, wallsOnly: PL.soft(w), step: 50 });
-    return d && Math.hypot(d[0], d[1]) <= 600 ? { ok: true, d } : { ok: false, why: PL.misfitText(bad, { short: true }) };
+    return d && Math.hypot(d[0], d[1]) <= 600 ? { ok: true, d, why: PL.misfitText(bad, { short: true }) } : { ok: false, why: PL.misfitText(bad, { short: true }) };
   }
-  /* a tank's litres give it a typical size. 6.14.1: a larger tank that would stand past a wall or in another's place
-     is moved in by up to 600, else it is not taken and the reason is said */
-  function setLitres(w, v) {
-    const r = w.parent ? tryFit(w, (x) => { x.d = PL.LITRES[v][0]; }) : { ok: true, d: [0, 0] };
-    if (!r.ok) { say(w, U.num(Number(v)) + ' L does not fit here: ' + r.why + '. Move the tank first.'); return; }
-    setBlock(w.id, (x, p) => { x.litres = v; x.d = PL.LITRES[v][0]; x.h = PL.LITRES[v][1]; if (x.m) { delete x.m.d; delete x.m.h; } if (r.d[0] || r.d[1]) PL.moveBy(p, [x.id].concat(PL.descendants(p, x.id)), r.d[0], r.d[1]); });
+  /* 7.0.0 (the first improvement round: 200 LPD chosen after the distances were typed, and 500 from the right wall stood there as 300): a new size that is chosen grows away from the two walls the thing is
+     measured from (heldBy). Where it then stands in another's place: one whose place is not measured is moved to a free place up to 600 away, a measured one stays as it was and the reason is said */
+  function resize(w, change, name, o) {
+    const held = PL.heldBy(A.state.res.W, w), put = (x, p) => { change(x, p); if (held.length) PL.holdTo(p, A.S, x.id, held); };
+    const r = w.parent ? tryFit(w, put) : { ok: true, d: [0, 0] }, moved = r.ok && (r.d[0] || r.d[1]);
+    if (!r.ok || (moved && w.b.m && w.b.m.pos)) { say(w, name + ' does not fit here: ' + (r.why || 'the distances leave less room') + '. Check its position first.'); return false; }
+    setBlock(w.id, (x, p) => { put(x, p); if (moved) PL.moveBy(p, [x.id].concat(PL.descendants(p, x.id)), r.d[0], r.d[1]); }, o);
+    return true;
   }
+  /* a tank's litres give it a typical size */
+  function setLitres(w, v) { resize(w, (x) => { x.litres = v; x.d = PL.LITRES[v][0]; x.h = PL.LITRES[v][1]; if (x.m) { delete x.m.d; delete x.m.h; } }, U.num(Number(v)) + ' L'); }
   /* a thing that stands past a wall or in another's place (a plan made before) is put on the free place nearest to it */
   function moveInside(w) {
     const W = A.state.res.W, ids = [w.id].concat(PL.descendants(A.state.plan, w.id));
@@ -586,14 +590,23 @@
     heater: [{ key: 'swh100', label: '100 LPD', l: 1400, w: 1900, h: 1400 }, { key: 'swh200', label: '200 LPD', l: 2400, w: 1900, h: 1400 }, { key: 'swh300', label: '300 LPD', l: 3200, w: 1900, h: 1400 }],
   };
   B.USUAL = USUAL;
-  /* the size of a usual model, about the middle of the thing, its turn kept; the three numbers count as known */
-  function setUsual(w, u) {
-    setBlock(w.id, (x) => {
-      const c = G.centroid(x.pts), e = G.edge(G.ccw(x.pts), 0), a = Math.atan2(e.d[1], e.d[0]);
-      x.pts = G.round(G.rect(c[0], c[1], u.l, u.w, a)); x.h = u.h; x.usual = u.key;
-      x.m = Object.assign({}, x.m, { e0: 'usual', e1: 'usual', h: 'usual' });
-    });
-  }
+  /* the size of a usual model, its turn and its distances kept; the three numbers count as known */
+  const toUsual = (x, u) => {
+    const c = G.centroid(x.pts), e = G.edge(G.ccw(x.pts), 0), a = Math.atan2(e.d[1], e.d[0]);
+    x.pts = G.round(G.rect(c[0], c[1], u.l, u.w, a)); x.h = u.h; x.usual = u.key;
+    x.m = Object.assign({}, x.m, { e0: 'usual', e1: 'usual', h: 'usual' });
+  };
+  B.toUsual = toUsual;
+  const setUsual = (w, u) => resize(w, (x) => toUsual(x, u), u.label);
+  /* 7.0.0: a solar water heater of any litres a day from 100 to 300: its length between the ones of the three usual models, as they were worked out by their tubes (open point 337) */
+  B.heaterOf = (v) => { const l = USUAL.heater, i = v <= 200 ? 0 : 1, a = l[i], b = l[i + 1], k = (v - 100 * (i + 1)) / 100; return Object.assign({}, a, { key: 'swh' + v, label: v + ' LPD', l: Math.round((a.l + (b.l - a.l) * k) / 10) * 10 }); };
+  /* 7.0.0: asked before its place, as the litres of a tank: the size was found on the card only, after the distances */
+  B.heaterPad = function (w, run) {
+    const now = /^swh(\d+)$/.exec(w.b.usual || ''), at = now ? Number(now[1]) : 200;
+    pad({ run, dim: () => { const x = A.block(w.id); return x && dimSide(x, 0); }, kind: 'int', unit: 'LPD', title: 'Capacity of ' + PL.theName(w.label), hint: 'Litres per day, on its plate', value: at, min: 100, max: 300, grid: true, presets: [100, 200, 300].map((v) => ({ label: String(v), value: v, on: at === v })),
+      live: (v) => { if (v == null || v < 100 || v > 300) return ''; const u = B.heaterOf(Math.round(v)); return whole(U.mm(u.l), U.mm(u.w)) + ' mm'; },
+      onDone: (v) => setBlock(w.id, (x, p) => { const held = PL.heldBy(A.state.res.W, w); toUsual(x, B.heaterOf(v)); if (held.length) PL.holdTo(p, A.S, x.id, held.map((q) => ({ i: q.i, d: Math.max(0, q.d) }))); }, { after: run && run.then }) });
+  };
   /* ---------- 6.14.2 (fifth paper, 3.7; P7 of the seventh paper, 16 Dec): one order on every card. The head; Size, in
      three cells; Position, from two walls and turned; what only this kind has, under its own heading; More; Turn, Copy,
      Delete in their place. The 3D view keeps its size ---------- */
@@ -718,9 +731,10 @@
         const bbx = G.bbox(pts), cx = (bbx[0] + bbx[2]) / 2, cy = (bbx[1] + bbx[3]) / 2, word = x.label.replace(/ \(.*\)$/, '');
         if (bbx[2] - bbx[0] > word.length * 6.6 + 4 && bbx[3] - bbx[1] > 14) svg += '<text x="' + f(cx) + '" y="' + f(cy + 4.2) + '" text-anchor="middle" font-family="Inter" font-weight="600" font-size="12" fill="#5C5446">' + word.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>';
       }
+      if (A.state.plan.site.faces != null) {
       const nb = PL.vecOf(Wd, 0), a0 = P([0, 0]), a1 = P([nb[0] * 1000, nb[1] * 1000]), L = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1, u = [(a1[0] - a0[0]) / L, (a1[1] - a0[1]) / L];
       const nx = W2 - 30, ny = 30, t0 = [nx - u[0] * 11, ny - u[1] * 11], t1 = [nx + u[0] * 11, ny + u[1] * 11];
-      svg += '<line x1="' + f(t0[0]) + '" y1="' + f(t0[1]) + '" x2="' + f(t1[0]) + '" y2="' + f(t1[1]) + '" stroke="#C0392B" stroke-width="2.2" stroke-linecap="round"/><circle cx="' + f(t1[0]) + '" cy="' + f(t1[1]) + '" r="2.6" fill="#C0392B"/><text x="' + f(nx + u[0] * 21) + '" y="' + f(ny + u[1] * 21 + 4) + '" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" fill="#C0392B">N</text>';
+      svg += '<line x1="' + f(t0[0]) + '" y1="' + f(t0[1]) + '" x2="' + f(t1[0]) + '" y2="' + f(t1[1]) + '" stroke="#C0392B" stroke-width="2.2" stroke-linecap="round"/><circle cx="' + f(t1[0]) + '" cy="' + f(t1[1]) + '" r="2.6" fill="#C0392B"/><text x="' + f(nx + u[0] * 21) + '" y="' + f(ny + u[1] * 21 + 4) + '" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" fill="#C0392B">N</text>'; }
     }
     if (o.front) svg += '<text x="' + f(W2 / 2) + '" y="' + (H2 - 2) + '" text-anchor="middle" font-family="Inter" font-weight="600" font-size="12" letter-spacing=".6" fill="#6B6F78">FRONT</text>';
     return svg + '</svg>';
@@ -783,7 +797,8 @@
      any wall or walls to convert it into railing"; "we can have parapet on the mumty too ... 1,2 layers of bricks in
      height or maybe more or they can be any thick"); sections of another height (a stretch taller or lower) */
   const PAR_H = [{ label: '1 course of brick · 100', value: 100 }, { label: '2 courses · 200', value: 200 }].concat([300, 600, 900, 1050].map((x) => ({ label: U.mm(x) + ' · ' + U.ft(x), value: x })));
-  function roofEdge(w0) {
+  // done: when the sheet is closed (it was opened from the parapet's pad of a new plan)
+  function roofEdge(w0, done) {
     const id = w0.id;
     const tidy = (par, n) => {
       if (Array.isArray(par.hs) && (par.hs.length !== n || par.hs.every((v) => v == null))) delete par.hs;
@@ -808,8 +823,9 @@
       }
       return null;
     };
-    const setPar = (fn) => setBlock(id, (y) => { const n = y.pts.length, fresh = !y.par; y.par = Object.assign(low ? { h: 200, t: 115 } : { h: A.S.parapetH, t: A.S.parapetT }, y.par || {}); if (fresh) y.par.hs = new Array(n).fill(0); fn(y.par, n); tidy(y.par, n); y.m = Object.assign({}, y.m, { par: 1 }); });
-    sheet({ title: 'Roof edge', sub: w0.label, content: (api) => {
+    // (7.0.0: its height counts as known once a height was typed, or where no wall has a parapet of brick: a railing chosen for one side left the standard 900 of the others as if it were measured)
+    const setPar = (fn, typed) => setBlock(id, (y) => { const n = y.pts.length, fresh = !y.par; y.par = Object.assign(low ? { h: 200, t: 115 } : { h: A.S.parapetH, t: A.S.parapetT }, y.par || {}); if (fresh) y.par.hs = new Array(n).fill(0); fn(y.par, n); tidy(y.par, n); if (typed || !y.pts.some((_, i) => (y.par.ks || [])[i] !== 'rail' && ((y.par.hs || [])[i] != null ? y.par.hs[i] : y.par.h) > 0)) y.m = Object.assign({}, y.m, { par: 1 }); });
+    sheet({ title: 'Roof edge', sub: w0.label, onClose: () => { if (done) done(); }, content: (api) => {
       const w = A.block(id) || w0, b = w.b, n = w.poly.length, E = w.par ? w.par.edges : null, R = PL.railOf(b.par), W = A.state.res.W;
       const kindOf = (i) => (!E ? 'none' : E[i].rail ? 'rail' : E[i].wall > 0 ? (E[i].open ? 'open' : 'par') : 'none');
       const ch = b.ch || {}, hasCh = (i) => ch.out > 0 && (!Array.isArray(ch.es) || ch.es.length !== n || !!ch.es[i]);
@@ -820,12 +836,12 @@
         h('div', { class: 'edgekey', html: '<i class="k1"></i>Parapet <i class="k2"></i>Railing <i class="k3"></i>Section <i class="k4"></i>None' }))];
       const M = PL.measured(w);
       for (let i = 0; i < n; i++) {
-        const e = G.edge(w.poly, i), kd = kindOf(i), face = RP.sun.compass(PL.bearingOf(W, e.n));
+        const e = G.edge(w.poly, i), kd = kindOf(i), face = A.state.plan.site.faces == null ? '' : RP.sun.compass(PL.bearingOf(W, e.n)) + ' · ';
         // 7.0.0, a part of a roof: where the roof goes on there is no edge to set
-        if (M.sides[i].goes) { out.push(h('div', { class: 'lbl edgel', data: { goes: i } }, h('span', { text: PL.wallTag(w, i) + ' · ' + face + ' · the roof continues' }))); continue; }
+        if (M.sides[i].goes) { out.push(h('div', { class: 'lbl edgel', data: { goes: i } }, h('span', { text: PL.wallTag(w, i) + ' · ' + face + 'the roof continues' }))); continue; }
         const val = kd === 'rail' ? U.mm(R.h) : kd === 'par' || kd === 'open' ? U.mm(E[i].wall) + (E[i].secs ? ' · section' : '') : E && E[i].secs ? 'section' : 'None';
-        out.push(h('div', { class: 'lbl edgel' }, h('span', { text: PL.wallTag(w, i) + ' · ' + face + ' · ' + U.mm(Math.round(M.sides[i].len)) + (M.inside && !M.part ? ' inside' : ' long') }),
-          kd === 'par' || kd === 'open' ? h('button', { class: 'lk', text: val, onclick: () => pad({ back: api, title: 'Parapet, ' + PL.wallName(w, i), usual: [300, 1500], usualName: 'a parapet height', sub: 'Roof surface to the top of the parapet.', value: E[i].wall, min: 50, max: 3000, presets: PAR_H, onDone: (x) => setPar((par, nn) => { par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); par.hs[i] = x === par.h ? null : x; }) }) }) : h('span', { class: 'ev', text: val })));
+        out.push(h('div', { class: 'lbl edgel' }, h('span', { text: PL.wallTag(w, i) + ' · ' + face + U.mm(Math.round(M.sides[i].len)) + (M.inside && !M.part ? ' inside' : ' long') }),
+          kd === 'par' || kd === 'open' ? h('button', { class: 'lk', text: val, onclick: () => pad({ back: api, title: 'Parapet, ' + PL.wallName(w, i), usual: [300, 1500], usualName: 'a parapet height', sub: 'Roof surface to the top of the parapet.', value: E[i].wall, min: 50, max: 3000, presets: PAR_H, onDone: (x) => setPar((par, nn) => { par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); par.hs[i] = x === par.h ? null : x; }, true) }) }) : h('span', { class: 'ev', text: val })));
         out.push(h('div', { class: 'chips', data: { wall: i } },
           chip('Parapet', kd === 'par', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = null; par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); if (par.hs[i] === 0) par.hs[i] = null; if (!(par.h > 0)) par.h = low ? 200 : A.S.parapetH; }), 'par'),
           // 7.0.0: a parapet with openings (jali): the sun comes through its open share
@@ -845,7 +861,7 @@
       if (E && E.some((e) => !e.rail && e.wall > 0)) {
         out.push(h('div', { class: 'lbl', text: 'Parapet' }));
         out.push(h('div', { class: 'g' },
-          kv('Height', U.mm(b.par.h || 0) + ' mm', () => pad({ back: api, title: 'Parapet height', sub: 'Roof surface to the top. All walls without a height of their own.', value: b.par.h || A.S.parapetH, min: 50, max: 3000, presets: PAR_H, onDone: (x) => setPar((par) => { par.h = x; }) }), 'parh'),
+          kv('Height', U.mm(b.par.h || 0) + ' mm', () => pad({ back: api, title: 'Parapet height', sub: 'Roof surface to the top. All walls without a height of their own.', value: b.par.h || A.S.parapetH, min: 50, max: 3000, presets: PAR_H, onDone: (x) => setPar((par) => { par.h = x; }, true) }), 'parh'),
           kv('Thickness', U.mm(b.par.t || A.S.parapetT) + ' mm', () => pad({ back: api, title: 'Parapet thickness', sub: 'Half brick: about 115. One brick: about 230.', value: b.par.t || A.S.parapetT, min: 50, max: 600, presets: [115, 150, 230, 250].map((x) => ({ label: U.mm(x), value: x })), onDone: (x) => setPar((par) => { par.t = x; delete par.ts; }) }), 'part'),
           E.some((e) => e.open) ? kv('Open share', Math.round(PL.openOf(b.par) * 100) + '%', () => pad({ back: api, kind: 'int', unit: '%', title: 'Open share', sub: 'Openings, share of the wall face.', value: Math.round(PL.openOf(b.par) * 100), min: 5, max: 90, presets: [20, 30, 40, 50].map((x) => ({ label: x + '%', value: x })), onDone: (x) => setPar((par) => { par.open = x; }) }), 'open') : null));
       }
@@ -947,7 +963,7 @@
   function tankCard(t, w) {
     const st = A.state, b = w.b, m = b.m || {}, W = st.res.W, P = PL.pipeOf(w), r = (b.d || 1000) / 2;
     const size = [C.line('size', [
-      cell('Diameter', lnOf(U.mm(b.d), m.d ? ftOf(b.d) : 'standard'), () => pad({ title: acrossOf(w), sub: 'Outside to outside, at its widest.', value: b.d, min: 200, max: 6000, check: w.parent ? fitCheck(w, b.d, (x, p, v) => { x.d = v; }, 2) : null, onDone: (v) => setBlock(b.id, (x) => { x.d = v; x.m = Object.assign({}, x.m, { d: 1 }); }) }), m.d ? '' : 'ask'),
+      cell('Diameter', lnOf(U.mm(b.d), m.d ? ftOf(b.d) : 'standard'), () => pad({ title: acrossOf(w), sub: 'Outside to outside, at its widest.', value: b.d, min: 200, max: 6000, check: w.parent ? fitCheck(w, b.d, (x, p, v) => round1(w, x, p, v)) : null, onDone: (v) => setBlock(b.id, (x, p) => { round1(w, x, p, v); x.m = Object.assign({}, x.m, { d: 1 }); }) }), m.d ? '' : 'ask'),
       cell('Height', lnOf(U.mm(w.h), m.h ? ftOf(w.h) : 'standard'), () => typeHeight(w), m.h ? '' : 'ask'),
       cell('Capacity', lnOf(U.num(b.litres || 1000) + ' L', 'standard size'), () => pick({ title: 'Tank capacity', sub: 'Sets the standard diameter and height.', options: Object.keys(PL.LITRES).map((l) => ({ label: U.num(Number(l)) + ' L', sub: '⌀ ' + U.mm(PL.LITRES[l][0]) + ' × ' + U.mm(PL.LITRES[l][1]), value: +l, on: +l === (b.litres || 1000) })), onPick: (v) => setLitres(w, v) }))])];
     const own = [], up = [];
@@ -1483,7 +1499,7 @@
       const W2 = PL.world(q, A.S), w2 = W2.by.get(w.id), bad = PL.misfit(W2, w2);
       if (!bad) return { ok: true, d: [0, 0] };
       const d = bad.kid ? null : PL.freeSpot(W2, PL.wallsOf(w2).map((v) => v.slice()), w2.parent, ids, { room: !!w.k.room, wallsOnly: PL.soft(w), step: 50 });
-      return d && Math.hypot(d[0], d[1]) <= 600 ? { ok: true, d } : { ok: false, why: PL.misfitText(bad, { short: true }) };
+      return d && Math.hypot(d[0], d[1]) <= 600 ? { ok: true, d, why: PL.misfitText(bad, { short: true }) } : { ok: false, why: PL.misfitText(bad, { short: true }) };
     };
     const turn = (deg) => {
       const r = tryTurn(deg);

@@ -147,13 +147,24 @@
     const t = y.panels + (y.panels === 1 ? ' panel' : ' panels') + ' shaded, ' + whenText(y);
     return { state: 'shade', n: y.panels, days: y.days, text: t, short: t, client: 'Up to ' + y.panels + ' of ' + res.count + ' panels partly shaded, ' + whenText(y) };
   }
-  /* the shade as whoever gets the design reads it, on the document, in the message, in the video: { ok, text }, the main line; null without panels. year (the annual analysis), when it is
-     there: a wide thin line of the arrester alone is named, as since 6.7 */
+  /* the share of a year's units lost to shade, 0 to 1: the one number of the Sun tab, the Generation sheet, the document and the customer's line (they showed 7.2% and 7.3% of one plan). By the units, month
+     by month, where they are known; else by the light. null before the shade is counted */
+  const lossOf = (res) => (res.gen && res.gen.dir > 0 && res.gen.units != null ? Math.max(0, 1 - res.gen.units / res.gen.dir) : res.shade && res.shade.loss != null ? res.shade.loss : null);
+  /* the shade as whoever gets the design reads it, on the document, in the message, in the video: { ok, text, short (for one line) }, the main line; null without panels. year (the annual analysis), when it
+     is there: a wide thin line of the arrester alone is named, as since 6.7.
+     7.0.0 (the first improvement round: "Up to 4 of 8 panels partly shaded, 26 Oct to 1 Mar and 18 Mar to 15 Sep" read as half the panels in shade for ten months; it was half an hour in the morning for most
+     of that time, and 7% of the year): what shades them, at which hours and months, and what it takes of the year. "Up to 4 of 8 panels partly shaded by the right neighbour, 9 am to 10:40 am, late October to
+     early March. 7% of the year's units, already counted" */
   function clientLine(plan, S0, res, year) {
     if (!res || !res.count || !res.shade) return null;
     yearOf(plan, S0, res);
     const L = mainLine(plan, S0, res), yl = L.state === 'ok' && year ? yearLine(year, own(plan, S0), true) : null;
-    return { ok: L.state === 'ok', text: yl && yl.line ? yl.text : L.client };
+    if (L.state !== 'shade') { const text = yl && yl.line ? yl.text : L.client; return { ok: L.state === 'ok', text, short: text }; }
+    const loss = lossOf(res), cost = loss == null ? '' : (loss < 0.01 ? 'less than 1%' : Math.round(loss * 100) + '%') + (res.units == null ? ' of the year\'s sun' : ' of the year\'s units'), head = 'Up to ' + L.n + ' of ' + res.count + ' panels partly shaded';
+    // what throws it: the thing that takes the most (panels x minutes x days), and a second one that takes a third of that or more; a smaller rest is "mostly"
+    const all = year ? year.objects.filter((o) => !o.thin && o.name).map((o) => ({ o, w: o.panels * o.minutes * o.days })).sort((a, b) => b.w - a.w) : [], main = all.filter((x) => x.w >= all[0].w / 3).slice(0, 2).map((x) => x.o);
+    const by = main.map((o) => PL.theName(o.name) + ', ' + hourText(o.from) + ' to ' + hourText(o.to)).join(', and '), when = main.length === 1 ? (main[0].days >= 365 ? 'every day' : periodsText(main[0].periods, true).replace(/^./, (c) => c.toLowerCase())) : '';
+    return { ok: false, short: head + (cost ? ', ' + cost : ''), text: head + (main.length ? (all.length > main.length ? ', mostly by ' : ' by ') + by + (when ? ', ' + when : '') : ', ' + whenText(res.year)) + (cost ? '. ' + cap(cost) + (res.units == null ? '' : ', already counted') : '') };
   }
 
   /* 6.16.0 (docs/archive/build-notes.md, 6.16.0: the margin said): the results with every height not measured as much taller, then
@@ -206,6 +217,12 @@
         // 6.11: a civil block nearer a tank or its pipe than App settings keep: for the team, not the customer's PDF
         const nn = (g.fit.near || []).slice().sort((a, b) => a.d - b.d)[0];
         if (nn) add('warn', 'Civil block ' + nn.leg + ' of ' + g.name + ' is ' + U.mm(nn.d) + ' mm from ' + PL.theName(nn.label) + '; ' + U.mm(S.tankGap != null ? S.tankGap : 20) + ' mm clearance is required for casting.' + ((g.fit.near.length > 1) ? ' The same for ' + (g.fit.near.length - 1) + ' more block' + (g.fit.near.length > 2 ? 's' : '') + '.' : ''), { table: g.id, team: true }, 'Civil block too close to ' + PL.theName(nn.label));
+        // 7.0.0: and one so close to a wall or a thing that a tape being 20 mm off undoes the design: only where the table has no room to be shifted (by 100 mm at the most), or the crew does that on the day
+        const rm = SO.roomOf(g, W, SO.TAPE - 0.5);
+        if (rm && !SO.shiftable(plan, g, W, S, res.tables)) {
+          const w = rm.to.wall, by = rm.to.label ? PL.theName(rm.to.label) : w == null ? 'the edge of the roof' : (g.surf.par && g.surf.par.edges[w] && g.surf.par.edges[w].h > 0 ? 'the parapet of ' : 'the edge at ') + PL.theWall(g.surf, w);
+          add('warn', 'Civil block ' + rm.leg + ' of ' + g.name + ' has ' + U.mm(Math.round(rm.d)) + ' mm clearance to ' + by + ', and the table cannot be shifted. Measure that length again.', { table: g.id, team: true }, 'Clearance ' + U.mm(Math.round(rm.d)) + ' mm at ' + by);
+        }
       }
     }
     /* 7.0.0: the customer's own solar equipment in the shade of our panels: his water heater (under a table, or in shade for 15% of the hours from 9 to 3 on the check day or more) and
@@ -848,6 +865,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { doorWalls, toReview, placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { doorWalls, toReview, placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, lossOf, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

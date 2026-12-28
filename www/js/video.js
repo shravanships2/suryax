@@ -358,7 +358,7 @@
     const sh = res.shade, line = R.clientLine(p, A.S, res, year);
     y += 28;
     if (line) {
-      const ok = line.ok, st = line.text;
+      const ok = line.ok, st = line.short;
       const px = fit(ctx, st, 600, 17.5, W - 56);
       const pw = Math.min(W, ctx.measureText(st).width + 56);
       ctx.fillStyle = ok ? '#E7F3E8' : '#FFF4DB'; rounded(ctx, M, y, pw, 40, 20); ctx.fill();

@@ -431,9 +431,10 @@
     else {
       A.evaluate();
       // tables the app placed that no longer fit are laid out again, round the locked ones
-      if (!o.keepPanels && state.res.ours.some((g) => !g.fit.ok && !g.t.locked)) A.placePanels({ quiet: true, noUndo: true });
+      if (!o.keepPanels && state.res.ours.some((g) => !g.fit.ok && !g.t.locked)) A.placePanels({ quiet: true, noUndo: true, had: state.res.count });
       // 7.0.0: while a new plan is built up the tables are laid out behind it, once the numbers of a thing are in
       else if (o.keepPanels && RP.adding.first1() && state.plan.made.r && layoutKey(state.plan) !== state.laidKey) laySoon();
+      else if (!o.keepPanels) betterSoon();
     }
     A.save();
     A.gainLater();
@@ -452,6 +453,51 @@
   }
   /* the tables that are due, now: also when a tab that shows them is opened */
   A.layNow = function () { if (!state.layDue) return; clearTimeout(layT); state.layDue = false; A.placePanels({ quiet: true, noUndo: true }); };
+  /* 7.0.0 (the first improvement round: a width typed 4,400 took two panels away, typed back to 4,300 they did not come back, and "Auto, optimised" stood beside it): after a change of the roof, of what stands on
+     it or round it, the automatic layout is worked out again behind the plan and taken where it is better: more panels of the size that is asked, or half a percent more units a year (the layout's own NEAR). Not
+     where a table is locked: that one is the person's. A plan that is only opened stays as it was sent */
+  let betT = 0, betJob = 0;
+  // the plan as far as a layout depends on it: without what is only seen or said of a block (its colours and windows, its name, what of it was measured)
+  const SAID = ['m', 'look', 'open', 'openings', 'wall', 'finish', 'name', 'how', 'usual', 'dir'];
+  const roofKey = (p) => layoutKey(Object.assign({}, p, { blocks: p.blocks.map((b) => { const x = Object.assign({}, b); for (const k of SAID) delete x[k]; return x; }) }));
+  const autoNow = (p) => !!p && p.solar.mode !== 'hand' && !p.tables.some((t) => t.ours !== false && t.locked);
+  function betterSoon() {
+    clearTimeout(betT); betJob++; state.better = false;
+    if (!autoNow(state.plan) || !state.plan.tables.some((t) => t.ours !== false) || roofKey(state.plan) === state.laidRoof) return;
+    state.better = true;
+    betT = setTimeout(() => {
+      if (!state.plan || !state.better) return;
+      if (state.screen !== 'edit' || state.busy || RP.ui.sheetOpen() || state.mode || RP.edit.dragging() || hands()) { betterSoon(); return; }
+      betterNow();
+    }, 700);
+  }
+  async function betterNow() {
+    const job = ++betJob, key = roofKey(state.plan), p = PL.clone(state.plan), off = () => job !== betJob || !state.plan || roofKey(state.plan) !== key;
+    const count = (q) => { const r = R.evaluate(q, A.S); R.shadeOf(q, A.S, r); return r; };
+    let r = null, now = null, next = null;
+    try { r = await RP.layout.place(p, A.S, { pause: () => between(off), cancelled: off }); if (r && !off()) { now = count(PL.clone(state.plan)); next = count(p); } } catch (e) { console.log('ROOFAPP error layout ' + (e && e.stack)); r = null; }
+    if (off() || state.busy) return;
+    // nothing changes under an open sheet or a finger
+    if (r && (RP.ui.sheetOpen() || state.mode || RP.edit.dragging() || hands())) { betterSoon(); return; }
+    state.better = false;
+    if (!r) return;
+    state.laidRoof = key;
+    const made = (x) => (x.units != null ? x.units : x.shade ? x.shade.score * x.count : x.count), more = next.count - now.count;
+    if (!(next.ours.every((g) => g.fit.ok) && (more > 0 || (more === 0 && made(next) > made(now) * (1 + RP.layout.NEAR))))) return;
+    state.plan.tables = state.plan.tables.filter((t) => t.ours === false).concat(p.tables.filter((t) => t.ours !== false));
+    took(r); RP.solar.syncMode(state.plan); state.plan.updated = new Date().toISOString();
+    if (state.sel && state.sel.kind === 'table' && !state.plan.tables.some((t) => t.id === state.sel.id)) state.sel = null;
+    A.evaluate(); A.save(); A.redraw(); A.gainLater();
+    const more2 = more <= 0 && next.units != null && now.units != null ? Math.round((next.units - now.units) / 10) * 10 : 0;
+    if (more > 0) toast('Layout updated: ' + next.count + ' panels, ' + more + ' more.'); else if (more2 > 0) toast('Layout updated: ' + U.num(more2) + ' units a year more.');
+  }
+  // what a layout says of itself: the options it weighed, what it could not do, how many panels stand along the wall nearest the south
+  function took(r) {
+    const p = state.plan;
+    if (r.options && !p.solar.sets && autoNow(p)) { state.options = { key: sizeKey(p), list: r.options, done: false }; if (RP.solarui.optionsLater) RP.solarui.optionsLater(); }
+    state.turned = r.turned ? { key: sizeKey(p), first: r.turned.first, want: r.want } : null;
+    if (Array.isArray(p.la)) { const first = p.tables.find((t) => t.ours !== false); for (const L of p.la) if (L.on !== 'pillar' && first && !p.tables.some((t) => t.id === L.t)) L.t = first.id; }
+  }
   A.undo = function () {
     if (!state.undo.length) return;
     state.redo.push(JSON.stringify(state.plan));
@@ -518,19 +564,18 @@
     // of the same size, else the one in its place in the list
     const selT = state.sel && state.sel.kind === 'table' ? state.plan.tables.find((t) => t.id === state.sel.id) : null, selAt = selT ? state.plan.tables.filter((t) => t.ours !== false).indexOf(selT) : -1;
     state.plan.tables = state.plan.tables.filter((t) => t.ours === false).concat(p.tables.filter((t) => t.ours !== false));
-    state.laidKey = key;
+    state.laidKey = key; state.laidRoof = roofKey(state.plan);
     if (selT && selT.ours !== false && !state.plan.tables.some((t) => t.id === selT.id)) { const ours = state.plan.tables.filter((t) => t.ours !== false), nt = ours.find((t) => t.size && t.size === selT.size) || ours[selAt] || null; state.sel = nt ? { kind: 'table', id: nt.id } : null; }
     RP.solar.syncMode(state.plan);
     state.plan.updated = new Date().toISOString();
-    // 6.17.0: the options the layout weighed, for Layout options (kept for this roof and size)
-    if (r.options && !state.plan.solar.sets && !state.plan.tables.some((t) => t.ours !== false && t.locked)) { state.options = { key: sizeKey(state.plan), list: r.options, done: false }; if (RP.solarui.optionsLater) RP.solarui.optionsLater(); }
-    // 6.7: an LA on a table that is gone goes to the first table, at the same purlin end
-    if (Array.isArray(state.plan.la)) { const first = state.plan.tables.find((t) => t.ours !== false); for (const L of state.plan.la) if (L.on !== 'pillar' && first && !state.plan.tables.some((t) => t.id === L.t)) L.t = first.id; }
+    // 6.17.0: the options the layout weighed, for Layout options (kept for this roof and size). 6.7: an LA on a table that is gone goes to the first table, at the same purlin end
+    took(r);
     if (state.sel && state.sel.kind === 'table' && !state.plan.tables.some((t) => t.id === state.sel.id)) state.sel = null;
     A.evaluate(); A.save();
     // 6.17.0: what the layout could not do is said in the Layout cell of the Solar tab, not in a message that leaves
     state.layoutNote = r.why ? { ver: state.plan.updated, text: r.why } : null;
     if (r.why && !o.quiet && state.tab !== 'solar') toast(r.why);
+    else if (o.had && state.res.count < o.had) toast('Layout updated: ' + state.res.count + (state.res.want !== Infinity ? ' of ' + state.res.want : '') + ' panels, ' + (o.had - state.res.count) + ' fewer.');
     A.redraw();
     A.gainLater();
   };

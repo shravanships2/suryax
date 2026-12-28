@@ -67,7 +67,8 @@ test('the shade in one line: none, or some with where to read more', () => {
   const a = text(clear, 'pdf'), b = text(tall, 'pdf'), L = R.mainLine(tall.plan, S, tall.res), n = 'Up to ' + L.n + ' of ' + tall.res.count;
   assert.ok(L.state === 'shade' && L.n >= tall.res.shade.decPanels, 'the day with the most is not under 21 December');
   assert.match(a, /\n\u2600\uFE0F No shade from buildings or trees all year, 9 am to 3 pm\n/);
-  assert.match(b, new RegExp('\\n\u26C5 ' + n + ' panels partly shaded, (all year|\\d+ [A-Z][a-z]{2} to \\d+ [A-Z][a-z]{2}.*|on \\d+ days a year)\\. Details in the PDF\\.\\n'));
+  // (28 Dec: and what it takes of the year, where units are known)
+  assert.match(b, new RegExp('\\n\u26C5 ' + n + ' panels partly shaded, (all year|\\d+ [A-Z][a-z]{2} to \\d+ [A-Z][a-z]{2}.*|on \\d+ days a year)\\. (\\d+%|Less than 1%) of the year\'s units, already counted\\. Details in the PDF\\.\\n'));
   assert.ok(text(tall, 'pdf', { revised: true }).includes('\n\u26C5 ' + n + ' panels partly shaded'), 'a revision says its shade when there is some');
   assert.ok(!/No shade|\u26C5/.test(text(clear, 'pdf', { revised: true })), 'and nothing of it when there is none');
   assert.ok(!/Details in the PDF/.test(text(tall, 'video')), 'the video alone has no document to point to');

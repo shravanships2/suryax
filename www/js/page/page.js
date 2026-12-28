@@ -118,7 +118,6 @@
     if (free) return;
     ST.to(placeOf(root.scrollY));
     steps();
-    if (tour && !tour.mine) stopTour();
   }
   /* the page scrolled to a height in ms, softly at both ends */
   let glide = null;
@@ -127,7 +126,7 @@
     const from = root.scrollY, t0 = performance.now(), to = clamp(y, 0, document.documentElement.scrollHeight - tall());
     if (still() || !ms) { root.scrollTo(0, to); glide = null; if (done) done(); return; }
     glide = {};
-    const run = (t) => { const k = clamp((t - t0) / ms, 0, 1), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; if (tour) tour.mine = true; root.scrollTo(0, from + (to - from) * e); if (k < 1) glide.raf = requestAnimationFrame(run); else { glide = null; if (tour) setTimeout(() => { if (tour) tour.mine = false; }, 60); if (done) done(); } };
+    const run = (t) => { const k = clamp((t - t0) / ms, 0, 1), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; root.scrollTo(0, from + (to - from) * e); if (k < 1) glide.raf = requestAnimationFrame(run); else { glide = null; if (done) done(); } };
     glide.raf = requestAnimationFrame(run);
   }
   SY.goTo = function (key) {
@@ -144,7 +143,8 @@
   function playTour() {
     if (tour) return stopTour();
     if (free) leaveFree();
-    tour = { i: 0, mine: true };
+    // (7.0.0: a touch, the wheel or a key stops it, below; not a scroll: the browser sends one of its own when a picture above comes late, and the tour ended at its first stop)
+    tour = { i: 0 };
     document.body.classList.add('touring');
     drawTour();
     go(root.scrollY > anchors[1] * 0.6 ? 0 : 1);

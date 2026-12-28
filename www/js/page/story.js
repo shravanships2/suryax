@@ -105,20 +105,20 @@
     const [lo, hi] = heights(), free = RP.types.ofPlan(u.plan, u.S).group === 'elevated', person = 1727;
     return part('structure', free ? 'Raised structure' : 'Structure',
       h('p', { text: free ? 'The panels stand ' + feet(lo) + ' above the roof at the lower edge and ' + feet(hi) + ' at the upper edge. The roof below remains free for use.' : 'The panels stand ' + mmt(lo) + ' (' + feet(lo) + ') above the roof at the lower edge and ' + mmt(hi) + ' (' + feet(hi) + ') at the upper edge.' }),
-      rows([['Lower edge', mmt(lo), feet(lo)], ['Upper edge', mmt(hi), feet(hi)], ['Tilt', Math.round(main.tiltDeg) + '\u00b0', 'facing ' + facing()], ['Structure', RP.types.clientText(u.plan, u.S)]]),
+      rows([['Lower edge', mmt(lo), feet(lo)], ['Upper edge', mmt(hi), feet(hi)], ['Tilt', Math.round(main.tiltDeg) + '\u00b0', 'facing ' + list([...new Set(u.res.ours.map((g) => LK.facesWord(g.facing) + ', ' + Math.round(g.facing) + '\u00b0'))])], ['Structure', RP.types.clientText(u.plan, u.S)]]),
       free ? h('p', { class: 'fine', text: 'The person in the view is ' + feet(person) + ' tall.' }) : null);
   }
   /* The shade over the year in the one line the document, the message and the video say it (R.clientLine: the main line of the design, for its city; the thin line of the arrester
      named only when it counts), then what throws it and when */
   function sunPart() {
     const S = u.S, y = u.year, sh = u.res.shade, line = y ? R.clientLine(u.plan, S, u.res, y) : null, hrs = R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
-    const ok = line ? line.ok : !(sh && sh.decPanels), head = line ? line.text : ok ? 'No shade on the panels on 21 December, ' + hrs : sh.decPanels + ' of ' + u.res.count + ' panels in shade on 21 December, ' + hrs;
+    const ok = line ? line.ok : !(sh && sh.decPanels), head = line ? line.short : ok ? 'No shade on the panels on 21 December, ' + hrs : sh.decPanels + ' of ' + u.res.count + ' panels in shade on 21 December, ' + hrs;
     const by = y ? y.objects.filter((o) => !o.thin).slice(0, 3).map((o) => o.name + ': ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) + ', ' + (o.days >= 365 ? 'every day' : R.periodsText(o.periods, true).replace(/^./, (c) => c.toLowerCase()))) : [];
     return part('sun', 'Sun and shade',
       h('p', { class: 'say ' + (ok ? 'ok' : 'some'), text: head + '.' }),
       by.length ? h('ul', { class: 'by' }, by.map((t) => h('li', { text: t }))) : null,
       h('div', { class: 'sunbox', data: { sun: 'story' } }),
-      ok || u.res.units == null ? null : h('p', { class: 'fine', text: 'The shade is counted in the units a year.' }));
+      ok || u.res.units == null ? null : h('p', { class: 'fine', text: 'Already counted in the units a year.' }));
   }
   function access() {
     const sh = u.res.shade, grad = ST.STOPS.map(([v, c]) => 'rgb(' + c.join(',') + ') ' + Math.round((v - 0.5) * 200) + '%').join(',');

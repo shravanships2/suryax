@@ -9,6 +9,7 @@ const { FILES, results } = require('../tools/dev/process-old-plans.cjs');
 for (const f of FILES) { const p = path.join(__dirname, '../www/js/engine', f + '.js'); if (fs.existsSync(p)) require(p); }
 const RP = globalThis.RP, S = RP.plan.SETTINGS, was = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/plans-180.json'), 'utf8'));
 
+const MOVED = ['example tight'];
 test('7.0.0: the plans of build 180, worked out as then', async () => {
   assert.equal(was.plans.length, 24);
   const moved = [];
@@ -16,15 +17,17 @@ test('7.0.0: the plans of build 180, worked out as then', async () => {
     const now = await results(RP, x.plan, S, x.of);
     const same = (r, k) => assert.deepEqual(JSON.parse(JSON.stringify(r[k] === undefined ? null : r[k])), x.was[k], x.name + ': ' + k);
     for (const k of Object.keys(x.was)) {
-      // 28 Dec 2026: the layout keeps the door of a headroom open (RP.solar, doors). One of these plans had a column of its second table in the floor its door sweeps: that table stands 75 mm further
-      // off now, with the same panels and the same units; without the rule the layout is that of build 180
+      // 28 Dec 2026: the layout keeps the door of a headroom open (RP.solar, doors): one of these plans had a column of its second table in the floor its door sweeps. And a table with a civil block nearer
+      // than 50 mm to a wall goes a little aside where that costs nothing (roomOf). As many panels and the same units; without the two rules the layout is that of build 180. Where the size came short
+      // along the wall nearest the south the other walls are tried as well: never fewer panels
       if (k === 'layout' && JSON.stringify(now.layout) !== JSON.stringify(x.was.layout)) {
-        moved.push(x.name); const [a, b] = [x.was.layout, now.layout]; assert.equal(b[1], a[1], x.name + ': panels'); assert.ok(Math.abs(b[2] - a[2]) < 0.01, x.name + ': units');
-        const doors = RP.solar.doors; RP.solar.doors = () => []; try { same(await results(RP, x.plan, S, x.of), k); } finally { RP.solar.doors = doors; }
+        const [a, b] = [x.was.layout, now.layout], more = b[1] > a[1]; moved.push(x.name + (more ? ': ' + a[1] + ' to ' + b[1] + ' panels' : ''));
+        assert.ok(more || (b[1] === a[1] && Math.abs(b[2] - a[2]) < a[2] * 0.001), x.name + ': units ' + a[2] + ', ' + b[2]);
+        if (!more) { const { doors, roomOf } = RP.solar; Object.assign(RP.solar, { doors: () => [], roomOf: () => null }); try { same(await results(RP, x.plan, S, x.of), k); } finally { Object.assign(RP.solar, { doors, roomOf }); } }
       } else same(now, k);
     }
   }
-  assert.deepEqual(moved, ['example tight']);
+  assert.deepEqual(moved, MOVED);
 });
 test('7.0.0: an old plan opened and kept again: nothing of it is lost, a key nobody knows stays', () => {
   for (const x of was.plans) {

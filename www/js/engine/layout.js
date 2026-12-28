@@ -14,8 +14,7 @@
      second when a roof is not square), or square to the south */
   // 7.0.0: laid out by the sun of the plan's city (S itself for a plan without one and for the company's own place)
   const own = (plan, S) => (RP.cities && RP.cities.settings ? RP.cities.settings(plan, S) : S);
-  function directions(plan, surf, W) {
-    if (plan.solar.facing === 'south') return [G.norm360(W.faces - 180)];
+  function wallWays(surf, W) {
     const cand = new Map();
     for (let i = 0; i < surf.inner.length; i++) {
       const e = G.edge(surf.inner, i);
@@ -27,9 +26,25 @@
         if (!cand.has(key) || cand.get(key).len < e.len) cand.set(key, { az, off, len: e.len });
       }
     }
-    const list = [...cand.values()].sort((a, b) => a.off - b.off || b.len - a.len);
+    return [...cand.values()].sort((a, b) => a.off - b.off || b.len - a.len);
+  }
+  function directions(plan, surf, W) {
+    if (plan.solar.facing === 'south') return [G.norm360(W.faces - 180)];
+    const list = wallWays(surf, W);
     if (!list.length) return [G.norm360(W.faces - 180)];
     return list.filter((x) => x.off <= list[0].off + 10).slice(0, 2).map((x) => x.az);
+  }
+  /* 7.0.0 (the first improvement round: a row house in Pune that faces 250: "5 kW does not fit, space for 8 of 9 panels", while a 10-panel table stands along the other wall with 7,860 units instead of 6,180): the
+     other ways, for a size that comes short along the wall nearest the south. First along the other walls, then true south; then the best of these stands and what is still missing is looked for in any of the ways.
+     None that looks more than TURN from the south: tilted away from the sun. Only then is it said that a size does not fit. At a tilt of 12 degrees a table that looks west makes about 5% less than one that looks
+     south; a table that is not there makes nothing. Of 80 row houses 8 came short of 5 kW before and 3 do now, one of them had no table at all */
+  const FEW = 5000;      // places looked at for one table one way: about a tenth of a second on a phone
+  const TURN = 112, GAIN = 0.03;     // (GAIN: 3% more units a year, or the tables stay along the wall nearest the south. Claude's numbers, open points)
+  function otherWays(plan, surfs, W) {
+    const south = G.norm360(W.faces - 180), first = new Map(), rest = new Map(), near = (a, b, d) => Math.abs(G.norm180(a - b)) < d;
+    for (const s of surfs) { const d = directions(plan, s, W); first.set(s.id, d); rest.set(s.id, wallWays(s, W).map((x) => (x.off <= TURN ? x.az : null)).filter((a, i, l) => a != null && !d.some((b) => near(a, b, 0.6)) && !l.slice(0, i).some((b) => b != null && near(a, b, 0.6))).slice(0, 4)); }
+    const of = (m) => (s) => m.get(s.id) || [], off = surfs.some((s) => !of(first)(s).concat(of(rest)(s)).some((a) => near(a, south, 10)));
+    return { ways: (surfs.some((s) => rest.get(s.id).length) ? [of(rest)] : []).concat(off ? [() => [south]] : []), all: (s) => of(first)(s).concat(of(rest)(s)) };
   }
 
   /* the roofs of our house where panels may go */
@@ -136,23 +151,69 @@
     const built = SO.build(plan, W, S), theirs = built.filter((g) => !g.ours), fixed = built.filter((g) => g.ours);
     const have = fixed.reduce((a, g) => a + g.count, 0), want = want0 === Infinity ? Infinity : Math.max(0, want0 - have);
     if (!want) return { placed: have, want: want0, why: '' };
-    const maps = new Map();
-    const placed = [];
-    const ctx = { pause, cancelled, st, theirs, fixed, have, want0, trace: o.trace || null, weigh: !!o.weigh };
-    if (st.kind === 'prefab') return placeKit(plan, S, W, surfs, want, maps, ctx);
-    let left = want, got = 0;
-    for (let round = 0; round < 6 && left > 0; round++) {
-      const best = await bestTable(plan, S, W, surfs, left, fixed.concat(placed.map((x) => x.g)), maps, ctx);
-      if (cancelled()) return null;
-      if (!best) break;
-      placed.push(best);
-      left -= best.count; got += best.count;
-      if (want === Infinity && best.count <= 1) break;
+    const maps = new Map(), base = { pause, cancelled, st, theirs, trace: o.trace || null, weigh: !!o.weigh, bare: fixed.concat(theirs) };
+    // one layout, as the search found it: { list: [{ t, g, count, score }], n, ... }. azs: the ways the tables may run (none: along the wall nearest the south); on: tables that stand already
+    // trial: looked for in wider steps; the layout that is taken is moved to its best places afterwards (refine)
+    const lay = async (azs, on, left, trial, only) => {
+      const ctx = Object.assign({}, base, { azs, trial, only, fixed: fixed.concat(on), have: have + on.reduce((x, g) => x + g.count, 0), want0 }), r = await (st.kind === 'prefab' ? placeKit : placeCut)(plan, S, W, surfs, left, maps, ctx);
+      return r && !cancelled() ? Object.assign(r, { ctx, n: r.list.reduce((x, y) => x + y.count, 0) }) : null;
+    };
+    let r = await lay(o.azs || null, [], want, want === Infinity);
+    if (!r) return null;
+    const first = r.n, short = () => want === Infinity || r.n < want;
+    let more = 0;
+    // 7.0.0: before a size is called too big: the other walls, true south, and the rest in any way (otherWays). Nothing of a layout that loses is worked out further than its places
+    if (short() && !r.stop && !o.azs && plan.solar.facing !== 'south') {
+      const { ways, all } = otherWays(plan, surfs, W), sum = (x) => x.list.reduce((s, y) => s + y.score, 0);
+      for (const azs of ways) {
+        if (!short() || (want === Infinity && r.n && azs === ways[ways.length - 1] && ways.length > 1)) break;     // (true south across a roof: for all that fits only where nothing else does)
+        const x = await lay(azs, [], want, true);
+        if (!x) return null;
+        if (x.n > r.n || (x.n && x.n === r.n && sum(x) > sum(r) * (1 + NEAR))) r = x;
+      }
+      // what is still missing, beside the tables that stand; not for one panel, whose table would be all but empty
+      if (short() && r.n && (want === Infinity || want - r.n > 1)) {
+        const x = await lay(all, r.list.map((y) => y.g), want === Infinity ? want : want - r.n, true);
+        if (!x) return null;
+        if (x.n > 1) r = Object.assign({}, r, { list: r.list.concat(x.list), n: r.n + x.n, cands: null, mixed: true });
+      }
     }
-    const list = await clearDays(plan, S, W, await refine(plan, S, W, surfs, placed, maps, ctx), ctx);
+    // and where the size stands, but in more shade than a turn costs: the other walls make more on some roofs (that house in Pune: 780 units a panel towards the south, 797 towards the west)
+    else if (!short() && r.cand && !r.early && !o.azs && plan.solar.facing !== 'south') {
+      const { ways } = otherWays(plan, surfs, W), y = r.cand.y, g = r.list[0].g, f = (az) => SH.directionFactor(Math.round(g.tiltDeg * 10) / 10, G.norm360(W.faces - az), S.location), at = ways.length ? ways[0](r.list[0].t.on === surfs[0].id ? surfs[0] : surfs.find((s) => s.id === r.list[0].t.on)) : [];
+      if (at.length && Math.max(...at.map(f)) * y.full > made(y) * f(g.t.az || 0) * (1 + GAIN)) {
+        // first the option that won, in wide steps; the others only where that makes more
+        const better = (x) => x.cand && x.n >= r.n && worth(x.cand) > worth(r.cand) * (1 + GAIN);
+        let x = await lay(ways[0], [], want, true, r.cand.mix);
+        if (x && better(x)) x = await lay(ways[0], [], want);
+        if (!x) return null;
+        if (better(x)) { more = made(x.cand.y) / made(y) - 1; r = x; }
+      }
+    }
+    const list = await roomier(plan, S, W, await clearDays(plan, S, W, await refine(plan, S, W, surfs, r.list, maps, Object.assign({}, r.ctx, { fixed, trial: false }), r.mixed ? { azs: (surf, t) => [t.az] } : null), Object.assign({}, r.ctx, { fixed })), Object.assign({}, r.ctx, { fixed }));
     if (!list) return null;
     for (const b of list) plan.tables.push(b.t);
-    return { placed: got + have, want: want0, why: got < want && want !== Infinity ? (got + have ? (got + have) + ' of ' + want0 + ' panels placed.' : 'The panels do not fit on the roof.') : '' };
+    const n = list.reduce((x, b) => x + b.count, 0), out = { placed: n + have, want: want0, why: !n && r.why ? r.why : want !== Infinity && n < want ? (n + have ? (n + have) + ' of ' + want0 + ' panels placed.' : 'No table size fits on this roof.') : r.note || '' };
+    // the options weighed, the one taken first and as it stands now: [{ sizes, spare, tables, chosen }]; null when the search ended at the first good one (there may be more: the sheet weighs them all)
+    if (r.cands && r.cands.length && !r.early) { const mine = JSON.parse(JSON.stringify(list.map((b) => b.t))); out.options = r.cands.slice().sort((a, b) => (a === r.cand ? -1 : b === r.cand ? 1 : worth(b) - worth(a) || order(a, b))).map((c) => ({ sizes: c.mix.sizes.slice(), spare: c.mix.spare, chosen: c === r.cand, tables: c === r.cand ? mine : c.got.map((x) => JSON.parse(JSON.stringify(x.t))) })); }
+    // where they do not run along the wall nearest the south: the ways they look, and how many panels that wall would take
+    const byWall = new Map(surfs.map((s) => [s.id, directions(plan, s, W)])), odd = list.filter((b) => !(byWall.get(b.t.on) || []).some((a) => Math.abs(G.norm180(a - (b.t.az || 0))) < 0.6));
+    if (odd.length && !o.azs) out.turned = { ways: [...new Set(odd.map((b) => Math.round(G.norm360(W.faces - b.t.az))))], first: first + have, more };
+    return out;
+  }
+  /* a structure cut to size at the site: one table after the other, the biggest that fits */
+  async function placeCut(plan, S, W, surfs, want, maps, ctx) {
+    const list = [];
+    let left = want;
+    for (let round = 0; round < 6 && left > 0; round++) {
+      const best = await bestTable(plan, S, W, surfs, left, ctx.fixed.concat(list.map((x) => x.g)), maps, ctx);
+      if (ctx.cancelled()) return null;
+      if (!best) break;
+      list.push(best);
+      left -= best.count;
+      if (want === Infinity && best.count <= 1) break;
+    }
+    return { list, why: 'The panels do not fit on the roof.' };
   }
 
   /* 6.17.0: the locked tables that cannot stay when the plan's size is laid out: their panels are more than the size
@@ -176,9 +237,9 @@
      makes 1.5% more in a year is taken: two tables on two sides of a mumty where one long table stood in its shade. */
   async function placeKit(plan, S, W, surfs, want, maps, ctx) {
     const so = plan.solar, kit = so.kit || K.KIT, sizes = SO.sizesOf(plan).slice().reverse();   // biggest first
-    if (!sizes.length) return { placed: 0, want, why: 'This panel does not fit the kit. Select another panel or structure.' };
+    if (!sizes.length) return { list: [], stop: true, why: 'This panel does not fit the kit. Select another panel or structure.' };
     const cap = (k) => K.slots(kit, k, so.W);
-    const memo = new Map(), room = new Map(), fx = ctx.fixed || [], have = ctx.have || 0, want0 = ctx.want0 == null ? want : ctx.want0;
+    const memo = new Map(), room = new Map(), fx = ctx.fixed || [], have = ctx.have || 0;
     const one = async (size, count, placed, pull) => {
       const key = size + ':' + count + ':' + (pull || '') + '|' + sig(placed);
       if (memo.has(key)) return memo.get(key);
@@ -204,30 +265,32 @@
     // a table alone goes to the middle of the best place; several are packed towards one side or
     // corner so that the next one finds room: each way is tried until all of them fit
     const PULLS = [null, [0, 0.5], [1, 0.5], [0.5, 0], [0.5, 1], [0, 0], [1, 0], [0, 1], [1, 1]];
-    const keep = async (list, ready) => {
-      const done = await clearDays(plan, S, W, ready ? list : await refine(plan, S, W, surfs, list, maps, ctx), ctx);
-      if (!done) return null;
-      for (const b of done) plan.tables.push(b.t);
-      return done.reduce((a, b) => a + b.count, 0);
-    };
-    // all that fit: the biggest table that fits, again and again
+    /* all that fit: the biggest table that fits, again and again. 7.0.0: begun with the next smaller one too, for a table of 6 in the middle left no room beside it where two of 4 stand ("Maximum 6", with 8 panels
+       at 5 kW). What finds no place beside some tables finds none beside more of them */
+    const none = new Set(), count = (l) => l.reduce((a, b) => a + b.count, 0);
     const fill = async () => {
-      const placed = [];
-      for (let round = 0; round < 8; round++) {
-        let b = null;
-        for (const k of sizes) { b = await one(k, cap(k), fx.concat(placed.map((x) => x.g))); if (ctx.cancelled()) return null; if (b) break; }
-        if (!b) break;
-        placed.push(b);
+      let top = null, tries = 0;
+      for (let s = 0; s < sizes.length && tries < 2; s++) {
+        if (none.has(sizes[s])) continue;
+        const placed = [], dead = new Set(none);
+        for (let round = 0; round < 8; round++) {
+          let b = null;
+          for (const k of round ? sizes : [sizes[s]]) {
+            if (dead.has(k)) continue;
+            b = await one(k, cap(k), fx.concat(placed.map((x) => x.g))); if (ctx.cancelled()) return null;
+            if (b) break;
+            dead.add(k); if (!placed.length) none.add(k);
+          }
+          if (!b) break;
+          placed.push(b);
+        }
+        if (!placed.length) continue;
+        tries++;
+        if (!top || count(placed) > count(top)) top = placed;
       }
-      return placed;
+      return top || [];
     };
-    if (want === Infinity) {
-      const placed = await fill();
-      if (!placed) return null;
-      const n = await keep(placed);
-      if (n == null) return null;
-      return { placed: n + have, want: want0, why: n + have ? '' : 'No table size fits on this roof.' };
-    }
+    if (want === Infinity) { const list = await fill(); return list && { list, why: 'No table size fits on this roof.' }; }
     const tryMix = async (mix) => {
       let part = null;
       for (const k of new Set(mix.sizes)) { const ok = await hasRoom(k); if (ctx.cancelled()) return null; if (!ok) return { got: [], n: 0 }; }
@@ -271,8 +334,6 @@
        An option that leaves a table less than half full (one panel on a 4-panel table) is weighed only when no
        other fits whole (open point 401). The options weighed are given back for the Layout options sheet. */
     const halfFull = (mix) => { const k = mix.sizes[mix.sizes.length - 1]; return (cap(k) - mix.spare) * 2 >= cap(k); };
-    // an empty slot counts as SLOT of a panel's year (about 40 units): a bigger table is not put up for a few units
-    const worth = (c) => made(c.y) - SLOT * c.mix.spare;
     const rule = (cands) => {
       const top = Math.max(...cands.map(worth));
       return cands.filter((c) => worth(c) >= top * (1 - NEAR)).sort(order)[0];
@@ -282,7 +343,7 @@
     if (!best) {
       let tried = 0, at = 0;
       const quick = Object.assign({}, ctx, { coarse: true });
-      for (const mix of opts.filter(halfFull).concat(opts.filter((m) => !halfFull(m)))) {
+      for (const mix of ctx.only ? [ctx.only] : opts.filter(halfFull).concat(opts.filter((m) => !halfFull(m)))) {
         // enough options tried on the roof itself; those with a table there is no room for cost nothing
         if (tried >= 14 || cands.length >= MOST) break;
         if (!halfFull(mix) && cands.length) break;
@@ -302,6 +363,7 @@
       }
       // the option taken is laid out as it is when chosen by hand: from its first places, with the full search
       if (cands.length) { const w = rule(cands); best = { got: w.raw, n: w.n, whole: true, note: w.note, cand: w }; }
+      if (!best && ctx.only) return { list: [] };
     }
     if (!best) {
       // 6.17.0 (the eighth paper, A5): no way fits whole. All that fit is laid out too, so that a bigger size asked never
@@ -321,19 +383,14 @@
       // not even one table of a way fits: the biggest single table that does
       for (const k of sizes) { const b = await one(k, Math.min(cap(k), want), fx); if (ctx.cancelled()) return null; if (b) { best = { got: [b], n: b.count }; break; } }
     }
-    if (!best) return { placed: have, want: want0, why: have ? have + ' of ' + want0 + ' panels placed.' : 'No table size fits on this roof.' };
-    const before = plan.tables.length;
-    const n = await keep(best.got);
-    if (n == null) return null;
-    // the options weighed, the one taken first and as it stands now: [{ sizes, spare, tables, chosen }]; null when the
-    // search ended at the first good one (there may be more: the sheet weighs them all)
-    const mine = plan.tables.slice(before).map((t) => JSON.parse(JSON.stringify(t)));
-    const options = cands.length && !early ? cands.slice().sort((a, b) => (a === best.cand ? -1 : b === best.cand ? 1 : worth(b) - worth(a) || order(a, b))).map((c) => ({ sizes: c.mix.sizes.slice(), spare: c.mix.spare, chosen: c === best.cand, tables: c === best.cand ? mine : c.got.map((x) => JSON.parse(JSON.stringify(x.t))) })) : null;
-    return { placed: n + have, want: want0, options, why: n < want ? (n + have) + ' of ' + want0 + ' panels placed.' : best.note || '' };
+    if (!best) return { list: [], why: 'No table size fits on this roof.' };
+    return { list: best.got, note: best.note, cands, cand: best.cand || null, early };
   }
   const NEAR = 0.005, MOST = 6, SLOT = 0.05;   // the ninth paper, open points 379 and 402: Claude's numbers
   // the units of the house: ours and what the customer's old panels keep
   const made = (y) => y.sum + y.kept;
+  // an empty slot counts as SLOT of a panel's year (about 40 units): a bigger table is not put up for a few units
+  const worth = (c) => made(c.y) - SLOT * c.mix.spare;
   const order = (a, b) => (a.y.dec ? 1 : 0) - (b.y.dec ? 1 : 0) || a.mix.spare - b.mix.spare || a.mix.sizes.length - b.mix.sizes.length || a.at - b.at;
 
   const sig = (placed) => placed.map((g) => (g.size || g.rows + 'x' + g.cols) + '@' + g.t.on + ',' + g.t.cx + ',' + g.t.cy + ',' + g.t.az).join(';');
@@ -467,7 +524,7 @@
     const found = [], like = spec.like || null, gd = ctx.any ? null : guard(W, S, placed, oldOn(W, ctx.theirs)), hs = SO.heaters(W, S), ds = ctx.any ? [] : SO.doors(W);
     const others = placed.concat(ctx.theirs || []);
     for (const surf of surfs) {
-      const azs = spec.azs ? spec.azs(surf) : directions(plan, surf, W);
+      const azs = spec.azs ? spec.azs(surf) : ctx.azs ? ctx.azs(surf) : directions(plan, surf, W);
       for (const az of azs) {
         const t0 = SO.makeTable(plan, surf.id, surf.c, az, spec.rows, spec.cols, spec.size);
         if (like) for (const k of ['extra', 'civil', 'raise', 'front', 'back', 'kind', 'portrait']) if (like[k] !== undefined) t0[k] = like[k];
@@ -530,18 +587,39 @@
         let grid = 0;
         // 6.17.0, ctx.coarse (the options weighed against each other): twice the step first, the usual ones where that finds nothing
         const usual = kg ? (span > 24000 ? [200, 100] : span > 14000 ? [150, 50] : [100, 50]) : [span > 20000 ? 250 : span > 10000 ? 150 : 100];
-        const steps = ctx.coarse ? [usual[0] * 2].concat(usual) : usual;
+        // (7.0.0: trial, the other walls and all that fits: not every 50 as well, most of the time went there for tables there is no room for)
+        // (but where the middle of the table has little room to move, as the biggest one on a small roof, every 50 too: 10 panels that stand in a pocket 60 mm wide were missed, and Maximum was 6 beside "5 kW, 9 panels")
+        const fine = usual[usual.length - 1], few = (Math.max(0, bb[2] - bb[0] - 2 * hu) / fine + 1) * (Math.max(0, bb[3] - bb[1] - 2 * hv) / fine + 1) < FEW;
+        const steps = ctx.trial ? [usual[0] * 2, usual[0]].concat(few && fine < usual[0] ? [fine] : []) : ctx.coarse ? [usual[0] * 2].concat(usual) : usual;
         const had = found.length;
         let tick = Date.now();
+        /* 7.0.0: where a table of this size can stand on this roof at all is asked once for a layout (ctx.bare: what stands there before it): beside more tables it finds no other places, only fewer. The places and
+           their order are the same as before, a layout takes a third to a half of the time */
+        const others0 = ctx.bare || others, more = others.length > others0.length, name = like || !ctx.bare ? null : ['at', surf.id, Math.round(az * 100), spec.size || spec.rows + 'x' + spec.cols].join(':');
+        const stands = (su, sv) => {
+          const xy = g0.at(su, sv), cx = Math.round(xy[0]), cy = Math.round(xy[1]);
+          for (const q of feet) if (!G.inPoly(usable, cx + q[0], cy + q[1])) return false;
+          const fit = SO.fits(plan, SO.movedTo(g0, cx, cy), W, S, others0);
+          return fit.ok && !((fit.out && fit.out.length) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length));
+        };
+        const rest = async () => { if (ctx.pause && Date.now() - tick > 40) { await ctx.pause(); tick = Date.now(); return !ctx.cancelled(); } return true; };
         for (grid of steps) {
-          for (let sv = bb[1] + hv; sv <= bb[3] - hv + 0.5; sv += grid) {
-            for (let su = bb[0] + hu; su <= bb[2] - hu + 0.5; su += grid) {
-              const f = look(su, sv);
-              if (!f) continue;
-              if (ctx.any) return f;
-              found.push(f);
+          const id = name && name + ':' + grid, known = id ? maps.get(id) : null, keep = id && !known && !ctx.any ? [] : null;
+          let n0 = 0;
+          if (known) for (const [su, sv] of known) { const f = look(su, sv); if (f) { if (ctx.any) return f; found.push(f); } if (++n0 % 16 === 0 && !(await rest())) return null; }
+          else {
+            for (let sv = bb[1] + hv; sv <= bb[3] - hv + 0.5; sv += grid) {
+              for (let su = bb[0] + hu; su <= bb[2] - hu + 0.5; su += grid) {
+                if (keep && more) { if (!stands(su, sv)) continue; keep.push([su, sv]); }
+                const f = look(su, sv);
+                if (!f) continue;
+                if (ctx.any) return f;
+                if (keep && !more) keep.push([su, sv]);
+                found.push(f);
+              }
+              if (!(await rest())) return null;
             }
-            if (ctx.pause && Date.now() - tick > 40) { await ctx.pause(); tick = Date.now(); if (ctx.cancelled()) return null; }
+            if (keep) maps.set(id, keep); else if (id && !more) maps.set(id, []);
           }
           if (found.length > had) break;
         }
@@ -571,6 +649,34 @@
   // a panel's corners moved with its table, for the shade it throws
   const moved = (p, dx, dy, dz) => ({ skip: p.skip, n: p.n, e1: p.e1, e2: p.e2, o: [p.o[0] + dx, p.o[1] + dy, p.o[2] + dz], corners: p.corners.map((c) => [c[0] + dx, c[1] + dy, c[2] + dz]) });
 
+  /* 7.0.0 (the first improvement round: a civil block 10 mm from the headroom, one at 0 from the solar water heater; of 60 row houses 9 had one nearer than 20): the finished layout once more. A table with a
+     block nearer than 50 mm to a wall or a thing goes a little aside, 100 mm at the most, to where its blocks have that room, or more of it than now. Only where that costs nothing: no panel more in shade on
+     21 December, the same units (0.1%), and in the year no day where there was none, else a week more at the most. So a wall that is 20 mm off does not undo the design */
+  async function roomier(plan, S, W, list, ctx) {
+    if (!list || !list.length || ctx.st.kind !== 'prefab') return list;
+    const fx = ctx.fixed || [], theirs = ctx.theirs || [], all = (l) => fx.concat(l.map((x) => x.g)), year = (l) => SH.yearCheck(W, theirs.concat(all(l)), S, {}), room = (g) => { const r = SO.roomOf(g, W); return r ? r.d : SO.ROOM; };
+    let out = list, now = null, y = null;
+    for (let i = 0; i < out.length; i++) {
+      const x = out[i];
+      let had = room(x.g), got = null;
+      if (had >= SO.ROOM) continue;
+      if (!now) { now = yearOf(plan, S, W, all(out), theirs); y = year(out); }
+      const put = putter(plan, S, W, x, fx.concat(out.filter((_, k) => k !== i).map((q) => q.g), theirs));
+      for (const d of [20, 40, 60, 80, 100]) {
+        const list1 = WAYS.map(([a, b]) => { const q = x.g.at(a * d, b * d), c = put(Object.assign({}, x.t, { cx: Math.round(q[0]), cy: Math.round(q[1]) })); return c && { c, r: room(c.g) }; }).filter((q) => q && q.r > had + 4).sort((a, b) => b.r - a.r);
+        for (const { c, r } of list1.slice(0, 3)) {
+          const l = out.slice(); l[i] = c;
+          const z = yearOf(plan, S, W, all(l), theirs); if (z.dec > now.dec || z.shut > now.shut || z.worth < now.worth - now.full * 0.001) continue;
+          const v = year(l); if (v && y && (v.days > (y.days ? y.days + 7 : 0) || v.panels > y.panels)) continue;
+          got = { l, z, v }; had = r; break;
+        }
+        if (ctx.pause) { await ctx.pause(); if (ctx.cancelled()) return null; }
+        if (had >= SO.ROOM) break;
+      }
+      if (got) { out = got.l; now = got.z; y = got.v; }
+    }
+    return out;
+  }
   /* a place found, as a table: which of its places stay empty when it has more than panels (App settings, or as they are
      on the table it is made like), its panels in 3D */
   async function finish(plan, S, W, f, count, others, maps, ctx) {
@@ -653,6 +759,17 @@
      "1 panel shaded, 12 December to 28 January", for ten minutes a day, where a few centimetres more had kept it clear. A table with a panel in such shade goes to the nearest
      place, a metre at the most, where no panel of ours is in shade on any day; where there is none its empty place goes to that panel. Only where the check day is clear, and only for
      the same units a year (0.1%). list: as in refine; gives such a list, null when cancelled */
+  // the table x as t, where it stands there no worse than now: over no wall more, before no door more, not lifted; null where it does not
+  function putter(plan, S, W, x, others) {
+    const g = x.g, doors = SO.doors(W), shut = doors.filter((d) => SO.shuts(g, d)).length, walls = ((g.fit && g.fit.walls) || []).length;
+    return (t) => {
+      const g1 = SO.shape(plan, t, W), fit = SO.fits(plan, g1, W, S, others);
+      if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length)) return null;
+      if ((fit.dz || 0) > (g.dz || 0) + 0.5 || (fit.walls || []).length > walls || doors.filter((d) => SO.shuts(g1, d)).length > shut) return null;
+      g1.fit = fit; g1.dz = fit.dz || 0; g1.panels = SO.panels(g1, g1.dz);
+      return { t, g: g1, count: x.count, score: x.score };
+    };
+  }
   const SHIFTS = [40, 80, 120, 160, 200, 250, 300, 400, 500, 600, 800, 1000], WAYS = [[0, 1], [0, -1], [1, 0], [-1, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]];
   async function clearDays(plan, S, W, list, ctx) {
     if (!list || !list.length) return list;
@@ -662,14 +779,7 @@
       const x = out[i], g = x.g, mine = [...y.by.keys()].filter((k) => k.slice(0, k.lastIndexOf(':')) === String(g.id)).map((k) => Number(k.slice(k.lastIndexOf(':') + 1)));
       if (!mine.length) continue;
       if (!now) { now = sum(out); if (now.dec) return out; }
-      const rest = out.filter((_, k) => k !== i).map((q) => q.g), others = fx.concat(rest, theirs), doors = SO.doors(W), shut = doors.filter((d) => SO.shuts(g, d)).length, walls = ((g.fit && g.fit.walls) || []).length;
-      const put = (t) => {
-        const g1 = SO.shape(plan, t, W), fit = SO.fits(plan, g1, W, S, others);
-        if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length)) return null;
-        if ((fit.dz || 0) > (g.dz || 0) + 0.5 || (fit.walls || []).length > walls || doors.filter((d) => SO.shuts(g1, d)).length > shut) return null;
-        g1.fit = fit; g1.dz = fit.dz || 0; g1.panels = SO.panels(g1, g1.dz);
-        return { t, g: g1, count: x.count, score: x.score };
-      };
+      const put = putter(plan, S, W, x, fx.concat(out.filter((_, k) => k !== i).map((q) => q.g), theirs));
       // first at the suns that have a shadow today, then the whole year
       const good = (c) => {
         const l = out.slice(); l[i] = c;
@@ -844,6 +954,8 @@
     return { ok: true, at: [Math.round(at[0]), Math.round(at[1])], playU: (best.i1 - best.i0) * step, playV: (best.j1 - best.j0) * step, out: Math.round(out), pockets: best.n };
   }
 
-  RP.layout = { place, best, spot, yearOf, directions, roofs, partOf, noRoof, fitsHere, setsOf, emptyPlaces, lockedOver, NEAR };
+  /* the ways our tables look that do not run along the wall nearest the south (otherWays), in degrees from north; locked ones are the person's */
+  const turnedOf = (plan, W, gs) => (plan.solar.facing === 'south' ? [] : [...new Set(gs.filter((g) => g.ours && !g.t.locked && g.surf && !directions(plan, g.surf, W).some((a) => Math.abs(G.norm180(a - (g.t.az || 0))) < 0.6)).map((g) => Math.round(G.norm360(W.faces - (g.t.az || 0)))))]);
+  RP.layout = { place, best, spot, otherWays, turnedOf, yearOf, directions, roofs, partOf, noRoof, fitsHere, setsOf, emptyPlaces, lockedOver, NEAR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.layout;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

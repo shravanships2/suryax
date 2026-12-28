@@ -61,7 +61,7 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
 ## 4. Known limits
 
 - L-shaped and slanted roofs of sheet or tile get one slope. The shade counts the wedge under an overhanging verge as solid (450 mm at the most): on the safe side.
-- With one real wall only, the civil blocks of a part of a roof are measured from a line nobody sees on the roof; the document says so.
+- With one real wall only and no headroom in sight, the civil blocks of a part of a roof are measured from a line nobody sees on the roof; the document says so.
 - Layout options and Size comparison count 21 December and say so; the whole year is counted for the layout that is chosen.
 - A panel counts as in shade by 15 points: a corner of a shadow under about half a metre can be missed on a few days a year (up to 6 of 73 against a count of every cell, never the other way). Left so, because Agra's numbers must not change.
 - No weather, no soiling, no wind strength. **The app never says that a structure is safe for a city's wind.**

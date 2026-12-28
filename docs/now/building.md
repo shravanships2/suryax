@@ -33,7 +33,11 @@ The order is the walk over the roof and that of his printed form, so a form is e
 **Sides have names**: Front, Right, Rear, Left, as one sees the house from the road, for a roof of any shape; the buildings are called by them on every screen and page (Left neighbour).
 **Walls too**: "From the rear wall", with the wall's number only where two are on one side ("right wall 4"; `PL.wallName`, `theWall`, short `sideCell`, `distName`). The numbers stand on the model; the design PDF says both, side and number.
 
-**What stands selected** shows its two distances from the nearest walls on the model: a tap changes them. Beside it **Rotate, Move, Duplicate, Delete, More** (its full card). Undo and Redo are in the top bar.
+**A distance is taken from what stands in sight**: from the headroom, the room or the upper floor that stands before a wall, not through it (`PL.inSight`; such a wall has the index `<block>:<edge>`, a wall of the roof its number). In the corner beside such a room stands a dot too (`nooks`
+in `adding.js`). What is measured from it goes along when it gets its true size or place (`PL.leaning`, `PL.lean`, in `A.change`). Our tables are set out from the walls of the roof, from a room only where no wall is in sight. An upper floor's depth is typed inside its parapet, or as what
+is left of the roof before it ("From the front wall").
+
+**What stands selected** shows its two distances on the model, those the person typed first, else from the nearest walls: a tap changes them. Beside it **Rotate, Move, Duplicate, Delete, More** (its full card). Undo and Redo are in the top bar.
 
 **Search** in All objects knows the words the team uses (mumty, jeena, tanki, tattar, chajja, jaali); **the screen says one common word everywhere** (Staircase headroom, Water tank, Duct opening, Sunshade).
 

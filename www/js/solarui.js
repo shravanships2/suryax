@@ -65,6 +65,9 @@
     }
     // an option selected in Layout options, or tables added and deleted by the person: the sets are theirs, the positions the app's
     if (Array.isArray(p.solar.sets) && p.solar.sets.length) return { key: 'selected', value: 'Selected', note: st.busy ? 'calculating' : optionName(p, ours.map((g) => g.size).filter(Boolean)).replace(/^\d+ tables? · /, ''), link: options };
+    // 7.0.0: the size asked needs another wall than the one nearest the south: it is said which way the tables look, and what the other way takes
+    const ways = st.busy ? [] : RP.layout.turnedOf(p, res.W, ours), T = st.turned && st.turned.key === A.sizeKey() ? st.turned : null, looks = (d) => d + '\u00b0 ' + RP.sun.compass(d);
+    if (ways.length) { const d0 = RP.layout.directions(p, res.W.house, res.W)[0]; return { key: 'auto', value: 'Auto', note: 'faces ' + ways.map(looks).join(', '), why: T && d0 != null && T.first < res.count ? 'Facing ' + looks(Math.round(G.norm360(res.W.faces - d0))) + ': ' + (T.first ? T.first + ' of ' + (T.want === Infinity ? res.count : T.want) + ' panels fit.' : 'no table fits.') : '', link: options }; }
     return { key: 'auto', value: 'Auto', note: st.busy ? 'calculating' : shadowFreeAlt() ? 'shadow-free alternative' : 'optimised', link: options };
   };
   const layoutCell = (o, label) => h('div', { class: 'sv-row' + (o.tone ? ' ' + o.tone : ''), data: { lay: o.key } },
@@ -333,7 +336,8 @@
   }
   function setTarget(tg) {
     const cur = A.state.plan.solar.target, same = JSON.stringify(cur === undefined ? null : cur) === JSON.stringify(tg === undefined ? null : tg);
-    // the same size again: nothing to do, unless what is placed is not what it takes
+    // the same size again: nothing to do where a table is locked and the size is there; else the layout is made anew (7.0.0)
+    if (same && !A.state.res.ours.some((g) => g.t.locked)) { if (!A.state.busy) A.placePanels(); return; }
     if (same && A.state.res.count === A.state.res.want) return;
     const change = (p) => { p.solar.target = tg; delete p.solar.sets; };
     askLocked(change, (ids) => A.change((p) => { if (ids.length) SO.unlock(p, ids); change(p); }, { placeAgain: true }));
@@ -558,7 +562,10 @@
         if (!r) return;
         const o = outcome(r);
         C.rows[kw] = { count: o.count, want: kw ? need(kw) : null, short: !!kw && o.count < need(kw), dec: o.dec, access: o.access, units: o.units, kwp: o.kwp, tables: r.tables.filter((t) => t.ours !== false), sets: o.keys };
-        if (!kw || C.rows[kw].short) C.max = C.max == null ? o.count : Math.max(C.max, o.count);
+        // (7.0.0: Maximum is never under a size of the list that stands whole: one house in twenty takes a panel frame more when its tables are packed for a size. It is that size then)
+        const top = kw ? null : SIZES.filter((k) => C.rows[k] && !C.rows[k].short && C.rows[k].count > o.count).sort((x, y) => C.rows[y].count - C.rows[x].count)[0];
+        if (top) C.rows[0] = Object.assign({}, C.rows[top], { from: top });
+        if (!kw || C.rows[kw].short) C.max = Math.max(C.max || 0, C.rows[kw].count);
         if (M.api && M.api.isOpen()) M.api.refresh(); else return;
       }
     };
@@ -574,7 +581,7 @@
         // 6.19.1: the size being worked out has the loader, the ones after it their places
         if (!x) { const now = order.find((k) => !C.rows[k]) === kw; return h('div', { class: 'sv-sz wait', data: { size: String(kw || 'max'), now: now ? '1' : '' } }, h('b', { text: name }), now ? h('span', { class: 'why' }, RP.motion.mark('roof', 'Calculating', 18)) : [1.3, 0.9, 2, 2.6].map((w) => h('span', { class: 'num' }, RP.motion.blank(w)))); }
         if (x.short) return h('button', { class: 'sv-sz no' + (cur(kw) ? ' cur' : ''), data: { size: String(kw), fits: 'no' }, onclick: () => take(kw) }, h('b', { text: name }), h('span', { class: 'why', text: 'Does not fit · space for ' + x.count + ' of ' + x.want + ' panels' }));
-        return h('button', { class: 'sv-sz' + (cur(kw) ? ' cur' : ''), data: { size: String(kw || 'max'), fits: 'yes' }, onclick: () => take(kw) },
+        return h('button', { class: 'sv-sz' + (cur(kw) ? ' cur' : ''), data: { size: String(kw || 'max'), fits: 'yes' }, onclick: () => take(x.from || kw) },
           h('b', { text: name }), h('span', { class: 'num', text: String(x.count) }), h('span', { class: 'num' + (x.dec ? ' amb' : ''), text: String(x.dec) }), h('span', { class: 'num', text: Math.round(x.access * 100) + '%' }), x.units == null ? null : h('span', { class: 'num', text: r10(x.units) }));
       });
       const none = noUnits(st.res);
@@ -1055,7 +1062,7 @@
     const azs = [...new Set(dirs.concat([south, G.norm360(dirs[0] + 90), G.norm360(dirs[0] - 90)]).map((a) => Math.round(a * 10) / 10))];
     const az = azPick != null ? azPick : azs[0];
     // existing panels always take their space on our roof (6.3.2); our own tables here only when asked
-    const here = st.res.ours.filter((g) => g.surf && g.surf.id === surf.id), beside = here.length ? (besidePick != null ? besidePick : true) : false;
+    const here = st.res.ours.filter((g) => g.surf && g.surf.id === surf.id), beside = here.length ? !!besidePick : false;
     const others = beside ? st.res.tables : st.res.tables.filter((g) => !here.includes(g));
     // every table of the kit, 4 to 20 panels (6.16.0; before, the sets and two of each joined); a table with two different
     // ends either way round
@@ -1066,7 +1073,7 @@
     });
     sheet({ title: 'Table sizes that fit', sub: surf.label + '. Margin along × across, mm', content: (api) => [
       h('div', { class: 'chips' }, azs.map((a) => { const f = G.norm360(W.faces - a); return h('button', { class: 'chip' + (Math.abs(a - az) < 0.06 ? ' on' : ''), text: 'Azimuth ' + Math.round(f) + '° ' + RP.sun.compass(f), onclick: () => { api.close(); P.fitsHere(a, beside); } }); })),
-      here.length ? h('div', { class: 'chips' }, [[true, 'With the ' + (here.length === 1 ? 'table' : 'tables') + ' placed'], [false, 'Empty roof']].map(([v, l]) => h('button', { class: 'chip' + (beside === v ? ' on' : ''), data: { roof: v ? 'beside' : 'empty' }, text: l, onclick: () => { if (v !== beside) { api.close(); P.fitsHere(az, v); } } }))) : null,
+      here.length ? h('div', { class: 'chips' }, [[false, 'Empty roof'], [true, 'With the ' + (here.length === 1 ? 'table' : 'tables') + ' placed']].map(([v, l]) => h('button', { class: 'chip' + (beside === v ? ' on' : ''), data: { roof: v ? 'beside' : 'empty' }, text: l, onclick: () => { if (v !== beside) { api.close(); P.fitsHere(az, v); } } }))) : null,
       h('div', { class: 'g', data: { list: 'fits' }, style: { marginTop: '10px' } }, list.map(({ k, r }) => h('button', { class: 'kv' + (r.ok ? ' ok' : ' no'), disabled: r.ok ? null : true, onclick: () => {
         api.close();
         P.placeHere(surf, k, az, r, beside ? null : here.map((g) => g.id));

@@ -10,7 +10,7 @@
 (function (root) {
   const RP = root.RP, A = RP.app, SC = RP.scene, CAM = RP.cam, PL = RP.plan, U = RP.units, R = RP.report, K = RP.kit, G = RP.geo, SH = RP.shade;
   const { h, ic, sheet, toast, pick } = RP.ui;
-  const hourText = (t) => { const hh = Math.floor(t), m = Math.round((t - hh) * 60); return (hh % 12 || 12) + (m ? ':' + String(m).padStart(2, '0') : '') + (hh < 12 ? ' am' : ' pm'); };
+  const hourText = R.hourText;      // (its own one printed "11:60 am")
   const D = (RP.doc = {});
   const PW = 1240, PH = 1754, MX = 70, TOP = 150, BOT = PH - 120;   // A4 at 150 dots an inch
   const C = { ink: '#1C1C1E', ink2: '#5A5A60', ink3: '#8E8E93', line: '#D6D6DB', soft: '#F5F6F3', green: '#2E7D32', greenD: '#1B5E20', mint: '#E7F3E8', gold: '#F9B233', red: '#C4261D', blue: '#1F5FBF', purple: '#7B4BB7', wall: '#3A3A40' };
@@ -190,14 +190,12 @@
     if (title) { text(ctx, title, x, y + 26, { w: 700, px: 24, c: C.greenD }); y += 42; }
     ctx.strokeStyle = C.ink; ctx.lineWidth = 2; seg(ctx, [x, y], [x + w, y]);
     for (const [k, v] of rows) {
-      text(ctx, k, x + 14, y + rh / 2 + 1, { px: 21, c: C.ink2, bl: 'middle' });
+      // (7.0.0: a long value goes on in a second line; it was cut off: "26 Oct to 1 Mar and 18 Mar to 15 S...")
       ctx.font = font(600, 21);
-      let val = String(v == null || v === '' ? 'To be confirmed' : v);
-      const maxW = w * (1 - split) - 20;
-      while (ctx.measureText(val).width > maxW && val.length > 8) val = val.slice(0, -2);
-      if (val !== String(v == null || v === '' ? 'To be confirmed' : v)) val += '…';
-      text(ctx, val, x + w * split, y + rh / 2 + 1, { px: 21, w: 600, bl: 'middle', c: v == null || v === '' ? C.ink3 : C.ink });
-      y += rh;
+      const lines = linesOf(ctx, v == null ? '' : String(v), w * (1 - split) - 20).slice(0, 3), hh = Math.max(rh, 14 + lines.length * 28);
+      text(ctx, k, x + 14, y + hh / 2 + 1, { px: 21, c: C.ink2, bl: 'middle' });
+      lines.forEach((ln, j) => text(ctx, ln, x + w * split, y + hh / 2 + 1 + (j - (lines.length - 1) / 2) * 28, { px: 21, w: 600, bl: 'middle' }));
+      y += hh;
       ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; seg(ctx, [x, y], [x + w, y]);
     }
     return y;
@@ -212,7 +210,7 @@
       const bold = (o.head && i === 0) || (o.boldLast && i === rows.length - 1), none = v == null || v === '';
       // 6.6: a long value (the structure with its column heights) takes a second line, not an ellipsis
       ctx.font = font(bold ? 700 : 400, px);
-      const lines = linesOf(ctx, String(none ? 'To be confirmed' : v), x + w - xs - 28).slice(0, 3), rh = Math.max(rh0, 18 + lines.length * lh);
+      const lines = linesOf(ctx, none ? '' : String(v), x + w - xs - 28).slice(0, 3), rh = Math.max(rh0, 18 + lines.length * lh);
       ctx.strokeStyle = C.ink; ctx.lineWidth = 2; ctx.strokeRect(x, y, w, rh); seg(ctx, [xs, y], [xs, y + rh]);
       text(ctx, k, x + 14, y + rh / 2 + 1, { px, w: 700, bl: 'middle' });
       lines.forEach((ln, j) => text(ctx, ln, xs + 14, y + rh / 2 + 1 + (j - (lines.length - 1) / 2) * lh, { px, w: bold ? 700 : 400, bl: 'middle', c: none ? C.ink3 : C.ink }));
@@ -420,8 +418,9 @@
   /* Page 2 as SolarSquare's project details page (Bharat, 7 Dec 2026: "the table like them exactly"):
      the same rows in the same order, each table boxed in black with the names in bold, the additional
      charges in rupees as plain numbers, the company's standing points numbered under Additional notes,
-     then the cable lengths. 7.0.0: the names of the rows in the words of the app (docs/now/words.md). Every row is printed, also a charge
-     or a length of nothing; a detail nobody typed says so. */
+     then the cable lengths. 7.0.0: the names of the rows in the words of the app (docs/now/words.md). A charge of nothing is printed (0 is an
+     answer); a detail nobody typed is not, nor a table of cable lengths that are all 0: "To be confirmed" four times and five zeros stood in the
+     customer's paper (the first improvement round, open point) */
   function details(ctx, x) {
     const { p, res } = x, d = docOf(p), co = company(), w = PW - 2 * MX, n = (v) => (v ? U.num(v) : '0');
     // 6.8: with the Electrical layout in this PDF, the inverter's place and the lengths to order come from it,
@@ -431,7 +430,7 @@
       ['Customer', p.site.customer], ['ST Green ID', projectId(p)], ['System size', kwText(res.kwp) + ' kWp'],
       ['Structure', structureText(p, res)], ['Inverter location', (d.inverter === 'Terrace' ? 'Roof' : d.inverter) || (el ? D.inverterAt(res) : '')], ['Payment type', d.payment],
       ['Excess cable consumption', d.excess], ['Overhang', overhangText(res)], ['Offering type', d.offering],
-    ]);
+    ].filter((r) => String(r[1] == null ? '' : r[1]).trim()));
     y = boxTable(ctx, MX, y + 46, w, [
       ['Additional charges', '₹'], ['Extra cable cost', n(d.chCable)], ['Inverter location charge', n(d.chInverter)],
       ['Convenience fees', n(d.chFee)], ['Total additional charges', n((+d.chCable || 0) + (+d.chInverter || 0) + (+d.chFee || 0))],
@@ -443,7 +442,8 @@
       points.forEach((t, i) => { text(ctx, i + 1 + '.', MX + 24, y, { px: 22 }); y = wrap(ctx, t, MX + 58, y, w - 64, 32, { px: 22 }) + 8; });
       y -= 40;
     }
-    y = boxGrid(ctx, MX + 20, y + 96, w - 40, ['DC', 'AC', 'LA', 'Earthing', 'Conduit'], [len(d.dc, 'dc'), len(d.ac, 'ac'), len(d.la, 'la'), len(d.earth, 'earth'), len(d.conduit, 'conduit')].map(n));
+    const lens = [len(d.dc, 'dc'), len(d.ac, 'ac'), len(d.la, 'la'), len(d.earth, 'earth'), len(d.conduit, 'conduit')];
+    if (lens.some((v) => v > 0)) y = boxGrid(ctx, MX + 20, y + 96, w - 40, ['DC', 'AC', 'LA', 'Earthing', 'Conduit'], lens.map(n));
     // the Notes and approval page not in this PDF: the project's notes are printed here, never lost
     if (approvalNow() === 'last') return;
     for (const [title, s] of [['Notes', [p.site.notes, d.notes].filter((t) => t && t.trim()).join('\n')], ['Before installation, the customer will arrange', d.must]]) {
@@ -701,11 +701,8 @@
     if (!things.length) { caption(ctx, 'No object taller than the roof around it.', y + 10); return; }
     y = grid(ctx, MX, y, w0, [{ t: '', w: 0.08 }, { t: 'Surroundings', w: 0.27 }, { t: 'Height above the roof (mm)', w: 0.26 }, { t: M.part ? 'Gap to the area in use (mm)' : 'Gap to the house (mm)', w: 0.27 }, { t: 'Side', w: 0.12 }],
       things.map((w, i) => {
-        // the gap: the nearest the two outlines come to each other
-        const P = (W.home || H).poly, hc0 = (W.home || H).c;
-        let gap = Infinity;
-        for (const v of w.poly) gap = Math.min(gap, G.inPoly(P, v[0], v[1]) ? 0 : G.distToPoly(P, v));
-        for (const v of P) gap = Math.min(gap, G.inPoly(w.poly, v[0], v[1]) ? 0 : G.distToPoly(w.poly, v));
+        // the gap as it is typed in the app: to the wall of a building, to the trunk of a tree (a palm 4,000 away stood here as 2,240, to its crown)
+        const hc0 = (W.home || H).c, gap = Math.max(0, PL.fromHouse(W, w).d);
         return [{ tag: String.fromCharCode(65 + i), fill: C.ink2 }, w.label, mm(topOf(w) - roof), w.b.side && w.b.side.auto ? 'Beyond the roof' : gap < 30 ? 'Adjoining' : mm(gap),   // (auto: past a side where the roof goes on, nobody typed how far)
           RP.sun.compass(bearing(W, [w.c[0] - hc0[0], w.c[1] - hc0[1]]))];
       }), { rh: Math.min(44, Math.floor((BOT - y - 30) / (things.length + 1))), px: 19 });
@@ -1072,7 +1069,7 @@
       ['Panels shaded on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
     // (the days with any shade are in the main result by their dates, and head the annual analysis on the next page: no row of their own, the page is full)
     ].filter(Boolean)
-      .concat(sh ? [['Shading loss, whole year', (sh.loss * 100).toFixed(1) + '%']] : [])
+      .concat(sh ? [['Shading loss, whole year', (R.lossOf(res) * 100).toFixed(1) + '%']] : [])
       .concat(months || res.units == null ? [] : [['Generation*', U.num(Math.round(res.units / 10) * 10) + ' units a year']])
       .concat(months || !(res.units > 0 && res.kwp > 0) ? [] : [['Specific yield*', U.num(Math.round(res.units / res.kwp)) + ' units per kW a year']]), { split: 0.6 });
     if (months) { y = generation(ctx, res, MX, y + 58, w); marks.months = true; }
@@ -1209,12 +1206,10 @@
   function notesPage(ctx, x) {
     const { p } = x, d = docOf(p), w = PW - 2 * MX;
     let y = TOP + 40;
-    const block = (title, s, empty) => {
-      text(ctx, title, MX, y, { w: 700, px: 24, c: C.greenD });
-      y = wrap(ctx, s && s.trim() ? s : empty, MX, y + 42, w, 32, { px: 22, c: s && s.trim() ? C.ink : C.ink3 }) + 36;
-    };
-    block('Notes', [p.site.notes, d.notes].filter((s) => s && s.trim()).join('\n'), 'No notes.');
-    block('Before installation, the customer will arrange', d.must, 'None listed.');
+    // (7.0.0: a heading only over something: "No notes." and "None listed." stood there in every other document)
+    const block = (title, s) => { if (!s || !s.trim()) return; text(ctx, title, MX, y, { w: 700, px: 24, c: C.greenD }); y = wrap(ctx, s, MX, y + 42, w, 32, { px: 22 }) + 36; marks.notes = true; };
+    block('Notes', [p.site.notes, d.notes].filter((s) => s && s.trim()).join('\n'));
+    block('Before installation, the customer will arrange', d.must);
     // 6.6.1: the design checks that did not fit on the shade page, before the approval
     const carry = carried(x, notesPage);
     if (carry.length) {
@@ -1222,7 +1217,8 @@
       marks.checks = c.n;
       y = c.y + 36;
     }
-    y = Math.max(y + 40, BOT - 430);
+    // (nothing above it: at the head of the page)
+    if (y > TOP + 40) y = Math.max(y + 40, BOT - 430);
     text(ctx, 'Approval', MX, y, { w: 700, px: 24, c: C.greenD });
     // the words of the approval are one with those of the design page (engine/link.js)
     y = wrap(ctx, RP.link.TERMS[RP.link.TERMS.length - 1].yes, MX, y + 42, w, 32, { px: 22 }) + 22;
@@ -1644,7 +1640,7 @@
   };
 
   /* ---------- project details: what the first pages say and the app cannot work out ---------- */
-  /* 6.3.2: how many of page 2's details nobody has typed yet (they print "To be confirmed") */
+  /* 6.3.2: how many of page 2's details nobody has typed yet (7.0.0: they are not printed) */
   D.detailsLeft = (p) => { const f = docOf(p); return ['inverter', 'payment', 'excess', 'offering'].concat(p.lead && p.lead.code ? [] : ['id']).filter((k) => !String(f[k] || '').trim()).length; };
   D.estimate = (S, long) => estimate(S, long);
   D.details = function (after) {

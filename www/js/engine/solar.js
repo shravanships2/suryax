@@ -445,6 +445,33 @@
     const c = w.c, r = (w.b.d || 1000) / 2;
     return (G.inPoly(sq, c[0], c[1]) ? -G.distToPoly(sq, c) : G.distToPoly(sq, c)) - r;
   }
+  /* 7.0.0 (the first improvement round: block R3 stood 10 mm from the headroom, F1 at 0 from the solar water heater, and nobody was told): the least room beside a civil block of a table that fits, to the
+     parapets and edges of its roof and to what stands on it: { d, leg, to } in mm, or null when it is `most` or more. Tanks and pipes have a rule of their own (near), what is easily moved does not count */
+  const ROOM = 50, TAPE = 20;      // Auto looks for 50 where it costs no units; said below what a tape can be off (Site measurement: ±20). Claude's numbers, open points
+  function roomOf(g, W, most) {
+    const Sf = g.surf, legs = g.kg && ((g.fit && g.fit.legs) || kitLegs(g)), q = Sf && Sf.inner, lim = most == null ? ROOM : most;
+    if (!legs || !q || Sf.shape !== 'prism') return null;
+    let best = null;
+    const take = (d, leg, to) => { if (d < lim && (!best || d < best.d - 0.01)) best = { d: Math.max(0, d), leg: leg.name, to }; }, same = q.length === Sf.poly.length;
+    const walls = q.map((_, i) => (Sf.cont && Sf.cont[i] ? null : { i, e: G.edge(q, i) })).filter(Boolean);
+    let things = null;
+    for (const leg of legs.list) {
+      const sq = leg.sq, r = Math.hypot(leg.blockL, leg.blockW) / 2 + lim;
+      for (const { i, e } of walls) if (G.distSeg([leg.x, leg.y], e.a, e.b) < r) take(Math.min(...sq.map((v) => G.distSeg(v, e.a, e.b)), G.distToPoly(sq, e.a)), leg, same ? { wall: i } : { edge: 1 });
+      if (!things) things = obstacles(g, W, 320).filter((w) => !roundThing(w) && !w.round && w.shape !== 'zone' && w.shape !== 'sheet' && w.shape !== 'tree' && !RP.plan.soft(w) && w.z0 < g.base + Math.max(100, leg.blockH));
+      for (const w of things) if (w.poly && G.distToPoly(w.poly, [leg.x, leg.y]) < r) take(G.polyDist(w.poly, sq), leg, { id: w.id, label: w.label });
+    }
+    return best;
+  }
+  /* can that table stand up to 100 mm to a side, with 20 mm or more round every block, as fit as now */
+  function shiftable(plan, g, W, S, tables) {
+    const others = (tables || []).filter((x) => x.id !== g.id);
+    for (const d of [20, 40, 60, 100]) for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0], [0.7, 0.7], [-0.7, 0.7], [0.7, -0.7], [-0.7, -0.7]]) {
+      const q = g.at(a * d, b * d), g1 = movedTo(g, Math.round(q[0]), Math.round(q[1])), fit = fits(plan, g1, W, S, others);
+      if (fit.ok && !(fit.out && fit.out.length > ((g.fit && g.fit.out) || []).length) && !(fit.near && fit.near.length) && !(fit.sunless && fit.sunless.length) && !roomOf(Object.assign({}, g1, { fit }), W, TAPE - 0.5)) return true;
+    }
+    return false;
+  }
   /* is a kit table fit to build where it is: { ok, why, mm, kind, legs, over (things it stands over),
      walls: [{ i, over, above }] (walls its glass passes over), out: [{ i, mm, above }] (glass past
      the outside of the house: allowed by nothing but the geometry, and always told) } */
@@ -742,6 +769,6 @@
     return n;
   }
 
-  RP.solar = { heaters, glassOf, darkOf, doors, shuts, partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
+  RP.solar = { roomOf, shiftable, ROOM, TAPE, heaters, glassOf, darkOf, doors, shuts, partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.solar;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

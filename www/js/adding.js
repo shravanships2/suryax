@@ -216,6 +216,8 @@
         x.key === 'rise' ? { dim: () => B().dims.ridge(house()), title: x.name, hint: 'Top of the walls to the ridge', value: x.now, min: 50, max: 8000, onDone: (v) => { B().setBlock(H.id, (y) => { y.pitch = Object.assign({}, y.pitch, { rise: v }); }, { keepPanels: true }); then(); } } :
         facesPad(then, step, at, () => { over = false; });
       if (x.key === 'l' && !alone) o.link = shapeLink;
+      // 7.0.0 (the first improvement round): one side with a railing or without an edge is set from here; it stood on the card of the house only. The height of the other walls is asked after it
+      if (x.key === 'par') o.link = () => ({ text: '', label: 'Per wall \u203a', run: (api) => { B().roofEdge(house(), () => { over = false; const m = house().b.m || {}; if (alone) A.redraw(); else RP.ui.later(() => open(m.par ? at + 1 : at), 60); }); setTimeout(() => api.close(), 0); } });
       pad(Object.assign({ run, strip }, o));
     };
     const endRun = () => { if (!alone) endRoof(); };
@@ -226,7 +228,7 @@
   AD.runRoof = runRoof;
   function parDim() { const H = house(), v = G.ccw(H.poly)[0], c = CAM.state().pos, q = H.poly.reduce((a, x) => (Math.hypot(x[0] - c[0] * 1000, x[1] + c[2] * 1000) < Math.hypot(a[0] - c[0] * 1000, a[1] + c[2] * 1000) ? x : a), v), hh = (H.par && H.par.h) || A.S.parapetH; return { a: [q[0], q[1], H.top], b: [q[0], q[1], H.top + hh], frame: H.poly.map((x) => [x[0], x[1], H.top]) }; }
   function setLen(i, v) { B().setBlock(house().id, (x, p) => { const old = x.pts.map((q) => q.slice()), rect = PL.isRect(x.pts); x.pts = PL.edgeLenPts(x.pts, i, v); x.m = Object.assign({}, x.m, { ['e' + i]: 1 }, rect ? { ['e' + (i + 2) % 4]: 1 } : {}); PL.followWalls(p, x.id, old); }, first() ? { keepPanels: true } : undefined); }
-  function setPar(v) { B().setBlock(house().id, (x) => { if (!v) x.par = null; else { x.par = Object.assign({ t: A.S.parapetT }, x.par || {}, { h: v }); delete x.par.hs; } x.m = Object.assign({}, x.m, { par: 1 }); }, first() ? { keepPanels: true } : undefined); }
+  function setPar(v) { B().setBlock(house().id, (x) => { const none = ((x.par && x.par.hs) || []).map((q) => (q === 0 ? 0 : null)), rail = x.par && (x.par.ks || []).some((q) => q === 'rail'); if (!v && !rail) x.par = null; else { x.par = Object.assign({ t: A.S.parapetT }, x.par || {}, { h: v }); if (v && none.some((q) => q === 0)) x.par.hs = none; else delete x.par.hs; } x.m = Object.assign({}, x.m, { par: 1 }); }, first() ? { keepPanels: true } : undefined); }
   const DEGREES = (AD.DEGREES = { kind: 'int', unit: '\u00b0', fn: { label: 'Compass', icon: 'compass' } });
   // the facing as one of the numbers still to be measured
   AD.facing = (run) => pad(Object.assign({ run }, facesPad(() => run.then(), () => AD.facing(run), 0, () => {})));
@@ -502,6 +504,8 @@
       else {
         b = PL.makeBlock(p, real, at.c, Object.assign({ on: at.on }, pre ? { l: pre.l, w: pre.w, h: pre.h } : {}));
         if (pre) b.name = pre.label;
+        // (a solar water heater comes as the 200 LPD one, the usual size of a house)
+        if (kind === 'heater') { B().toUsual(b, B().heaterOf(200)); b.m = {}; }
         if (kind === 'palm') { b.form = 'palm'; b.h = PL.TREES.palm.h; b.trunk = Math.round(b.h * PL.TREES.palm.trunk); b.d = 4000; }
         p.blocks.push(b);
       }
@@ -598,6 +602,7 @@
     if (!moved) {
       if (w.kind === 'part') { const k = (Number(Object.keys(b.m).find((q) => /^e[01]$/.test(q)).slice(1)) + 1) % 2; add('Depth', (x, run) => P.side(x, k, 'Depth', run), null, null, w.ins ? 'inside its parapet' : ''); tall(); }
       else if (w.kind === 'tank' || w.kind === 'stand') { add('Capacity', (x, run) => litresPad(x, run)); if (w.parent === (house() || {}).id || w.kind === 'stand' || (A.block(w.parent) || {}).kind === 'part') add('Stand height', (x, run) => standPad(x, run)); }
+      else if (w.kind === 'heater') add('Capacity', (x, run) => B().heaterPad(x, run));
       else if (['mumty', 'room', 'liftroom', 'slope', 'shed', 'tattar', 'box', 'mtank', 'wall', 'cooler', 'stub'].includes(w.kind)) { size(); tall(); if (w.kind === 'slope') add('Ridge', (x, run) => risePad(x, run)); }
       else if (w.kind === 'duct' || w.shape === 'zone' || w.kind === 'pots' || w.kind === 'piperun') size();
       else if (['dish', 'mast', 'vent', 'tree', 'tower', 'pole', 'ohtank', 'hoarding'].includes(w.kind)) { tall(); if (w.kind === 'tree') add('Crown width', (x, run) => P.dia(x, run)); }
