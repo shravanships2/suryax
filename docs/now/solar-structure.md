@@ -20,6 +20,7 @@ tables on the roof where they generate the most, checks every civil block and ev
   slots) and the others are laid out round it. The Layout cell says Auto, Selected or Manual; **Optimise** shows only when moving the locked tables back would
   gain 10 units a year or more, or a table that does not fit would fit.
 - **What a person does to the tables sets the size** (`SO.sizeFromTables`): add, copy, delete, another size, a panel off or on.
+- **The units of the tables add up** to the total above them (`P.tens` in `solarui.js`): each is rounded to 10, and what rounding leaves over goes where it cuts most.
 - **Layout options**: the ways to make this size, each with its plan, panels shaded, units a year*, the way its tables look where the options differ, and the difference. Where a layout with **panels past the outer wall** makes 3% more units or a panel more (`WORTH`), one
   such layout stands second, with its mm and its clearance ("265 mm past the front wall, clearance 615 mm"; `place` with `out`): a person takes it, it is then locked in its place. Auto never lays one. **Size comparison**: 2 to 10 kW and
   Maximum on this roof, which is never under a size that stands whole. **Sizes that fit**: every table of 4 to 20 panels with its margin, or the reason it does not fit, on the empty roof or beside the tables placed.

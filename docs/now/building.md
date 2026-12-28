@@ -60,7 +60,7 @@ in `adding.js`). What is measured from it goes along when it gets its true size 
 is left of the roof before it ("From the front wall").
 
 **What stands selected** shows its two distances on the model, those the person typed first, else from the nearest walls: a tap changes them. On its card the two keep their places, along the depth of the house first (`PL.onCard`); of a table the card says to what they are
-measured: "Civil blocks from the walls". Beside it **Rotate, Move, Duplicate, Delete, More** (its full card), at the foot of the view. **A card that is scrolled keeps its head**, its name and its X. A solar water heater is taken by its whole body, between its tubes too (`bodyAt` in `scene.js`). Undo and Redo are in the top bar.
+measured: "Civil blocks from the walls". Beside it **Rotate, Move, Duplicate, Delete, More** (its full card), at the foot of the view, clear of the thing, its distances and the buttons (`bar` in `adding.js`; the mark Optimised position of the Irradiance map is tapped too, so it stands right above the bar where there is no room for both). **A card that is scrolled keeps its head**, its name and its X. A solar water heater is taken by its whole body, between its tubes too (`bodyAt` in `scene.js`). Undo and Redo are in the top bar.
 
 **Search** in All objects knows the words the team uses (mumty, jeena, tanki, tattar, chajja, jaali); **the screen says one common word everywhere** (Staircase headroom, Water tank, Duct opening, Sunshade). Where a thing has the whole word that is typed, the first letters of other words do not count ("dish" is the dish antenna, not disha).
 

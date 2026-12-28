@@ -124,3 +124,17 @@ feet.
 **Nothing else moved**: of 120 random houses of any facing 118 are laid out as in build 235, 871 panels both, 549,481 units in place of 549,512, in the same time. (On a house that faces a diagonal 8 to 10 kW takes a fifth longer, because both ways are worked out: the other one wins on every third of them, by up to 16%.)
 Held by `test/fifth700.test.js` (9) and the finger flows `fifth700` (14 checks) and `corner700` (13 checks).
 Left from this round: "Duct opening" is no word for a courtyard; a design by phone goes out though nobody measured, and what it may do is Bharat's to say (`open-points.md`); two ways are counted as if each had its own input at the inverter.
+
+## After the rounds: one more house, once through every screen (28 Dec 2026, late)
+
+A row house in Agra, 5 kW, from New plan to the design page and the document, in the build made after round 5, and the emulator's 85 pictures of it. Five small things, mended:
+
+| What was seen | Now |
+|---|---|
+| The units of the two tables, 4,340 and 2,070, stood under a total of 6,400 | They add up |
+| The mark Optimised position +1.6%, which is tapped to move the table, lay half under Rotate, Move, Duplicate, Delete at 360 px | It stands right above the bar |
+| Shading objects in the document: the front corner of the model's base was cut off | The whole base |
+| Lines of the document that ended inside a term: "6-panel table (2" and "× 3)", "2,400" and "mm (rear)" | A number stays with its unit |
+| A white strip under the foot of the customer's page | The foot goes down to the edge |
+
+Held by one check more in each of `page700`, `build6160` and two in `corner700`.
