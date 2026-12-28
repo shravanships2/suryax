@@ -31,7 +31,7 @@ the app's own engine and 3D code, so it shows the same roof and the same numbers
 - **A design made from a phone call says so** (`d.told`, `plan.told`; `building.md`): its foot line is "Drawn to scale from the details given by phone.", its distances are rounded to 100 mm and half a foot (`rough` in `story.js`), its surroundings are "as described on the phone", and in place of the approval stands
   **Your wishes for this design** with Request a change and the WhatsApp question (`answer.js`). The sheet in the app says "3D design page, by phone: no approval". Measured on site it is the next design, and that one asks for the approval.
 - **No mark of the team is on the page**: the red clearance of a power line, the marks of what is not measured, the numbers of tables (`SC.bare`; until 28 Dec a red frame stood in the air beside the roof of a family with a line).
-- **What changed** (Design 2 on): the lines a person ticks as he sends it stand on the page and in his Preview.
+- **What changed** (Design 2 on; a line typed as the design is sent, optional) stands on the page, in the message and in his Preview.
 - **A neighbour's house that hides a twentieth of the panels and the roof or more goes clear**, its shadow stays (`inTheWay`; the picture kept with the link leaves it out, `VW.hiding`).
 - **The marks on the picture keep clear of what lies over it** (the keys, the tour's bar, the clock, the compass: `overIt` in `stage.js`).
 - **The approval** covers the system size, the position, the height and the structure as drawn, not the price, payment or subsidy. Only the newest design can be

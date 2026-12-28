@@ -72,7 +72,7 @@ shut in one of the walls it can be in (`R.doorWalls`, `doorSide` in `build.js`).
 customer**, nor does a promise that is not kept: that a design was drawn from the measurements of his site is said, on his page and in the document, only when it was (`R.surveyed`).
 
 **A plan by phone** (New plan, By phone; `plan.told`) is made from what the customer says before anybody was on his roof. It is built the same way, and **no number of it counts as measured**, whatever was typed: its head says "By phone", the count on the tray and on the Share tab is that of a roof nobody has
-measured (`R.toMeasure`), the pad has no Confirm. Its design page and its document say "Drawn to scale from the details given by phone", round the distances to 100 mm and half a foot, and **take no approval**: his wishes and Request a change stand in its place (`customer-page.md`). On site **Measure now** asks once
+measured (`R.toMeasure`), the pad has no Confirm. Its design page says "Drawn to scale from the details given by phone." and rounds the distances to 100 mm and half a foot, its document says "Dimensions from the details given by phone."; **neither takes an approval**: his wishes and Request a change stand in its place (`customer-page.md`). On site **Measure now** asks once
 ("Measure on site", Start measuring): from then on it is a plan like any other, every required number is asked as on any roof, with what was said on the phone in grey (`PL.untold`; Undo takes it back).
 
 **A plan without panels sends nothing**: no document, message, video or link; the Share tab says why (`A.canSend`).

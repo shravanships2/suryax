@@ -13,7 +13,10 @@ which time, what the parts agree on, how to test. Kept current by Claude, the le
 | 3 | Agent 4: icons, words, motion, the SuryaX opening (`a4-words.md`). With it, from the lead's own houses worked by hand (Dehradun, Lucknow): a layout that is clear on the shortest day is moved a little where another day would shade it; the lightning arrester at the northern end of the highest table; one layout of the keys on every number pad; numbers on the model never under a button; brick slab roofs; the design PDF's tables and side views | **done, 28 Dec** |
 | 4 | The lead: the documents finished (old ones to `docs/archive/`, the reader's test and his twelve gaps mended), the first rating (`rounds.md`) | done; the copies in the project STG are made once, after the last round |
 | 5 | Improvement rounds, 5 at the most, one fresh reviewer each (`rounds.md`: the houses, the five weakest things of each, what was done) | rounds 1 to 5 **done, 28 Dec** |
-| 6 | The lead: the second rating (`rounds.md`), the customer page preview, the Indian roofs table and the word list as a sheet, the page with the old and the new process, the pictures before and after and the rounds, the copies in the project STG | next |
+| 6 | The lead: what the brief asks for at the end (below), the second rating (`rounds.md`), the copies in the project STG (`claude/suryax/`) | **done, 28 Dec**: build 241 |
+
+**What he got at the end** (Claude artifacts, private to him): the report with the old and the new process, taps and time, pictures before and after, the five rounds, the ratings, what is missing and what is asked of him: https://claude.ai/artifact/5A8ULab8qwfUzrkcmiXsdB; the customer
+page preview with six designs: https://claude.ai/artifact/1MdqWSx8eTtPRYiAkDzBHk; the sheet with the Indian roofs table, the word list, the cities and the sources: https://claude.ai/artifact/HS3rrQFMGv3FHYk9JHLBJr. Corrections he or the team make in the sheet's last column of the word list are read there first.
 
 Live only on his words "go live". Until then nothing is pushed to `main` or to `web-static`, and `test-latest` stays.
 

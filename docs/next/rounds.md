@@ -122,5 +122,5 @@ in the document the neighbour's own height before that of its tank, a headline i
 feet.
 **Found when the three houses were counted once more**: on a part of a large roof the far headroom could not be tapped any more, because since the morning only the part was framed (24 taps became none); all of the drawn roof is in sight while a place is asked for, and the count is 24 again.
 **Nothing else moved**: of 120 random houses of any facing 118 are laid out as in build 235, 871 panels both, 549,481 units in place of 549,512, in the same time. (On a house that faces a diagonal 8 to 10 kW takes a fifth longer, because both ways are worked out: the other one wins on every third of them, by up to 16%.)
-Held by `test/fifth700.test.js` (9) and the finger flows `fifth700` (14 checks) and `corner700` (11 checks).
+Held by `test/fifth700.test.js` (9) and the finger flows `fifth700` (14 checks) and `corner700` (13 checks).
 Left from this round: "Duct opening" is no word for a courtyard; a design by phone goes out though nobody measured, and what it may do is Bharat's to say (`open-points.md`); two ways are counted as if each had its own input at the inverter.

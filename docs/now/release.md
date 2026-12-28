@@ -7,7 +7,7 @@ One of the current files of `docs/now/`.
 ```
 node tools/serve.mjs                    # http://localhost:8770/ in a phone-size window; opens without a login (js/config.js is empty in the repository)
 index.html?demo=1                       # the sample site; more on the link: &tab=solar, &sel=b:mumty, &sheet=doc ... (www/js/main.js has them all)
-tools/dev/tests.sh [test/file.js ...]   # engine tests (node), about 160 s for all
+tools/dev/tests.sh [test/file.js ...]   # engine tests (node); all of them take 8 minutes here: LIMIT=1500 in front, in the background
 tools/dev/fingers.sh <flow> [<flow>]    # finger tests of chosen flows on a copy of the tree; SHOTS=<folder> keeps pictures, LIMIT=<seconds>
 tools/dev/ci.sh <branch> [seconds]      # what GitHub says of the newest run of a branch; waits that long
 node tools/dev/hand.cjs start &         # the app worked by hand, step by step, from the command line; a second one beside it: HAND=<name> in front of every call. It taps a thing once that stands still
@@ -29,7 +29,8 @@ node tools/dev/hand.cjs start &         # the app worked by hand, step by step, 
 | `node tools/dev/monkey.cjs` | Random taps on the old plans of `test/fixtures/plans-180.json`: a fault, "NaN", a text that is cut, a dash, a wait without end. By hand, before a release: `node tools/dev/monkey.cjs --plans "sample site,example lshape" --steps 200 --seed 3` (its head says the rest) |
 | `tools/opens.sh` | The gate of every release: the app opens on an Android emulator with both graphics back ends |
 
-**Before each release** (Bharat, 27 Dec): all size, sun, shade and screen tests, for Agra and at least four other cities.
+**Before each release** (Bharat, 27 Dec): all size, sun, shade and screen tests, for Agra and at least four other cities. And the three houses counted once more (`node tools/dev/process.cjs`: 27, 42 and 24 taps on 28 Dec): no test of GitHub does it, and it found a headroom that could not be tapped any more. After a change of the
+layout or the 3D view the speed beside the last build: `tools/dev/process-speed.cjs`.
 
 **A commit**: the first line says what is new (with the version while one is being made), the reasons below, the last line is `Co-Authored-By: Claude <noreply@anthropic.com>`. English, no long dash, no private name or number.
 
@@ -62,7 +63,7 @@ Only on his words "go live":
 ## A preview of the customer's page that is not on the web
 
 `node tools/web-preview.mjs <folder> <design.json> [<name>=<design.json> ...]` writes a folder that opens by itself: the app's own files, a design beside them, nothing sent anywhere. Published as a Claude artifact it has a link only he can open: **"SuryaX customer page preview"**,
-https://claude.ai/artifact/1MdqWSx8eTtPRYiAkDzBHk (a corner house in Agra; with `#terrace` at the end a shared terrace in Chennai, with `#headroom` a roof whose headrooms stand in the way). A new state goes onto the same one (`slug`, `base_version`).
+https://claude.ai/artifact/1MdqWSx8eTtPRYiAkDzBHk (a corner house in Lucknow; with `#agra` at the end a small house in Agra, with `#terrace` a shared terrace in Chennai, with `#headroom` a roof whose headrooms stand in the way, with `#notes` a design with points under Please note, with `#phone` a design made from a phone call). A new state goes onto the same one (`slug`, `base_version`).
 
 ## The copies in the project STG on claude.ai
 

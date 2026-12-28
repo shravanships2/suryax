@@ -18,7 +18,7 @@ What it is for, in the owner's words: the business should run on systems, not on
 | | |
 |---|---|
 | Live | **SuryaX 6.21.0**, build 180 (27 Dec 2026), branch `main`, release `test-latest` |
-| Being made | **7.0.0**, branch `suryax-next`, on the phone as an app of its own, **SuryaX Test**, release `next-latest`. The brief, word for word: `docs/next/brief.md`. Where it stands: `docs/next/plan.md` |
+| Finished, waits for his test | **7.0.0**, build 241 (28 Dec 2026), branch `suryax-next`, on the phone as an app of its own, **SuryaX Test**, release `next-latest`. His brief, word for word: `docs/next/brief.md`. How it was done, with the report he got: `docs/next/plan.md`. What he writes after his test is changed on this branch |
 | Goes live | Only on his words **"go live"**: `docs/now/release.md`. Until then nothing is pushed to `main` or `web-static` |
 | Comes next | `docs/next-steps.md` |
 | Waits for him | `docs/open-points.md`, section 1 |

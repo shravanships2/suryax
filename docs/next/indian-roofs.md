@@ -69,9 +69,9 @@ brackets are today's process as counted (`build-process.md`).
 | AC units, on the roof, the parapet, a wall | S | S | F, R | 2 distances | AC unit | all | 18 |
 | Desert cooler | S | S | F, R | sizes | Desert cooler | 14% of India's households have a cooler, most in the dry central states; by city NC | 27 |
 | Dish, antenna mast, vent pipe | S | S | F, R | height | Dish antenna, Antenna mast, Vent pipe | all | 18, 19 |
-| Water and rainwater pipes, outlets | S | S | F, R | a line, a point | Pipe run, Rainwater outlet | all | 12 |
-| Metal or polycarbonate sheet over a part | S | S | F, R | 2 sizes, height, slope | Shed | Mumbai by permission | 16 |
-| Columns left for a future floor | L: one at a time | S: a grid, columns by rows | F, R | size, height, spacing | Column stubs | houses to be raised later | 12 |
+| Water and rainwater pipes, outlets | S | S | F, R | a line, a point | Pipeline, Rainwater outlet | all | 12 |
+| Metal or polycarbonate sheet over a part | S | S | F, R | 2 sizes, height, slope | Metal sheet roof | Mumbai by permission | 16 |
+| Columns left for a future floor | L: one at a time | S: a grid, columns by rows | F, R | size, height, spacing | Future columns | houses to be raised later | 12 |
 | Existing solar panels | L: no distance can be typed | S: typed as every object | F, R | rows, columns, heights, 2 distances | Existing panels | NC | |
 | Room or toilet on the terrace | S | S | F, R | 3 sizes | Room | Chennai plan | 8 |
 | **Roof type** | | | | | | | |
@@ -83,7 +83,7 @@ brackets are today's process as counted (`build-process.md`).
 | Part stone or brick slab, part concrete (an old house with a new part) | N: taken for concrete | S (28 Dec, the second improvement round): an area by the wall it starts from and its depth; no column in it, the panels may lie over it | F, R | wall, depth | Stone slab area, Brick slab area | seen in Agra; how many NC | |
 | **Use by the family** | | | | | | | |
 | Clothes drying, sitting area | L: a keep-out area with no name | S: Drying area, Sitting area; a raised structure may pass over, no column stands in it | F, R | 2 sizes, 2 distances | Use of the roof | Kolkata and all | 10, 11 |
-| Plants | S | S | F, R | sizes | Planters | all | 11 |
+| Plants | S | S | F, R | sizes | Plant pots | all | 11 |
 | Prayer area | L: Other object | S | F, R | sizes | Prayer area | a listed use | 11 |
 | Clear path to the tank | L: a walkway drawn by hand | S: Walkway from the headroom to the tank | F, R | width (600) | Walkway | all | 15, 18 |
 | **Around** | | | | | | | |
