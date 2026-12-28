@@ -162,7 +162,7 @@
     if (L.state !== 'shade') { const text = yl && yl.line ? yl.text : L.client; return { ok: L.state === 'ok', text, short: text }; }
     const loss = lossOf(res), cost = loss == null ? '' : (loss < 0.01 ? 'less than 1%' : Math.round(loss * 100) + '%') + (res.units == null ? ' of the year\'s sun' : ' of the year\'s units'), head = 'Up to ' + L.n + ' of ' + res.count + ' panels partly shaded';
     // what throws it: the thing that takes the most (panels x minutes x days), and a second one that takes a third of that or more; a smaller rest is "mostly"
-    const all = year ? year.objects.filter((o) => !o.thin && o.name).map((o) => ({ o, w: o.panels * o.minutes * o.days })).sort((a, b) => b.w - a.w) : [], main = all.filter((x) => x.w >= all[0].w / 3).slice(0, 2).map((x) => x.o);
+    const all = year && year.objects ? year.objects.filter((o) => !o.thin && o.name).map((o) => ({ o, w: o.panels * o.minutes * o.days })).sort((a, b) => b.w - a.w) : [], main = all.filter((x) => x.w >= all[0].w / 3).slice(0, 2).map((x) => x.o);
     const by = main.map((o) => PL.theName(o.name) + ', ' + hourText(o.from) + ' to ' + hourText(o.to)).join(', and '), when = main.length === 1 ? (main[0].days >= 365 ? 'every day' : periodsText(main[0].periods, true).replace(/^./, (c) => c.toLowerCase())) : '';
     return { ok: false, short: head + (cost ? ', ' + cost : ''), text: head + (main.length ? (all.length > main.length ? ', mostly by ' : ' by ') + by + (when ? ', ' + when : '') : ', ' + whenText(res.year)) + (cost ? '. ' + cap(cost) + (res.units == null ? '' : ', already counted') : '') };
   }

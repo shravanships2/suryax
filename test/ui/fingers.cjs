@@ -367,6 +367,8 @@ async function kit(T) {
   await p.locator('#btnUndo').click(); await T.idle(); await wait(400);
   // Sizes that fit (6.17.0; was Fit check)
   await p.locator('#tray [data-act="fit"]').click(); await wait(700);
+  // (7.0.0: it opens on the empty roof)
+  await p.locator('.sheet.in [data-roof="beside"]').click(); await wait(700);
   const rows = await p.locator('.sheet .kv').allTextContents();
   // 6.16.0: every table of 4 to 20 panels
   ok('Sizes that fit lists the four tables and the five joined ones, 4 to 20 panels', rows.length === 9 && rows.map((r) => parseInt(r, 10)).join() === '4,6,8,10,12,14,16,18,20' && rows.filter((r) => /joined/.test(r)).length === 5 && rows.every((r) => /Margin [\d,]+ × [\d,]+Fits$|overhang past the houseFits$|.{8,}Does not fit$/.test(r)), rows);
