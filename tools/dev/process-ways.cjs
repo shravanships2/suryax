@@ -18,6 +18,15 @@ function truth(x) {
   }
   return at;
 }
+/* (28 Dec: a pad names the wall by its side, "From the rear wall to the water tank", or another thing in sight, "From the staircase headroom to the AC unit") the wall's number in it, or null */
+const wallOf = (title) => { const n = /wall (\d+)/i.exec(title), s = /\b(front|right|rear|left)\b[^,]*?\b(wall|edge|parapet|railing|side)\b/i.exec(title.split(' to the ')[0]); return n ? Number(n[1]) : s ? { front: 1, right: 2, rear: 3, left: 4 }[s[1].toLowerCase()] : null; };
+/* the true distance a pad asks for that goes from another thing of the house: the gap between the two along the axis on which they do not overlap; null where it names none */
+function gapOf(title, x, tr, t) {
+  const word = { mumty: /headroom/i, part: /upper floor/i, tank: /tank/i, stand: /tank/i, duct: /duct/i, ac: /AC unit/i, heater: /heater/i, room: /room/i }, from = title.split(' to the ')[0], o = x.things.find((y) => y !== t && y.on === t.on && word[y.kind] && word[y.kind].test(from));
+  if (!o) return null;
+  const a = tr[t.id], b = tr[o.id], g = (i, k) => Math.abs(a.c[i] - b.c[i]) - (a[k] + b[k]) / 2, gx = g(0, 'l'), gy = g(1, 'w');
+  return Math.round(Math.max(gx, gy));
+}
 const blocks = (P) => P.p.evaluate(() => RP.app.state.plan.blocks.map((b) => ({ id: b.id, kind: b.kind, on: b.on })));
 const sel = (P) => P.p.evaluate(() => (RP.app.state.sel || {}).id || null);
 const made = async (P, was) => { const now = await blocks(P); return now.filter((b) => !was.some((y) => y.id === b.id)); };
@@ -265,14 +274,16 @@ const WAYS = {
         await P.p.waitForFunction(() => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); return !!s; }, null, { timeout: 1300 }).catch(() => 0);
         const at = await P.padOpen(); if (!at) return;
         if (far) { await P.tap('.kp-k[data-key="stop"]'); return; }
-        const wall = (/wall (\d+)/i.exec(at.title) || [])[1], b = tr[t.id];
+        const wall = wallOf(at.title), b = tr[t.id], gap = /^From /.test(at.title) && !wall ? gapOf(at.title, x, tr, t) : null;
         if (/^Capacity/.test(at.title)) await P.num(t.litres); else if (/^Stand height/.test(at.title)) await P.num(t.lift || 0, t.lift ? {} : { keys: false, chip: 'None' });
         else if (/^Length|^Inside length/.test(at.title)) await P.num(t.l); else if (/^Width|^Inside width/.test(at.title)) await P.num(t.w); else if (/^Depth/.test(at.title)) await P.num(t.w); else if (/^Height/.test(at.title)) await P.num(t.h);
+        // (28 Dec: a tree is asked by what a person on the roof sees of it; the printed form has its height from the ground)
+        else if (/ above this roof$/.test(at.title)) { if (o.paper) { await P.tap('.kp-link button', '^From the ground', { asked: true }); continue; } await P.num(t.h - await P.p.evaluate(() => Math.round(RP.app.state.res.W.house.top))); }
         else if (/^Crown/.test(at.title)) await P.num(t.d); else if (/^Distance/.test(at.title)) await P.num(t.dist / 1000); else if (/^Direction/.test(at.title)) await P.num(t.dir);
         else if (wall) {
-          if (o.paper && t.at[wall] == null) { const s = await P.p.evaluate(() => { const n = [...document.querySelectorAll('.sheet.kpad.in [data-act="link"]')].pop(); return n ? n.textContent : ''; }), other = (/wall (\d+)/.exec(s) || [])[1]; if (other && t.at[other] != null) { await P.tap('.kp-link button', null, { asked: true }); continue; } }
+          if (o.paper && t.at[wall] == null) { const s = await P.p.evaluate(() => { const n = [...document.querySelectorAll('.sheet.kpad.in [data-act="link"]')].pop(); return n ? n.textContent : ''; }), other = wallOf(s); if (other && t.at[other] != null) { await P.tap('.kp-link button', null, { asked: true }); continue; } }
           await P.num(Math.max(0, b.from[wall]));
-        } else throw new Error('a number nobody has: ' + at.title);
+        } else if (gap != null) await P.num(gap); else throw new Error('a number nobody has: ' + at.title);
       }
     };
     P.section('New plan, lead');
@@ -338,7 +349,7 @@ const WAYS = {
         for (let i = 0; i < 24; i++) {
           await P.p.waitForFunction(() => !!document.querySelector('.sheet.kpad.in'), null, { timeout: 1300 }).catch(() => 0);
           const at = await P.padOpen(); if (!at) break;
-          const t = x.things.find((q) => (q.kind === 'mumty' && /headroom/.test(at.title)) || (q.kind === 'tank' && /tank/.test(at.title))), wall = (/wall (\d+)/i.exec(at.title) || [])[1];
+          const t = x.things.find((q) => (q.kind === 'mumty' && /headroom/.test(at.title)) || (q.kind === 'tank' && /tank/.test(at.title))), wall = wallOf(at.title);
           const v = !t ? null : /^Length/.test(at.title) ? t.l : /^Width/.test(at.title) ? t.w : /^Height/.test(at.title) ? t.h : wall && !t.on ? tr[t.id].from[wall] : null;
           if (v == null) await P.tap('.kp-k[data-key="skip"]'); else await P.num(v);
         }
