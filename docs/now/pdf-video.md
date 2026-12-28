@@ -27,7 +27,7 @@ with a ready message, into the customer's own WhatsApp chat. All three are made 
 
 - **Nothing of a draft or of a measurement still to come is in it** (27 Dec: "We make the design after measuring"). What is not measured stays with the team.
 - **The line on the shade** (`R.clientLine`, one for the document, the message, the video and the customer page): "Shadow-free all year, 9 am to 3 pm", or in two sentences what is in shade in those hours, by what and when, and what the whole day takes: "Up to 4 of 8 panels
-  partly shaded by the right neighbour, before 10:40 am, late October to early March. Over the whole day shade takes 7% of the year's units, most of it before 9 am, already counted". Two causes are named when the second takes a third of the first or more. `short` is for one
+  partly shaded by the right neighbour, before 10:40 am, late October to early March. Over the whole day shade takes 7% of the year's units, most of it before 9 am, already counted". In a message no hours stand (`brief`): "... by the right neighbour. Shade takes 7% of the year's units, already counted". Two causes are named when the second takes a third of the first or more. `short` is for one
   line (the video, the page: "Up to 4 of 8 panels partly shaded, 9 am to 3 pm"), `whole` the second sentence alone; where nothing but the arrester's thin line is there, that is what it names. Before the annual analysis is there it says the days. The share is `R.lossOf`: the one
   number of the Sun tab, the Generation sheet and the document. (Until 28 Dec 2026 the 7% stood beside "2:50 pm to 3 pm", ten minutes that take 0.1%.)
 - **While a table does not fit there is no document, no video and no message** (`A.canSend`, `solar-structure.md`).

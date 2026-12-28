@@ -77,7 +77,7 @@ test('the shade as the customer reads it: what throws it, at which hours, what i
   assert.ok(!L.ok); assert.match(L.text, /^Up to \d of 9 panels partly shaded(, mostly)? by the right neighbour, before \d+(:\d\d)? (am|pm), (early|mid|late) [A-Z][a-z]+ to (early|mid|late) [A-Z][a-z]+\. Over the whole day shade takes \d+% of the year's units(, most of it [^.]+)?, already counted$/);
   assert.ok(L.text.includes(' takes ' + pc + '% of')); assert.match(L.short, /^Up to \d of 9 panels partly shaded, 9 am to 3 pm$/);
   // in a message: what throws it and what it takes, without the hours
-  assert.match(L.brief, /^Up to \d of 9 panels partly shaded(, mostly)? by the right neighbour\. Over the whole day shade takes \d+% of the year's units(, most of it [^.]+)?, already counted$/);
+  assert.match(L.brief, /^Up to \d of 9 panels partly shaded(, mostly)? by the right neighbour\. Shade takes \d+% of the year's units, already counted$/);
   assert.ok(R.shareText(p, S, r, y, { kind: 'video', contact: {}, company: {} }).includes('\n\u26C5 ' + L.brief + '\n'));
   // without the annual analysis its days
   assert.match(R.clientLine(p, S, r, null).text, /^Up to \d of 9 panels partly shaded, \d+ [A-Z][a-z]{2} to \d+ [A-Z][a-z]{2}.*\. Over the whole day shade takes \d+% of the year's units(, most of it [^.]+)?, already counted$/);

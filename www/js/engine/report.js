@@ -179,15 +179,16 @@
     const S = own(plan, S0), L = mainLine(plan, S0, res), yl = L.state === 'ok' && year ? yearLine(year, S, true) : null;
     // (nothing but the thin line of the arrester on an open roof: it is named, "shade" there sends the reader looking for a building)
     const loss = lossOf(res), rod = L.state !== 'shade' && year && year.whole && !year.whole.some((o) => o.w >= 0.02) && (res.W.rods || []).length;
-    const whole = loss == null ? '' : (rod ? 'The thin shadow line of the lightning arrester takes ' : 'Over the whole day shade takes ') + (loss < 0.01 ? 'less than 1%' : Math.round(loss * 100) + '%') + (res.units == null ? ' of the year\'s sun' : ' of the year\'s units') + (rod ? '' : mostText(res, S));
+    const takes = loss == null ? '' : (rod ? 'The thin shadow line of the lightning arrester takes ' : 'Over the whole day shade takes ') + (loss < 0.01 ? 'less than 1%' : Math.round(loss * 100) + '%') + (res.units == null ? ' of the year\'s sun' : ' of the year\'s units'), whole = takes && takes + (rod ? '' : mostText(res, S));
     if (L.state !== 'shade') { const text = yl && yl.line ? yl.text : L.client; return { ok: L.state === 'ok', text, short: text, brief: text, whole: loss >= 0.01 ? whole : '' }; }
     const head = 'Up to ' + L.n + ' of ' + res.count + ' panels partly shaded';
     // what throws it: the thing that takes the most (panels x minutes x days), and a second one that takes a third of that or more; a smaller rest is "mostly"
     const all = year && year.objects ? year.objects.filter((o) => !o.thin && o.name).map((o) => ({ o, w: o.panels * o.minutes * o.days })).sort((a, b) => b.w - a.w) : [], main = all.filter((x) => x.w >= all[0].w / 3).slice(0, 2).map((x) => x.o);
     const by = main.map((o) => PL.theName(o.name) + ', ' + spanText(o, year)).join(', and '), when = main.length === 1 ? (main[0].days >= 365 ? 'every day' : periodsText(main[0].periods, true).replace(/^./, (c) => c.toLowerCase())) : '';
-    const how = all.length > main.length ? ', mostly by ' : ' by ', tail = whole ? '. ' + whole + (res.units == null ? '' : ', already counted') : '';
-    return { ok: false, short: head + ', ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), whole, brief: head + (main.length ? how + main.map((o) => PL.theName(o.name)).join(' and ') : '') + tail,
-      text: head + (main.length ? how + by + (when ? ', ' + when : '') : ', ' + whenText(res.year)) + tail };
+    // (in a message no hours stand, so "over the whole day" says nothing there: the shortest true words)
+    const how = all.length > main.length ? ', mostly by ' : ' by ', last = (s) => (s ? '. ' + s + (res.units == null ? '' : ', already counted') : '');
+    return { ok: false, short: head + ', ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), whole, brief: head + (main.length ? how + main.map((o) => PL.theName(o.name)).join(' and ') : '') + last(takes.replace(/^Over the whole day shade/, 'Shade')),
+      text: head + (main.length ? how + by + (when ? ', ' + when : '') : ', ' + whenText(res.year)) + last(whole) };
   }
 
   /* 6.16.0 (docs/archive/build-notes.md, 6.16.0: the margin said): the results with every height not measured as much taller, then

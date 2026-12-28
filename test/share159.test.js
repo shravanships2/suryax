@@ -69,7 +69,7 @@ test('the shade in one line: none, or some with where to read more', () => {
   assert.match(a, /\n\u2600\uFE0F No shade from buildings or trees all year, 9 am to 3 pm\n/);
   // (28 Dec: and what it takes of the year, where units are known)
   // (and in a message no days and no hours: what throws it and what it takes, the rest is in the document)
-  assert.match(b, new RegExp('\\n\u26C5 ' + n + ' panels partly shaded\\. Over the whole day shade takes (\\d+%|less than 1%) of the year\'s units(, most of it [^.]+)?, already counted\\. Details in the PDF\\.\\n'));
+  assert.match(b, new RegExp('\\n\u26C5 ' + n + ' panels partly shaded\\. Shade takes (\\d+%|less than 1%) of the year\'s units, already counted\\. Details in the PDF\\.\\n'));
   assert.ok(text(tall, 'pdf', { revised: true }).includes('\n\u26C5 ' + n + ' panels partly shaded'), 'a revision says its shade when there is some');
   assert.ok(!/No shade|\u26C5/.test(text(clear, 'pdf', { revised: true })), 'and nothing of it when there is none');
   assert.ok(!/Details in the PDF/.test(text(tall, 'video')), 'the video alone has no document to point to');

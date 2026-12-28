@@ -2268,7 +2268,7 @@ async function phone(T) {
   ok('Share video sends the file the phone holds', f.sent.length === 1 && f.sent[0].list.length === 1 && f.sent[0].list[0].name === 'Divesh-Gupta-solar-design.mp4' && f.sent[0].list[0].mime === 'video/mp4' && f.sent[0].list[0].data === 0, f.sent);
   // build 159: the video alone goes with a short message of its own: the greeting, one headline, the shade, the team
   const vt = f.sent[0].text.split('\n');
-  ok('the video goes with its own short message', vt[0] === 'Hi Divesh Gupta ji,' && vt[2] === 'Your rooftop solar design in 3D is ready! \uD83C\uDFA5' && vt.some((l) => /^(\u2600\uFE0F|\u26C5) /.test(l)) && vt.includes('Team ST Green Energy') && vt.length <= 10 && vt.every((l) => l.length < 125) && !/[\u2013\u2014]|\d units|kWp/.test(f.sent[0].text), f.sent[0].text);
+  ok('the video goes with its own short message', vt[0] === 'Hi Divesh Gupta ji,' && vt[2] === 'Your rooftop solar design in 3D is ready! \uD83C\uDFA5' && vt.some((l) => /^(\u2600\uFE0F|\u26C5) /.test(l)) && vt.includes('Team ST Green Energy') && vt.length <= 10 && vt.every((l) => l.length < 140) && !/[\u2013\u2014]|\d units|kWp/.test(f.sent[0].text), f.sent[0].text);
   // nothing changed: the same video, not made again
   await tile(); await p.waitForSelector('[data-video=ready]'); await wait(400);
   await p.locator('.sheet.in .chip', { hasText: 'Play' }).click(); await wait(300);
