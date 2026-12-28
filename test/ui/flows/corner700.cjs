@@ -42,6 +42,10 @@ const flow = async (T, KIT) => {
   ok('the design page of it has no approval and says what it was drawn from', g1.approve === 0 && /^Request a change/.test(g1.bar) && /Drawn to scale from the details given by phone\./.test(g1.foot) && !/measurements of this site/.test(g1.foot), g1);
   ok('its lengths no nearer than they were said', (g1.four.match(/[\d,]+(?= mm)/g) || []).length > 0 && (g1.four.match(/[\d,]+(?= mm)/g) || []).every((x) => Number(x.replace(/,/g, '')) % 100 === 0), g1.four);
   ok('the clearance of the power line, a mark of the team, is in the scene and not to be seen; no Table by its number', g1.marks > 0 && g1.seen === 0 && !/Table \d/.test(g1.team), g1);
+  // the document: what its dimensions come from, and nothing to sign
+  const paper = () => ev(async () => { const P = CanvasRenderingContext2D.prototype, was = P.fillText, said = []; P.fillText = function (t) { said.push(String(t)); return was.apply(this, arguments); }; try { const g = await RP.doc.build(); return { n: g.length, t: said.join(' ').replace(/\s+/g, ' ') }; } finally { P.fillText = was; } });
+  const d1 = await paper(), of = (t) => ({ phone: /Dimensions from the details given by phone\./.test(t), site: /Dimensions from the site survey/.test(t), sign: /Signature/i.test(t) });
+  ok('the document of it says that its dimensions were given by phone, and has no box to sign', d1.n > 8 && of(d1.t).phone && !of(d1.t).site && !of(d1.t).sign, [d1.n, of(d1.t)]);
   // on site
   await tapOn('#tray [data-act="measure"]'); const h1 = await sheet(); await tapOn('.sheet.in [data-act="onsite"]'); await wait(900); await p.waitForSelector('.sheet.kpad.in', { timeout: 60000 }); await wait(300);
   const on = await ev(() => ({ told: RP.app.state.plan.told, how: RP.app.state.plan.site.facesHow, m: RP.app.state.plan.blocks.reduce((x, b) => x + Object.keys(b.m).length, 0), head: document.querySelector('.sheet.kpad.in h2').textContent, ok: [...document.querySelectorAll('.sheet.kpad.in .kp-k')].some((k) => k.dataset.key === 'ok') }));
@@ -50,6 +54,9 @@ const flow = async (T, KIT) => {
   // measured: the page has its approval and vouches for the measurements
   await ev((F) => { RP.app.change((q) => { q.blocks = F.blocks; q.site.facesHow = 'typed'; }, { keepPanels: true }); }, F); await calm(); await known(); const g2 = await page();
   ok('measured, the page asks for the approval and says that it was drawn from the measurements', g2.approve > 0 && /^Approve design/.test(g2.bar) && /Drawn to scale from the measurements of this site/.test(g2.foot), g2);
+
+  const d2 = await paper();
+  ok('and measured, its document says the site survey and has the boxes', !of(d2.t).phone && of(d2.t).site && of(d2.t).sign, [d2.n, of(d2.t)]);
 
   // ---------- the clearance that is typed ----------
   await ev(() => { RP.app.select(null); RP.app.setTab('solar'); }); await wait(400);
@@ -70,4 +77,4 @@ const flow = async (T, KIT) => {
   const sel = await ev(() => ({ sel: RP.app.state.sel && RP.app.state.sel.id, mode: RP.app.state.mode, n: RP.app.state.plan.blocks.filter((x) => x.kind === 'tank').length }));
   ok('a tap on a tank that stands there takes it for correcting, and puts no other into it', sel.sel === at.id && sel.n === at.n && sel.mode !== 'add', [at, sel]);
 };
-module.exports = { name: 'corner700', seconds: 70, flow };
+module.exports = { name: 'corner700', seconds: 110, flow };

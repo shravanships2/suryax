@@ -181,7 +181,16 @@
     if (apart) {
       // one way after the other, first the way of the tables that are locked; both together only for panels that find no place in one
       const own1 = fixed.length ? apart.findIndex((f) => fixed.every((g) => sameWay(g.t.az, f.az))) : -1, val = (x) => (x.cand ? worth(x.cand) : x.list.reduce((s, y) => s + y.score, 0));
-      for (const azs of own1 >= 0 ? [apart[own1]] : apart) { const x = await lay(azs, [], want, want === Infinity); if (!x) return null; if (!r || x.n > r.n || (x.n === r.n && x.n && above(val(x), val(r), NEAR))) r = x; }
+      for (const azs of own1 >= 0 ? [apart[own1]] : apart) {
+        // the size stands in the first way: the other one is worked out only where it could make more, were it without any shade
+        if (r && r.cand && r.n >= want) {
+          const y = r.cand.y, g = r.list[0].g, f = (az) => SH.directionFactor(Math.round(g.tiltDeg * 10) / 10, G.norm360(W.faces - az), S.location), at = azs(surfs.find((q) => q.id === r.list[0].t.on) || surfs[0]);
+          if (!above((Math.max(...at.map(f)) * y.full) / f(g.t.az || 0), worth(r.cand), NEAR)) continue;
+        }
+        const x = await lay(azs, [], want, want === Infinity);
+        if (!x) return null;
+        if (!r || x.n > r.n || (x.n === r.n && x.n && above(val(x), val(r), NEAR))) r = x;
+      }
       if (want === Infinity || r.n < want) { const x = await lay(null, [], want, want === Infinity); if (!x) return null; if (x.n > r.n) r = x; }
     } else r = await lay(o.azs || null, [], want, want === Infinity);
     if (!r) return null;

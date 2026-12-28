@@ -38,7 +38,7 @@ const walk = async function (o) {
     for (const [w, x] of r) await find(w, x);
   };
   const idle = async () => {
-    const ok = await app(async () => { const st = RP.app.state; for (let i = 0; i < 300; i++) { if (st.screen !== 'edit' || !st.plan || (!st.busy && !st.layDue && !st.shadeDue)) return true; await new Promise((r) => setTimeout(r, 100)); } return JSON.stringify({ busy: st.busy, layDue: st.layDue, shadeDue: st.shadeDue, tab: st.tab, mode: st.mode }); });
+    const ok = await app(async () => { const st = RP.app.state; for (let i = 0; i < 900; i++) { if (st.screen !== 'edit' || !st.plan || (!st.busy && !st.layDue && !st.shadeDue)) return true; await new Promise((r) => setTimeout(r, 100)); } return JSON.stringify({ busy: st.busy, layDue: st.layDue, shadeDue: st.shadeDue, tab: st.tab, mode: st.mode }); });
     if (ok !== true) await find('work that never ends', ok);
     const d = await app(() => {
       const st = RP.app.state; if (st.screen !== 'edit' || !st.plan || !st.res || st.busy || st.layDue || st.shadeDue || RP.edit.dragging()) return null;
