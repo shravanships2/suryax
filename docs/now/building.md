@@ -69,7 +69,7 @@ same button ends it. The options of the view stand folded in every tab and fold 
 | The three steps, the objects, choosing and placing, the search, the run of the required measurements | `www/js/adding.js` (`RP.adding`), `www/css/adding.css` |
 | The cards of a thing, walls, doors, sunshades, the roof edge | `www/js/build.js` (`RP.build`) |
 | Fingers on the model: select, drag, snap | `www/js/edit.js`; the modes of the view `RP.modes` in `app.js` |
-| The number pad | `ui.js` (`RP.ui.pad`): one pad for a whole run, its keys never move, no digit is lost after Next. **Every pad has the same places**: 0 under the 8, 00 or the point or the sign under the 7, the green key at the right (`pad700`). What is wrong with a number stands in red over it. `known: false`: the value shown is nobody's measurement (grey; Next is `skip`, the key `ok` takes it). A number past what is usual asks once, its green key is Re-enter. Three digits or more on a pad in metres that no distance has are millimetres |
+| The number pad | `ui.js` (`RP.ui.pad`): one pad for a whole run, its keys never move, no digit is lost after Next. **Every pad has the same places**: 0 under the 8, 00 or the point or the sign under the 7, the green key at the right (`pad700`). What is wrong with a number stands in red over it. `known: false`: the value shown is nobody's measurement (grey; Next is `skip`, the key `ok` takes it). A number past what is usual asks once, its green key is Re-enter. Four digits on a pad in metres are millimetres |
 | Drawing an outline | `www/js/draw.js`; L-shaped and slanted by numbers `engine/shapefit.js` |
 | Full view | `www/js/full.js`, `www/css/full.css` |
 | The satellite image, tracing | `www/js/picture.js`; compass, sun and camera as measuring tools `tools.js` |

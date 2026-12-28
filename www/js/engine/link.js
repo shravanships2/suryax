@@ -90,6 +90,8 @@
     if (!S || !S.cityOf) delete p.site.cityId;     // (the company's own place written into an older plan changes nothing of the design)
     for (const k of ['id', 'v', 'view', 'q', 'inside', 'scope', 'use']) delete p[k];
     for (const b of p.blocks || []) for (const k of ['dir', 'side', 'set']) delete b[k];      // (7.0.0: how a thing was placed, not what is drawn)
+    // (7.0.0: nor what was measured and how: a number confirmed as it stood made "Design 2" of a design nobody changed. Of a plan of an earlier version it stays in, so the marks of the designs sent before stay)
+    if ((plan.q || 0) >= 2) for (const b of p.blocks || []) for (const k of ['m', 'how', 'usual', 'litresPicked']) delete b[k];
     for (const b of p.blocks || []) if (b.name === 'Concrete tank') b.name = 'Masonry tank';    // (7.0.0: the word the app gave it before: a new word makes no new design)
     for (const t of p.tables || []) delete t.locked;
     if (p.solar) for (const k of ['target', 'sets', 'mode']) delete p.solar[k];

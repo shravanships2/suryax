@@ -276,8 +276,8 @@
     // the number on the pad is nobody's measurement
     const guess = () => o.known === false && fresh && !o._typed && o.value != null;
     const show = (rested) => {
-      // 7.0.0: 4000 on a pad in metres are millimetres ("At most 500 m" stood there): the pad goes over to them
-      if (len && unit === 'm' && !fresh && /^\d{3,}$/.test(raw) && o.max != null && Number(raw) * 1000 > o.max && Number(raw) <= o.max) { unit = 'mm'; drawSeg(); drawKeys(); }
+      // 7.0.0: 4000 on a pad in metres are millimetres ("At most 500 m" stood there): the pad goes over to them. (four digits: 650 may be meant as metres, and is refused as before)
+      if (len && unit === 'm' && !fresh && /^\d{4,}$/.test(raw) && o.max != null && Number(raw) * 1000 > o.max && Number(raw) <= o.max) { unit = 'mm'; drawSeg(); drawKeys(); }
       const t = raw ? raw : fresh ? startText() : '';
       const v = fresh ? o.value : parse();
       const sign = o.signed ? (neg ? '−' : v > 0 ? '+' : '') : '';

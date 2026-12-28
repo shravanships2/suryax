@@ -72,6 +72,12 @@ test('over the parapet of the next house by hand: named on the card, at Share an
   // past the outer face of our house, onto theirs: refused
   q.tables[0].cx += 60; const z = R.evaluate(q, S).ours[0].fit; assert.ok(!z.ok); assert.match(z.why, /right neighbour/);
 });
+test('a number confirmed as it stood makes no new design; a changed one does', () => {
+  const LK = require('../www/js/engine/link.js') && RP.link, p = house(), q = PL.clone(p), m = LK.mark(p, S); assert.equal(p.q, 2);
+  q.blocks[0].m = {}; q.blocks[1].m = { h: 1 }; q.blocks[2].how = 'floors'; assert.equal(LK.mark(q, S), m);
+  q.blocks[1].h += 100; assert.notEqual(LK.mark(q, S), m);
+  const old = PL.clone(p); old.q = 1; const a = LK.mark(old, S); old.blocks[0].m = {}; assert.notEqual(LK.mark(old, S), a, 'a plan of an earlier version keeps the mark it had');
+});
 test('the height of a neighbour is the top of its parapet over our roof', () => {
   const p = house({ sides: false }), b = beside(p, 2, 2), W = PL.world(p, S), w = W.by.get(b.id);
   assert.equal(PL.topOver(w, W.house), Math.round(w.z1 + 900 - W.house.top)); assert.ok(PL.topOver(w, W.house) > 2 * 2700 + 900);

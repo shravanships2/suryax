@@ -279,7 +279,7 @@
     await RP.store.savePlan(p);
     await A.openPlan(p.id);
   };
-  /* 7.0.0 (the second improvement round): a plan of a lead has its number from the day it is made: one more than the highest there is, of those on this phone and of what Arka has counted */
+  /* 7.0.0 (the second improvement round): a plan of a lead has its number from the day it is made: one more than the highest there is among those on this phone */
   A.numberPlan = async function (p) {
     if (!p.lead || !(p.lead.id || p.lead.code) || p.site.no) return;
     try {

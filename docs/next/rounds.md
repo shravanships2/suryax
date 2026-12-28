@@ -52,5 +52,5 @@ not marked while a place was asked; an outdoor unit stood with its back to the w
 **And the ten smaller things of his list**: the plans of a lead keep their numbers; a plan that was only opened keeps "Ready"; labels in the document that were cut or lay under a number; "Length" says which way it runs; 4000 on a pad in metres, the voltage of a line asked;
 the mark Purlin on the purlin; "1 of 6 panels in shade"; Back in Training; the last page of the document carries what is approved instead of two boxes on an empty page; Re-enter is the green key where a number is outside the usual range. Found beside it: the neighbour's wall
 before two panels in the first picture the customer sees goes clear; the fourth side of the roof, where the structure ends at the parapet, stands on the page.
-Taps and digits of the three counted houses are as before (27, 42, 24; 42, 54, 9). Held by `test/second700.test.js` (8) and the finger flow `second700`. Pictures from the same angle: `r2-before`, `r2-after` (sent at the end).
+Taps and digits of the three counted houses are as before (27, 42, 24; 42, 54, 9). Held by `test/second700.test.js` (9) and the finger flow `second700`. Pictures from the same angle: `r2-before`, `r2-after` (sent at the end).
 Left from this round: whether steel may stand over a shared parapet is Bharat's to say (`open-points.md`).

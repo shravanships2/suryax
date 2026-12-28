@@ -250,11 +250,11 @@ jobs:
     # emulator of the old one (up to 80 minutes; build 145 had to be ended by hand)
     if: ${{ !cancelled() && (needs.android.result == 'success' || github.event.inputs.only == 'emulator') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 90   # 87 pictures of about 75 seconds each in three parts, two films, one video
-    # build 175: in three parts side by side, each on an emulator of its own (tools/emulator-check.sh says why)
+    timeout-minutes: 90   # 87 pictures of about 75 seconds each in four parts, two films, one video
+    # build 175: in three parts side by side, each on an emulator of its own (tools/emulator-check.sh says why); in four since build 223, whose last part was cut off after 90 minutes
     strategy:
       fail-fast: false
-      matrix: { part: [1, 2, 3] }
+      matrix: { part: [1, 2, 3, 4] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -288,7 +288,7 @@ jobs:
           cores: 3
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back emulated -camera-front emulated
           disable-animations: true
-          script: bash tools/emulator-check.sh dist/suryax-android.apk shots ${{ matrix.part }}/3
+          script: bash tools/emulator-check.sh dist/suryax-android.apk shots ${{ matrix.part }}/4
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'shots-${{ matrix.part }}', path: shots, retention-days: 3 }

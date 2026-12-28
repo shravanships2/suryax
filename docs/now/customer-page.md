@@ -31,7 +31,7 @@ the app's own engine and 3D code, so it shows the same roof and the same numbers
 - **The approval** covers the system size, the position, the height and the structure as drawn, not the price, payment or subsidy. Only the newest design can be
   approved, the first approval stands, and its words are numbered (`LK.TERMS`): changed words are a new entry, never an edit.
 - **A changed plan is the next design** (Design 2) with a link of its own; the first link stays and names the new one. The same design keeps its link: `LK.mark` is
-  the fingerprint of what is drawn (a changed phone number or note changes nothing).
+  the fingerprint of what is drawn (a changed phone number or note changes nothing, nor does a number that is confirmed as it stood).
 - **Links do not expire.** A design of any earlier version must open on every later page.
 - **What Arka hears**: an opening a sitting (new after 30 minutes away), the part and the seconds every 25 seconds; nothing of the person or the phone. `?staff=1`
   is not counted and the browser remembers it.
