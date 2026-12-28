@@ -12,7 +12,7 @@ const RP = globalThis.RP, S = RP.plan.SETTINGS, was = JSON.parse(fs.readFileSync
 const MOVED = ['example tight'];
 test('7.0.0: the plans of build 180, worked out as then', async () => {
   assert.equal(was.plans.length, 24);
-  const moved = [];
+  const moved = [], ended = [];
   for (const x of was.plans) {
     const now = await results(RP, x.plan, S, x.of);
     const same = (r, k) => assert.deepEqual(JSON.parse(JSON.stringify(r[k] === undefined ? null : r[k])), x.was[k], x.name + ': ' + k);
@@ -26,10 +26,14 @@ test('7.0.0: the plans of build 180, worked out as then', async () => {
         const [a, b] = [x.was.layout, now.layout], more = b[1] > a[1]; moved.push(x.name + (more ? ': ' + a[1] + ' to ' + b[1] + ' panels' : ''));
         assert.ok(more || (b[1] === a[1] && Math.abs(b[2] - a[2]) < a[2] * 0.001), x.name + ': units ' + a[2] + ', ' + b[2]);
         if (!more) { const { doors, roomOf } = RP.solar; Object.assign(RP.solar, { doors: () => [], roomOf: () => null }); try { same(await results(RP, x.plan, S, x.of), k); } finally { Object.assign(RP.solar, { doors, roomOf }); } }
+      } else if (k === 'year' && x.was.year && JSON.stringify(now.year) !== JSON.stringify(x.was.year)) {
+        // 28 Dec 2026, the third round: a shade that lasts to the end of the check hours ends there: its last step at 3 pm adds no 10 minutes. With the minutes counted as then all of it is as then
+        const { lasts } = RP.shade; ended.push(x.name); assert.ok(x.was.year[2] - now.year[2] === 0 || x.was.year[2] - now.year[2] === 10, x.name + ': minutes ' + x.was.year[2] + ', ' + now.year[2]);
+        RP.shade.lasts = (n) => n * 10; try { same(await results(RP, x.plan, S, x.of), k); } finally { RP.shade.lasts = lasts; }
       } else same(now, k);
     }
   }
-  assert.deepEqual(moved, MOVED);
+  assert.deepEqual(moved, MOVED); assert.ok(ended.length >= 1 && ended.length <= 14, ended.join());
 });
 test('7.0.0: an old plan opened and kept again: nothing of it is lost, a key nobody knows stays', () => {
   for (const x of was.plans) {

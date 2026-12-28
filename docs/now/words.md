@@ -60,6 +60,7 @@ objects; a spelling that is one letter off is found by itself. The local words a
 | **Railing** | Steel pipes or bars along the edge of a roof, on a low wall or alone |  | Hindi reling, jangla; Gujarati kathero; Tamil kaipidi; English grill, handrail, steel pipe |
 | **Shared roof** | The roof of a building with several owners | shared terrace |  |
 | **Area in use** | The part of a large roof that is mapped, where the roof goes on past it | *part, zone* |  |
+| **Dividing line** | The line between the two owners of a shared roof. No panel, steel or civil block of ours stands past it | *shared line, boundary* |  |
 
 ### On the roof
 

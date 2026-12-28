@@ -2118,6 +2118,22 @@
     grp.userData = { road: roads.length };
     return grp;
   }
+  /* 7.0.0 (the third improvement round: half of a twin house, and nothing on the roof showed where the other half begins): on a roof that two owners share, the line between them, painted on the floor in dashes. Where a
+     part of a large roof is mapped its end is no line that anybody knows, and is not drawn */
+  function shareLine(res, plan) {
+    const H = res.W.house, q = H && H.cont && H.part;
+    if (!q || !plan || plan.used !== 'shared') return null;
+    const list = [];
+    for (let i = 0; i < q.length; i++) {
+      if (!H.cont[i]) continue;
+      const e = G.edge(q, i), a = Math.atan2(e.d[1], e.d[0]);
+      for (let s = 150; s < e.len - 100; s += 480) { const l = Math.min(300, e.len - s), m = [e.a[0] + e.d[0] * (s + l / 2), e.a[1] + e.d[1] * (s + l / 2)]; list.push(boxAt(m[0], m[1], H.top + 1, l, 45, 5, a)); }
+    }
+    if (!list.length) return null;
+    const x = new T.Mesh(merge(list), mat('shareLine', () => std('#9A5B12', { roughness: 0.9 }))), grp = new T.Group();
+    x.receiveShadow = true; x.castShadow = false; x.raycast = () => {}; grp.add(x); grp.userData = { share: list.length };
+    return grp;
+  }
   /* 6.21.0: what the site stands on and what is behind it: one plain slab before the deep green of the website (look/ground.js). A
      real land with grass, plants and a parked car was tried on 26 Dec 2026 and taken out again (Bharat: "it's distracting ... before was
      fine"); it is in the history of the branch, commit "round 3 judged and answered" */
@@ -2146,6 +2162,8 @@
     // 6.17.2: the road, where the plan says one runs along a wall of the house
     const road = roadGroup(res, plan);
     if (road) { groups.set('road', road); world.add(road); }
+    const share = shareLine(res, plan);
+    if (share) { groups.set('share', share); world.add(share); }
     const look = lookFor(plan);
     for (const g of res.tables) {
       const grp = tableGroup(g, { steel: plan.solar.structure.steel, set: plan.solar.structure.set, look, see: o.see, code: o.code, noGlass: o.noGlass, tint: o.tint, showEmpty: !!o.showEmpty && (Array.isArray(o.showEmpty) ? o.showEmpty.includes(g.id) : o.showEmpty === g.id) });

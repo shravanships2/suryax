@@ -341,9 +341,13 @@
   }
   function contTray(t) {
     const H = house(), n = (H.part || H.inner).length;
-    t.appendChild(h('div', { class: 'ad-t two' }, h('span', { text: 'Sides where the roof continues' }), h('small', { text: 'All other sides: roof edge with parapet' })));
+    // (7.0.0, the third improvement round: a shared roof went on without its line, and a parapet stood in its place)
+    const share = usedOf(plan()) === 'shared', none = !(H.cont && H.cont.some(Boolean));
+    t.appendChild(h('div', { class: 'ad-t two' }, h('span', { text: share ? 'Side of the other owner' : 'Sides where the roof continues' }), h('small', { text: 'All other sides: roof edge with parapet' })));
     t.appendChild(cells(Array.from({ length: n }, (_, i) => ({ key: 's' + i, label: (i + 1) + ' ' + cap(sideWord(i, n)), on: !!(H.cont && H.cont[i]), run: () => toggleCont(i) })), { cls: 'low' }));
-    t.appendChild(foot(next(made(plan()) && !doneStep(0) ? 'Next: On the roof' : 'Done', () => (made(plan()) && !doneStep(0) ? stepDone('r', 1) : (st.ask = null, A.redraw(), look(0))), 'on')));
+    const go1 = next(made(plan()) && !doneStep(0) ? 'Next: On the roof' : 'Done', () => (made(plan()) && !doneStep(0) ? stepDone('r', 1) : (st.ask = null, A.redraw(), look(0))), 'on');
+    if (share && none) { go1.disabled = true; go1.textContent = 'Select the side'; }
+    t.appendChild(foot(go1));
   }
   function toggleCont(i) { B().setBlock(house().id, (x) => { const c = Array.isArray(x.cont) && x.cont.length === x.pts.length ? x.cont.slice() : x.pts.map(() => 0); c[i] = c[i] ? 0 : 1; if (c.some(Boolean)) x.cont = c; else delete x.cont; }, { keepPanels: true }); A.redraw(); }
 
@@ -603,8 +607,8 @@
   function putPanels(at) {
     const W = world(), P = W.by.get(at.on) || W.house, moving = st.add && st.add.moving;
     let id = moving || null;
-    if (moving) A.change((p) => { const t = p.tables.find((x) => x.id === moving); if (t) { t.on = P.id; t.cx = Math.round(at.c[0]); t.cy = Math.round(at.c[1]); } }, { keepPanels: first(), fitAgain: true });
-    else A.change((p) => { const az = RP.layout.directions(p, P, W)[0] || 0, t = { id: PL.newId(p, 't'), ours: false, on: P.id, cx: Math.round(at.c[0]), cy: Math.round(at.c[1]), az: Math.round(az * 10) / 10, rows: 2, cols: 4, portrait: true, skip: [], front: 900, back: 1500, kind: 'raised' }; p.tables.push(t); id = t.id; }, { keepPanels: first(), fitAgain: true });
+    if (moving) A.change((p) => { const t = p.tables.find((x) => x.id === moving); if (t) { t.on = P.id; t.cx = Math.round(at.c[0]); t.cy = Math.round(at.c[1]); RP.solar.holdIn(p, t, W, 300); } }, { keepPanels: first(), fitAgain: true });
+    else A.change((p) => { const az = RP.layout.directions(p, P, W)[0] || 0, t = RP.solar.theirNew(p, P.id, at.c, az, 4); RP.solar.holdIn(p, t, W, 300); p.tables.push(t); id = t.id; }, { keepPanels: first(), fitAgain: true });
     calm(); st.add = null; A.setMode(null);
     if (!id) return;
     A.select({ kind: 'table', id }, { bare: true });
@@ -898,7 +902,7 @@
     if (!list.length || !tools.put) return;
     const vw = tools.size[0], vh = tools.size[1], more = st.bare === id, items = more ? list.concat([['more', 'More', () => { st.bare = null; A.redraw(); }, 'more']]) : list, tight = vw < 400;
     // with five of them, and on a narrow phone, "Rotate" is without its degrees (a screen reader hears them). 7.0.0: at 360 px the four stand between the mark of the result and the Turn pad
-    const short = (t) => (items.length > 4 || tight ? t.replace(/ \d+\u00b0$/, '') : t), wide = (x) => (tight ? Math.max(44, Math.round(short(x[1]).length * 6.1) + 11) : Math.max(46, Math.round(short(x[1]).length * 6.4) + 14)), w = items.reduce((a, x) => a + wide(x), 8), hh = 52, turn = (tools.busy ? tools.busy() : []).find((r) => r.turn), L = A.mainLine && A.mainLine(), mark = 72 + 9 * Math.max(0, String((L && L.n) || 0).length - 1), busy = (tools.busy ? tools.busy() : []).filter((r) => !r.pill).concat([[10, vh - 56, mark, vh - 10]]), hands = tools.handles ? tools.handles() : [];   // (the mark of the result comes and goes: its place stays free, wide enough for its number)
+    const short = (t) => (items.length > 4 || tight ? t.replace(/ \d+\u00b0$/, '') : t), wide = (x) => (tight ? Math.max(44, Math.round(short(x[1]).length * 6.1) + 11) : Math.max(46, Math.round(short(x[1]).length * 6.4) + 14)), w = items.reduce((a, x) => a + wide(x), 8), hh = 52, turn = (tools.busy ? tools.busy() : []).find((r) => r.turn), L = A.mainLine && A.mainLine(), mark = 72 + 9 * (L && L.n ? String(L.n).length + String(st.res.count).length : 0), busy = (tools.busy ? tools.busy() : []).filter((r) => !r.pill).concat([[10, vh - 56, mark, vh - 10]]), hands = tools.handles ? tools.handles() : [];   // (the mark of the result comes and goes: its place stays free, wide enough for its "2/7")
     const xs = [6, mark + 3, turn ? turn[0] - 3 - w : 76, (vw - w) / 2, vw - w - 6].filter((x) => x >= 0), spots = [].concat(...[vh - hh - 8, 8, 62, vh - hh - 72].map((y) => xs.map((x) => [x, y]))), over = (q) => { const r = [q[0], q[1], q[0] + w, q[1] + hh], hit = (k, m) => (k ? Math.max(0, Math.min(r[2], k[2]) - Math.max(r[0], k[0])) * Math.max(0, Math.min(r[3], k[3]) - Math.max(r[1], k[1])) * m : 0); return (mid && mid[0] > r[0] - 24 && mid[0] < r[2] + 24 && mid[1] > r[1] - 24 && mid[1] < r[3] + 24 ? 1e5 : 0) + (thing ? under(thing, r) : 0) + keep.reduce((a, k) => a + hit(k, 4), 0) + hands.reduce((a, k) => a + hit(k, 4), 0) + busy.reduce((a, k) => a + hit(k, 60), 0); };
     let best = spots[0], least = Infinity;
     const look = (l) => { for (const q of l) { const v = over(q); if (v < least - 1) { least = v; best = q; } } };

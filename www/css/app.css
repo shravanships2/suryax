@@ -134,8 +134,9 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .cd.ask b{color:var(--ink3)}
 /* 6.15.1: a number the app put there and nobody measured: grey, and said under it (the seventh paper, P4) */
 .cd.ask .ln small{display:none}
-.cd.unset b{color:var(--late)}
+.cd.unset b,.cd.bad b{color:var(--late)}
 .cd.ask::after{content:'not measured';display:block;font-size:12px;line-height:14px;color:var(--ink3);font-weight:500;white-space:nowrap}
+.cd.ask[data-cell=door]::after{content:'not confirmed'}
 .cd .ln{display:block}
 .cd .ln small{font-size:12px;line-height:14px;color:var(--ink3);font-weight:500}
 .cd:active,.tile:active{background:#F1F1F5}
@@ -416,7 +417,8 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .setpick button b{font-size:14px;line-height:18px;white-space:nowrap}
 .setpick button small{font-size:12px;line-height:14px;color:var(--ink2);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 /* 6.14: a heading between the parts of a card (Bharat, 11 Dec: "their adjustments are mixed"): the duct, then its shade */
-.cards .cdsec{grid-column:1/-1;font-size:12.5px;line-height:16px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;padding:10px 4px 0}
+.cards .cdsec{grid-column:1/-1;font-size:12.5px;line-height:16px;font-weight:600;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;padding:10px 4px 0;display:flex;justify-content:space-between;gap:10px}
+.cards .cdsec small{font-size:12.5px;font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink3)}
 .cards .tri{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .cards .tri.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.cards .tri.n1{grid-template-columns:minmax(0,1fr)}
 .cards .tri .trl{grid-column:1/-1;font-size:12px;line-height:15px;color:var(--ink2);padding:2px 4px 0;margin-bottom:-2px}

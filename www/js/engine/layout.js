@@ -151,7 +151,7 @@
     const built = SO.build(plan, W, S), theirs = built.filter((g) => !g.ours), fixed = built.filter((g) => g.ours);
     const have = fixed.reduce((a, g) => a + g.count, 0), want = want0 === Infinity ? Infinity : Math.max(0, want0 - have);
     if (!want) return { placed: have, want: want0, why: '' };
-    const maps = new Map(), base = { pause, cancelled, st, theirs, trace: o.trace || null, weigh: !!o.weigh, bare: fixed.concat(theirs) };
+    const maps = new Map(), base = { pause, cancelled, st, theirs, trace: o.trace || null, weigh: !!o.weigh, out: !!o.out, bare: fixed.concat(theirs) };
     // one layout, as the search found it: { list: [{ t, g, count, score }], n, ... }. azs: the ways the tables may run (none: along the wall nearest the south); on: tables that stand already
     // trial: looked for in wider steps; the layout that is taken is moved to its best places afterwards (refine)
     const lay = async (azs, on, left, trial, only) => {
@@ -193,6 +193,12 @@
     }
     const list = await roomier(plan, S, W, await clearDays(plan, S, W, await refine(plan, S, W, surfs, r.list, maps, Object.assign({}, r.ctx, { fixed, trial: false }), r.mixed ? { azs: (surf, t) => [t.az] } : null), Object.assign({}, r.ctx, { fixed })), Object.assign({}, r.ctx, { fixed }));
     if (!list) return null;
+    // 7.0.0: whatever the search did, a table that does not stand beside the others is not laid (the smallest of those goes first)
+    for (let bad = 1; bad && list.length; ) {
+      const all = fixed.concat(list.map((b) => b.g), theirs);
+      bad = list.filter((b) => !SO.fits(plan, b.g, W, S, all.filter((g) => g !== b.g)).ok).sort((a, b) => a.count - b.count)[0];
+      if (bad) list.splice(list.indexOf(bad), 1);
+    }
     for (const b of list) plan.tables.push(b.t);
     const n = list.reduce((x, b) => x + b.count, 0), out = { placed: n + have, want: want0, why: !n && r.why ? r.why : want !== Infinity && n < want ? (n + have ? (n + have) + ' of ' + want0 + ' panels placed.' : 'No table size fits on this roof.') : r.note || '' };
     // the options weighed, the one taken first and as it stands now: [{ sizes, spare, tables, chosen }]; null when the search ended at the first good one (there may be more: the sheet weighs them all)
@@ -524,6 +530,10 @@
   // 7.0.0: a table whose steel has less than 20 mm of room beside a headroom, a room or a tank (SO.roomOf) goes in only where the tape was right to the mm: a quarter of a panel (Claude's number, open
   // points). A civil block that near to something costs nothing here: the finished layout goes aside for it where it can (roomier)
   const TIGHT = 0.25;
+  /* 7.0.0 (the third improvement round): how far a table stands past the outside of the house, in mm. Bharat, 5 Dec: "Overhang past a wall is shown as it is, never done on purpose": no layout of the app has any. Where
+     it would make clearly more, Layout options shows one such layout beside the others with its mm (ctx.out, place: o.out), and a person takes it or not: on a roof of 5,800 before a headroom one table of 8 that
+     reaches 465 mm over the front parapet makes 6,740 units, two tables of 4 inside the walls 5,470. PAST: a metre of it weighs as much as half a panel, so that no more of it is used than needed */
+  const PAST = 0.5, past = (fit) => ((fit && fit.out) || []).reduce((a, x) => a + x.mm, 0);
   async function search(plan, S, W, surfs, spec, count, placed, maps, ctx) {
     const found = [], like = spec.like || null, gd = ctx.any ? null : guard(W, S, placed, oldOn(W, ctx.theirs)), hs = SO.heaters(W, S), ds = ctx.any ? [] : SO.doors(W);
     const others = placed.concat(ctx.theirs || []);
@@ -556,13 +566,15 @@
         // the corners of its frames, round the middle of the table: outside the walls, no need to look further
         const feet = kg ? [kg.us[0], kg.us[kg.us.length - 1]].reduce((a, u) => a.concat([kg.vF, kg.vB].map((v) => { const q = g0.at(u, v); return [q[0] - t0.cx, q[1] - t0.cy]; })), []) : g0.foot.map((q) => [q[0] - t0.cx, q[1] - t0.cy]);
         // one place looked at: null where the table does not fit, else { t, score, fit, surf, su, sv }
+        const no = SO.refused(g0, others, S);
         const look = (su, sv) => {
           const xy = g0.at(su, sv), cx = Math.round(xy[0]), cy = Math.round(xy[1]);
+          if (no(cx, cy)) return null;
           for (const q of feet) if (!G.inPoly(usable, cx + q[0], cy + q[1])) return null;
           const g = SO.movedTo(g0, cx, cy), fit = SO.fits(plan, g, W, S, others);
           // 6.11: nor a civil block nearer a tank than App settings keep (it is allowed by hand, with a warning)
           // (7.0.0: nor a place over a solar water heater)
-          if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length)) return null;
+          if (!fit.ok || (!ctx.out && past(fit)) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length)) return null;
           if (ctx.any) return { t: g.t, g, count, score: 0 };
           // how good: the year's light on each string of cells, no shade on the check day, not lifted, near the middle
           const dz = fit.dz || 0;
@@ -582,6 +594,7 @@
           for (const h of hs) score -= darkCost(SO.darkOf(h, glass0, [cx - t0.cx, cy - t0.cy, dz]).share);
           for (const x of ds) if (SO.shuts(g, x)) score -= DOOR;
           score -= (dz / 1000) * 0.03 * n;
+          if (ctx.out) score -= (past(fit) / 1000) * PAST;
           score -= SO.wallCost(fit);      // glass over a wall only when the roof leaves no other place, over a shared one last
           score -= Math.hypot(su - centre[0], sv - centre[1]) / 1e6;
           return { t: g.t, score, fit, surf, su, sv, look, step: grid, u: g0.u, v: g0.v };
@@ -600,11 +613,13 @@
         /* 7.0.0: where a table of this size can stand on this roof at all is asked once for a layout (ctx.bare: what stands there before it): beside more tables it finds no other places, only fewer. The places and
            their order are the same as before, a layout takes a third to a half of the time */
         const others0 = ctx.bare || others, more = others.length > others0.length, name = like || !ctx.bare ? null : ['at', surf.id, Math.round(az * 100), spec.size || spec.rows + 'x' + spec.cols].join(':');
+        const no0 = SO.refused(g0, others0, S);
         const stands = (su, sv) => {
           const xy = g0.at(su, sv), cx = Math.round(xy[0]), cy = Math.round(xy[1]);
+          if (no0(cx, cy)) return false;
           for (const q of feet) if (!G.inPoly(usable, cx + q[0], cy + q[1])) return false;
           const fit = SO.fits(plan, SO.movedTo(g0, cx, cy), W, S, others0);
-          return fit.ok && !((fit.out && fit.out.length) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length));
+          return fit.ok && !((!ctx.out && past(fit)) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length));
         };
         const rest = async () => { if (ctx.pause && Date.now() - tick > 40) { await ctx.pause(); tick = Date.now(); return !ctx.cancelled(); } return true; };
         for (grid of steps) {
@@ -727,7 +742,7 @@
     let dark = 0;
     for (const h of SO.heaters(W, S)) dark += darkCost(gs.reduce((a, g) => a + SO.darkOf(h, g.panels).share, 0));
     const shut = SO.doors(W).filter((x) => gs.some((g) => SO.shuts(g, x))).length, over = gs.reduce((a, g) => a + SO.wallCost(g.fit), 0), tight = gs.filter((g) => (SO.roomOf(g, W, SO.TAPE - 0.5) || {}).steel).length;
-    return { sum, dec, kept, old: all, full: full + all, dark, shut, over, tight, shared: gs.filter((g) => ((g.fit && g.fit.walls) || []).some((x) => x.by)).length, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) - dark - shut * DOOR - over - tight * TIGHT };
+    return { sum, dec, kept, old: all, full: full + all, dark, shut, over, tight, shared: gs.filter((g) => ((g.fit && g.fit.walls) || []).some((x) => x.by)).length, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) - dark - shut * DOOR - over - tight * TIGHT - gs.reduce((a, g) => a + (past(g.fit) / 1000) * PAST, 0) };
   }
 
   /* 6.16.0: each table in turn moved to the place where the system makes the most in a year, the others where they are.
@@ -767,7 +782,7 @@
       if (!(SO.roomOf(x.g, W, SO.TAPE - 0.5) || {}).steel) continue;
       for (const d of [20, 40, 60, 80, 100]) for (const [a, b] of WAYS.slice(0, 4)) {
         const q = x.g.at(a * d, b * d), t = Object.assign({}, x.t, { cx: Math.round(q[0]), cy: Math.round(q[1]) }), g = SO.shape(plan, t, W), fit = SO.fits(plan, g, W, S, rest.concat(ctx.theirs || []));
-        if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length)) continue;
+        if (!fit.ok || past(fit) > past(x.g.fit) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length)) continue;
         g.fit = fit; g.dz = fit.dz || 0; g.panels = SO.panels(g, g.dz);
         const y = yearOf(plan, S, W, rest.concat([g]), ctx.theirs);
         if (y.worth > now.worth + 0.004) { now = y; out.year = y; out[i] = { t, g, count: x.count, score: x.score }; }
@@ -787,7 +802,7 @@
     const g = x.g, doors = SO.doors(W), shut = doors.filter((d) => SO.shuts(g, d)).length, walls = SO.wallCost(g.fit);
     return (t) => {
       const g1 = SO.shape(plan, t, W), fit = SO.fits(plan, g1, W, S, others);
-      if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length)) return null;
+      if (!fit.ok || past(fit) > past(g.fit) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length)) return null;
       if ((fit.dz || 0) > (g.dz || 0) + 0.5 || SO.wallCost(fit) > walls + 1e-6 || doors.filter((d) => SO.shuts(g1, d)).length > shut) return null;
       g1.fit = fit; g1.dz = fit.dz || 0; g1.panels = SO.panels(g1, g1.dz);
       return { t, g: g1, count: x.count, score: x.score };

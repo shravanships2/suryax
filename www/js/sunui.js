@@ -94,7 +94,7 @@
     t.appendChild(lbl('Shading by obstruction, ' + hours));
     if (!y) { t.appendChild(h('div', { class: 'g', data: { objects: 'wait' } }, RP.motion.row('sun', 'Calculating annual shade'))); watch(); }
     else if (!y.objects.length) t.appendChild(h('div', { class: 'g', data: { objects: 0 } }, kv('No shading', 'All year')));
-    else t.appendChild(h('div', { class: 'g', data: { objects: y.objects.length } }, y.objects.map((o) => kv(o.name, (o.thin ? '' : o.panels + (o.panels === 1 ? ' panel' : ' panels') + ' · up to ' + R.minText(o.minutes)) || o.panels + (o.panels === 1 ? ' panel' : ' panels'), (o.thin ? 'Thin shadow line · ' : '') + R.periodsText(o.periods) + ' · ' + R.hourText(o.from) + ' to ' + R.hourText(o.to), { data: { obj: o.id }, onclick: () => N.showYear(o) }))));
+    else t.appendChild(h('div', { class: 'g', data: { objects: y.objects.length } }, y.objects.map((o) => kv(o.name, (o.thin ? '' : o.panels + (o.panels === 1 ? ' panel' : ' panels') + ' · up to ' + R.minText(o.minutes)) || o.panels + (o.panels === 1 ? ' panel' : ' panels'), (o.thin ? 'Thin shadow line · ' : '') + R.periodsText(o.periods) + ' · ' + R.spanText(o, y), { data: { obj: o.id }, onclick: () => N.showYear(o) }))));
     // what a neighbour may build
     if (sh && res.W.roots.some((w) => !w.own && w.kind === 'neighbour')) t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } }, h('button', { class: 'kv', data: { act: 'whatif' }, onclick: () => N.whatIf() }, h('span', { class: 'k' }, 'Neighbours one floor higher', h('small', { text: 'Scenario: shading and generation' })), h('span', { class: 'vv', html: icon('chev', 18) }))));
     // the months
@@ -175,13 +175,20 @@
       if (y.objects.length) {
         out.push(h('div', { class: 'lbl', text: 'By object, ' + R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo) }));
         out.push(h('div', { class: 'g' }, y.objects.map((o) => h('button', { class: 'kv', data: { obj: o.id }, onclick: () => { api.close(); N.showYear(o); } },
-          h('span', { class: 'k' }, o.name, h('small', { text: (o.thin ? 'Thin shadow line · ' : '') + R.periodsText(o.periods) + ' · ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) })),
+          h('span', { class: 'k' }, o.name, h('small', { text: (o.thin ? 'Thin shadow line · ' : '') + R.periodsText(o.periods) + ' · ' + R.spanText(o, y) })),
           h('span', { class: 'vv dark', text: o.panels + ' of ' + y.n + ' panels · ' + R.minText(o.minutes) })))));
+      }
+      // 7.0.0: over the whole day, by what each takes of the direct sun that is lost: what costs the most is often outside the check hours
+      const day = (y.whole || []).filter((o) => o.w >= 0.02), loss = R.lossOf(A.state.res);
+      if (day.length && loss >= 0.005) {
+        out.push(h('div', { class: 'lbl', text: 'Whole day, share of the direct shading' }));
+        out.push(h('div', { class: 'g', data: { whole: day.length } }, day.slice(0, 6).map((o) => h('div', { class: 'kv' }, h('span', { class: 'k' }, o.name, h('small', { text: R.wholeText(o) })), h('span', { class: 'vv dark', text: Math.round(o.w * 100) + '%' })))));
+        out.push(h('p', { class: 'cap', text: 'Shading loss ' + (loss * 100).toFixed(1) + '% of annual generation: ' + R.lossParts(A.state.res, A.PS()) + '.' }));
       }
       if (y.may && y.may.length) {
         out.push(h('div', { class: 'lbl', text: 'Possible shade: heights not measured' }));
         out.push(h('div', { class: 'g' }, y.may.map((o) => h('button', { class: 'kv', data: { may: o.id }, onclick: () => { api.close(); N.showYear(o, true); } },
-          h('span', { class: 'k' }, o.name, h('small', { text: 'If ' + U.mm(o.up) + ' mm taller than entered: ' + R.periodsText(o.periods) + ', ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) })),
+          h('span', { class: 'k' }, o.name, h('small', { text: 'If ' + U.mm(o.up) + ' mm taller than entered: ' + R.periodsText(o.periods) + ', ' + R.spanText(o, y) })),
           h('span', { class: 'vv gold', text: 'Measure its height' })))));
       }
       out.push(h('p', { class: 'hint', text: 'Shaded: half or more of the direct sun blocked on any part of a panel. A height error of 300 mm moves a period by a few days.' }));

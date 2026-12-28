@@ -70,5 +70,5 @@ test('plans and designs of before open and name their things in the common words
   }
   for (const f of ['design-v1.json', 'design-headroom.json']) { const u = LK.unpack(read(f)); assert.ok(u, f); for (const o of (u.year || { objects: [] }).objects) if (WD.wrong(o.name) || /^Tank|^Mumty/.test(o.name)) bad.push(f + ': ' + o.name); }
   assert.deepStrictEqual(bad, []);
-  assert.deepStrictEqual(LK.unpack(read('design-headroom.json')).year.objects.map((o) => o.name), ['Water tank 1,000 L 3', 'Water tank 1,000 L 2', 'Staircase headroom 3', 'Lightning arrester']);
+  assert.deepStrictEqual(LK.unpack(read('design-headroom.json')).year.objects.map((o) => o.name), ['Water tank 3', 'Water tank 2', 'Staircase headroom 3', 'Lightning arrester']);
 });

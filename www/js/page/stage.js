@@ -601,13 +601,22 @@
     }
     return out;
   };
+  /* 7.0.0 (the third improvement round: "Solar panel" lay under the Pause key of the tour, "110 mm" on the clock): what of the page lies over the picture, as boxes a mark keeps clear of; looked at again every 400 ms */
+  let lies = [], liesAt = -1e9;
+  function overIt() {
+    const t = performance.now();
+    if (t - liesAt < 400) return lies;
+    liesAt = t; const o = lab && lab.box.parentNode && lab.box.parentNode.getBoundingClientRect();
+    lies = !o ? [] : ['head', 'tourbar', 'clock', 'north'].map((id) => document.getElementById(id)).filter((e) => e && !e.hidden && e.offsetWidth).map((e) => { const r = e.getBoundingClientRect(); return [r.left - o.left - 6, r.top - o.top - 4, r.right - o.left + 6, r.bottom - o.top + 4, e.id === 'head' || e.id === 'tourbar']; });
+    return lies;
+  }
   /* the marks of one part, or none; drawn with every frame of the picture */
   const partOf = (key) => CH.findIndex((c) => c.key === key);
   function labels() {
     if (!lab) return;
     const s = SC.size(), b = box();
     if (lab.w !== s[0] || lab.h !== s[1]) { lab.w = s[0]; lab.h = s[1]; lab.svg.setAttribute('viewBox', '0 0 ' + s[0] + ' ' + s[1]); }
-    const parts = [], taken = [];
+    const parts = [], taken = overIt().slice();
     for (const m of marks) {
       const i = m.ch ? partOf(m.ch) : -1;
       let op = m.ch == null ? 1 : mode === 'free' || i < 0 ? 0 : 1 - smooth((Math.abs(at - i) - 0.12) / 0.22);
@@ -651,7 +660,7 @@
     list.forEach((p, i) => (i < list.length / 2 ? left : right).push(p));
     for (const [col, isLeft] of [[left, true], [right, false]]) {
       col.sort((p, q) => p[1][1] - q[1][1]);
-      const top = win.t + 14, foot = win.t + b.h - 46;     // over the clock and the compass
+      const top = Math.max(win.t + 14, ...overIt().filter((r) => r[4]).map((r) => r[3] + 8)), foot = win.t + b.h - 46;     // over the clock and the compass, under the keys
       let y = top;
       const ys = col.map(([m, a]) => (y = Math.max(y, a[1] - m.h / 2 - 10), y += m.h + 8, y - m.h - 8));
       const over = Math.max(0, y - 8 - foot);

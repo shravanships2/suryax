@@ -413,7 +413,7 @@ async function kit(T) {
   const th1 = (await T.tables()).find((t) => !t.ours).count;
   ok('existing panels: 4 by 2 becomes 5 by 3', th0 === 8 && th1 === 15, [th0, th1]);
   const theirs = await p.locator('.cards .cd > small, .cards .cd > .cdh > small').allTextContents();
-  ok('the card of existing panels has its cells and no structure', theirs.join() === 'Panels in a row,Rows,Panels,Right wall,Front wall,Azimuth,Low edge,High edge', theirs);
+  ok('the card of existing panels has its cells and no structure', theirs.join() === 'Panels in a row,Rows,Panels,Panel size,Front wall,Right wall,Azimuth,Low edge,High edge', theirs);
   // Steel view
   await p.evaluate(() => RP.app.select(null));
   await T.opt('#btnSteel'); await wait(300);
@@ -953,7 +953,7 @@ async function build66(T) {
   ok('Company settings, Design PDF and video, Annual shade analysis off: 11 pages, no analysis page', off.S === false && off.titles.length === 11 && !off.titles.includes('Annual shade analysis') && off.months, off);
   await p.evaluate(() => { RP.app.S.pdfYear = true; RP.app.saveSettings(); RoofApp.back(); }); await wait(400);
   const msg = await p.evaluate(() => RP.report.message(RP.app.state.plan, RP.app.S, RP.app.state.res, RP.app.yearNow()));
-  ok('the message for the customer says the shade over the year, the main line of the app (7.0.0)', /\n\u26C5 Up to \d+ of 9 panels partly shaded(, mostly)? by the [a-z ]+, [\d:]+ [ap]m to [\d:]+ [ap]m.*\. \d+% of the year's units, already counted\n/.test(msg), msg);
+  ok('the message for the customer says the shade over the year, the main line of the app (7.0.0)', /\n\u26C5 Up to \d+ of 9 panels partly shaded(, mostly)? by the [a-z ]+, (before |after |[\d:]+ [ap]m to )[\d:]+ [ap]m.*\. Over the whole day shade takes \d+% of the year's units(, most of it [^.\n]+)?, already counted\n/.test(msg), msg);
   // 6.17.3: Training, the guide Site measurement (in place of Measuring the surroundings of How to use)
   await p.evaluate(() => RP.trainui.open('guides')); await wait(500);
   await p.locator('.sheet.in .kv[data-guide=measure]').click(); await wait(900);
@@ -4844,8 +4844,8 @@ async function build6190(T) {
   await p.evaluate(() => { RP.app.setTab('solar'); }); await calm(); await folded(); s = await pill();
   // (7.0.0: the main line of the year: the most panels in shade on any one day)
   await p.waitForFunction(() => { const L = RP.app.mainLine(); return L && L.state !== 'wait'; }, null, { timeout: 60000 }); await folded(); s = await pill();
-  const n0 = await p.evaluate(() => RP.app.mainLine().n);
-  ok('with the tray raised the shading line is a mark with the number of panels shaded', s.mini && s.text === String(n0) && n0 > 0 && s.w <= 74 && s.h >= 44 && s.said === await p.evaluate(() => RP.app.mainLine().text) && /^Up to \d+ of \d+ panels shaded, shading loss (below 1|\d+)%$/.test(s.said), s);
+  const n0 = await p.evaluate(() => RP.app.mainLine().n), of0 = await p.evaluate(() => RP.app.state.res.count);
+  ok('with the tray raised the shading line is a mark with the panels shaded, of how many', s.mini && s.text === n0 + '/' + of0 && n0 > 0 && s.w <= 92 && s.h >= 44 && s.said === await p.evaluate(() => RP.app.mainLine().text) && /^Up to \d+ of \d+ panels shaded, shading loss (below 1|\d+)%$/.test(s.said), s);
   await p.locator('#statePill').click(); await wait(250); s = await pill();
   const line = !s.mini && /^Up to \d+ of \d+ panels shaded, shading loss (below 1|\d+)%$/.test(s.text) && s.w > 120;
   await folded(); z0 = await pill();

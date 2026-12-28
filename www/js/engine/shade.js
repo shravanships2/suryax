@@ -406,15 +406,19 @@
       amps[q] = at1;
     });
     let n = 0, loss = 0;
+    /* 7.0.0 (the third improvement round: "7% of the year's units" beside a shadow of ten minutes a day): where in the day the loss falls: before the check hours, in them, after them, and the light of the sky that what
+       stands around hides; four shares of a year, the mean of the panels */
+    const cut = [0, 0, 0, 0], early = S.checkFrom - 1e-6, late = S.checkTo + 1e-6;
     for (const x of every) {
-      const tot = new Float64Array(12), got = new Float64Array(12), p = x.p;
+      const tot = new Float64Array(12), got = new Float64Array(12), part = new Float64Array(36), mine = [0, 0, 0, 0], p = x.p;
       year.forEach((t, q) => {
         const cosI = p.n[0] * t.s[0] + p.n[1] * t.s[1] + p.n[2] * t.s[2];
         if (cosI <= 0) return;
         const w = t.dni * cosI, v = x.cap.get(q), keep = x.rods.length ? 1 - rodsAt(p, t.s, x.rods).loss : 1, I = amps[q];
         let k = 3;
         if (v) { k = 0; for (const c of v) if (c >= I - 1e-9) k++; }
-        tot[t.m] += w; got[t.m] += w * ((I * k) / 3) * keep;
+        const g = w * ((I * k) / 3) * keep;
+        tot[t.m] += w; got[t.m] += g; if (g < w) part[t.m * 3 + (t.h < early ? 0 : t.h > late ? 2 : 1)] += w - g;
       });
       let el = 0, den = 0;
       // 6.3.2: the share of each month's units the shade takes (the units are counted month by month)
@@ -424,11 +428,14 @@
         // the sky's part of the clear moments, for a string that is not passed by
         x.row.lossM[m] += clear * (1 - CLEAR) * x.sky * (1 - lb);
         el += KWH[m] * x.row.lossM[m]; den += KWH[m];
+        if (tot[m] > 0) for (let b = 0; b < 3; b++) mine[b] += (KWH[m] * clear * part[m * 3 + b]) / tot[m];
+        mine[3] += KWH[m] * (x.row.lossM[m] - clear * lb);
       }
+      for (let b = 0; b < 4; b++) cut[b] += mine[b] / den;
       x.row.loss = el / den; x.row.score = 1 - x.row.loss; x.row.sky = x.sky;
       n++; loss += x.row.loss;
     }
-    return { panels: out, loss: n ? loss / n : 0, score: n ? 1 - loss / n : 1, decPanels, decThin, n };
+    return { panels: out, loss: n ? loss / n : 0, score: n ? 1 - loss / n : 1, decPanels, decThin, n, cut: n ? cut.map((v) => v / n) : null };
   }
 
   /* How much of the year's light a spot of a roof gets, on a grid, at the height of the low and the high edge of
@@ -604,14 +611,16 @@
     }
     return 1 - clear >= 0.5 ? best : null;
   }
+  /* 7.0.0 (the third improvement round): the minutes of so many steps: 10 each from its moment, but none after the last step of the check hours itself (end): "2:50 pm to 3 pm" and "20 min" stood in one row */
+  const lasts = (steps, end) => steps * 10 - (end && steps > 1 ? 10 : 0);
   /* runs of days, a gap of 6 days or less closed, December into January joined: [{ a, b }] (day of the
      year, 0 is 1 January) */
-  function runsOf(days) {
+  function runsOf(days, gap) {
     const runs = [];
     let cur = null;
     for (const d of days) { if (cur && d === cur.b + 1) cur.b = d; else { cur = { a: d, b: d }; runs.push(cur); } }
     const out = [];
-    for (const r of runs) { const l = out[out.length - 1]; if (l && r.a - l.b <= 7) l.b = r.b; else out.push({ a: r.a, b: r.b }); }
+    for (const r of runs) { const l = out[out.length - 1]; if (l && r.a - l.b <= (gap || 6) + 1) l.b = r.b; else out.push({ a: r.a, b: r.b }); }
     if (out.length > 1 && out[0].a <= 6 && out[out.length - 1].b >= 358) { const l = out.pop(); out[0] = { a: l.a, b: out[0].b, wrap: true }; }
     return out;
   }
@@ -640,9 +649,11 @@
     const N = panels.length;
     if (!N) return null;
     const suns = yearSuns(locOf(W, S));
+    // (the strength of the sun by its height, kept with each sun)
+    const beam = (t) => (t.dni != null ? t.dni : (t.dni = SUN.dni(t.el)));
     const sum = [], lit = [];
     for (let m = 0; m < 12; m++) { sum.push(new Float64Array(Y_COLS)); lit.push(new Uint16Array(Y_COLS)); }
-    const dayMin = new Uint16Array(365), dayPan = new Uint16Array(365), obj = new Map();
+    const dayMin = new Uint16Array(365), dayEnd = new Uint8Array(365), dayPan = new Uint16Array(365), obj = new Map(), day2 = new Map();
     let tick = Date.now(), day = -1, daySet = null;
     for (let q = 0; q < suns.length; q++) {
       const t = suns[q];
@@ -658,6 +669,10 @@
         if (id == null && pn.rods.length) { id = rodsAt(pn.p, s, pn.rods).id; thin = id != null; }
         if (id == null) continue;
         if (!thin) k++;
+        if (!thin && !only) {
+          let e = day2.get(id); if (!e) day2.set(id, (e = { w: 0, days: new Set(), at: new Uint16Array(Y_STEPS + 1), q: -1 }));
+          e.w += beam(t) * (pn.n[0] * s[0] + pn.n[1] * s[1] + pn.n[2] * s[2]); e.days.add(t.doy); if (e.q !== q) { e.q = q; e.at[t.i]++; }
+        }
         if (!check) continue;
         if (!thin) daySet.add(pn.key);
         let e = obj.get(id);
@@ -665,10 +680,10 @@
         let d = e.days.get(t.doy);
         if (!d) e.days.set(t.doy, (d = { first: t.h, last: t.h, steps: 0, at: -1, panels: new Set() }));
         d.last = t.h; d.panels.add(pn.key);
-        if (d.at !== q) { d.steps++; d.at = q; }
+        if (d.at !== q) { d.steps++; d.at = q; d.end = t.h >= to - 1e-9; }
         (step || (step = new Map())).set(id, (step.get(id) || 0) + 1);
       }
-      if (check && k) dayMin[t.doy] += 10;
+      if (check && k) { dayMin[t.doy] += 10; if (t.h >= to - 1e-9) dayEnd[t.doy] = 1; }
       if (step) for (const [id, c] of step) { const e = obj.get(id); if (c > e.most) { e.most = c; e.worst = { doy: t.doy, h: t.h }; } }
       if (t.i % 3 === 0 && t.el >= 10) { sum[t.m][t.i / 3] += k / N; lit[t.m][t.i / 3]++; }
       if (o.pause && (q & 63) === 0 && Date.now() - tick > 30) { await o.pause(); tick = Date.now(); if (o.cancelled && o.cancelled()) return null; }
@@ -677,21 +692,29 @@
     const shadeDays = [];
     for (let d = 0; d < 365; d++) if (dayMin[d]) shadeDays.push(d);
     // a step stands for the 10 minutes from it; nothing counts past the end of the check hours
-    const most = Math.round((to - from) * 60);
+    const most = Math.round((to - from) * 60), lasts = RP.shade.lasts;
     const rodIds = new Set((W.rods || []).map((r) => r.id));
     const objects = [...obj.entries()].map(([id, e]) => {
       const ds = [...e.days.keys()].sort((a, b) => a - b), list = ds.map((d) => e.days.get(d));
       return {
         id, thin: rodIds.has(id), days: ds.length, periods: ds.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(ds),
         from: Math.min(...list.map((x) => x.first)), to: Math.min(to, Math.max(...list.map((x) => x.last)) + 1 / 6),
-        panels: Math.max(...list.map((x) => x.panels.size)), minutes: Math.min(most, Math.max(...list.map((x) => x.steps)) * 10), worst: e.worst ? Object.assign({ n: e.most }, e.worst) : null,
+        panels: Math.max(...list.map((x) => x.panels.size)), minutes: Math.min(most, Math.max(...list.map((x) => lasts(x.steps, x.end)))), worst: e.worst ? Object.assign({ n: e.most }, e.worst) : null,
       };
     // 7.0.0: by what each takes (panels x minutes x days): by its days a tank that takes a little all year stood before the neighbour that takes ten times as much in summer
     }).sort((a, b) => a.thin - b.thin || b.days * b.panels * b.minutes - a.days * a.panels * a.minutes || b.days - a.days);
+    /* 7.0.0 (the third improvement round: "Left neighbour: 2:50 pm to 3 pm" beside "7% of the year's units", and at 3:45 pm the page itself showed two panels in his shade): what throws shade over the whole day, 7 am to
+       5 pm, by what it takes of the direct sun: [{ id, w (its share of it, 0 to 1), days, periods, bands: [[from, to], ...] in hours }]. A band: the steps of the day with its shade on five days of the year or more,
+       a gap of half an hour closed; the two that hold the most */
+    const all2 = [...day2.values()].reduce((a, e) => a + e.w, 0), whole = [...day2.entries()].map(([id, e]) => {
+      const bands = [], ds = [...e.days].sort((a, b) => a - b), least = Math.min(5, ds.length);
+      for (let i = 0; i <= Y_STEPS; i++) if (e.at[i] >= least) { const b = bands[bands.length - 1]; if (b && i - b[1] <= 3) { b[1] = i; b[2] += e.at[i]; } else bands.push([i, i, e.at[i]]); }
+      return { id, w: all2 > 0 ? e.w / all2 : 0, days: ds.length, periods: ds.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(ds, 25), bands: bands.sort((a, b) => b[2] - a[2]).slice(0, 2).sort((a, b) => a[0] - b[0]).map(([a, b]) => [Y_H0 + a / 6, Math.min(Y_H0 + Y_STEPS / 6, Y_H0 + (b + 1) / 6)]) };
+    }).sort((a, b) => b.w - a.w);
     const chart = sum.map((row, m) => Array.from(row, (v, c) => (lit[m][c] < MDAYS[m] / 2 ? -1 : Math.round((v / lit[m][c]) * 1000) / 1000)));
     return {
       n: N, from, to, days: shadeDays.length, periods: shadeDays.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(shadeDays),
-      minutes: Math.min(most, Math.max(0, ...dayMin)), panels: Math.max(0, ...dayPan), dayPanels: Array.from(dayPan), objects, chart, h0: Y_H0, cols: Y_COLS,
+      minutes: Math.min(most, Math.max(0, ...Array.from(dayMin, (v, d) => lasts(v / 10, dayEnd[d])))), panels: Math.max(0, ...dayPan), dayPanels: Array.from(dayPan), objects, whole, chart, h0: Y_H0, cols: Y_COLS,
     };
   }
 
@@ -707,9 +730,9 @@
   function checkSuns(loc, from, to, faces) {
     const key = [loc.lat, loc.lon, from, to, faces].join(',');
     if (yearVecs.has(key)) return yearVecs.get(key);
-    const all = yearSuns(loc).filter((t) => t.h >= from - 1e-9 && t.h <= to + 1e-9), doy = new Uint16Array(all.length), v = new Float64Array(all.length * 3);
-    all.forEach((t, i) => { const s = vec(t.az, t.el, faces); doy[i] = t.doy; v[3 * i] = s[0]; v[3 * i + 1] = s[1]; v[3 * i + 2] = s[2]; });
-    const out = { n: all.length, doy, v };
+    const all = yearSuns(loc).filter((t) => t.h >= from - 1e-9 && t.h <= to + 1e-9), doy = new Uint16Array(all.length), v = new Float64Array(all.length * 3), last = new Uint8Array(all.length);
+    all.forEach((t, i) => { const s = vec(t.az, t.el, faces); doy[i] = t.doy; last[i] = t.h >= to - 1e-9 ? 1 : 0; v[3 * i] = s[0]; v[3 * i + 1] = s[1]; v[3 * i + 2] = s[2]; });
+    const out = { n: all.length, doy, v, last };
     if (yearVecs.size > 6) yearVecs.clear();   // (a facing that is being turned)
     yearVecs.set(key, out);
     return out;
@@ -755,7 +778,7 @@
             for (const P of p.pts) if (blocked(P, s, near)) { hit = true; break; }
             if (!hit) continue;
             if (!d) { d = days.get(suns.doy[q]); if (!d) days.set(suns.doy[q], (d = { on: new Set(), k: 0, steps: 0, at: -1 })); }
-            d.on.add(p.key); d.k++; if (d.at !== q) { d.at = q; d.steps++; if (o.list) lit.push(q); }
+            d.on.add(p.key); d.k++; if (d.at !== q) { d.at = q; d.steps++; d.end = suns.last[q]; if (o.list) lit.push(q); }
           }
         }
       }
@@ -778,7 +801,7 @@
       const most = worst == null ? 0 : days.get(worst).on.size, hi = list.filter((x) => days.get(x).on.size > most / 2), lo = list.filter((x) => days.get(x).on.size <= most / 2), runs = (l) => (l.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(l));
       const parts = !most ? [] : [{ n: most, days: hi.length, periods: runs(hi) }].concat(lo.length ? [{ n: Math.max(...lo.map((x) => days.get(x).on.size)), days: lo.length, periods: runs(lo), rest: list.length >= 365 }] : []);
       return { n: N, on, parts, days: list.length, periods: list.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(list), panels: worst == null ? 0 : days.get(worst).on.size, worst,
-        minutes: worst == null ? 0 : Math.min(Math.round((S.checkTo - S.checkFrom) * 60), days.get(worst).steps * 10), steps, by, suns: lit };
+        minutes: worst == null ? 0 : Math.min(Math.round((S.checkTo - S.checkFrom) * 60), RP.shade.lasts(days.get(worst).steps, days.get(worst).end)), steps, by, suns: lit };
     };
     return { n: only ? only.length : suns.n, to, end };
   }
@@ -890,6 +913,6 @@
     return out;
   }
 
-  RP.shade = { MONTH_KWH, BEAM_SHARE, CLEAR, YEAR, MDAYS, SUN_R, C50, vec, times, casters, hits, blocked, blockerAt, shadeAt, above, reaching, samples, edgePoints, cellGroups, skyLost, panelsShade, roofMap, yearShade, yearCheck, yearCheckLater, touches, runsOf, directionFactor, directionMonths, dayOf, sunAt, daylight, noon, dayShade, reach, cover, rodOnPlane, rodBand, rodsAt };
+  RP.shade = { lasts, MONTH_KWH, BEAM_SHARE, CLEAR, YEAR, MDAYS, SUN_R, C50, vec, times, casters, hits, blocked, blockerAt, shadeAt, above, reaching, samples, edgePoints, cellGroups, skyLost, panelsShade, roofMap, yearShade, yearCheck, yearCheckLater, touches, runsOf, directionFactor, directionMonths, dayOf, sunAt, daylight, noon, dayShade, reach, cover, rodOnPlane, rodBand, rodsAt };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.shade;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

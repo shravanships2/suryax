@@ -40,7 +40,29 @@
 
   function dims(plan, t) {
     const s = plan.solar, portrait = t.portrait != null ? t.portrait : s.structure.portrait;
-    return portrait ? { pl: s.L, pw: s.W } : { pl: s.W, pw: s.L };
+    // 7.0.0: the panels that are there already have a size of their own (four of 330 W were drawn, and kept free, as four of 580)
+    const L = (t.ours === false && t.L) || s.L, B = (t.ours === false && t.W) || s.W;
+    return portrait ? { pl: L, pw: B } : { pl: B, pw: L };
+  }
+  /* 7.0.0: existing panels as they are added: a plain raised table with a panel size of its own (std: the standard value, the size of the plan's panel, until it is chosen), so that another panel
+     model for the new system does not change what stands on the roof already */
+  const theirNew = (p, on, c, az, cols) => ({ id: RP.plan.newId(p, 't'), ours: false, on, cx: Math.round(c[0]), cy: Math.round(c[1]), az: Math.round(az * 10) / 10, rows: 2, cols, portrait: true, skip: [], front: 900, back: 1500, kind: 'raised', L: p.solar.L, W: p.solar.W, std: 1 });
+  /* ... and brought inside the walls of the roof, gap from each it faces: tapped near the rear wall, eight panels stood 1.5 m past it, and their distance was asked from the front wall, 10 m away */
+  function holdIn(p, t, W, gap) {
+    const Sf = W.by.get(t.on), q = Sf && Sf.inner;
+    if (!q || q.length < 3) return;
+    const foot = shape(p, t, W).foot, at = [0, 0];
+    for (let k = 0; k < 6; k++) {
+      let moved = false;
+      for (let i = 0; i < q.length; i++) {
+        const e = G.edge(q, i), on = foot.map((v) => [v[0] + at[0] - e.a[0], v[1] + at[1] - e.a[1]]), along = on.map((v) => v[0] * e.d[0] + v[1] * e.d[1]);
+        if (Math.max(...along) < 100 || Math.min(...along) > e.len - 100) continue;   // it does not stand in front of this wall
+        const out = Math.max(...on.map((v) => v[0] * e.n[0] + v[1] * e.n[1])) + gap;
+        if (out > 0.5 && out < 12000) { at[0] -= e.n[0] * out; at[1] -= e.n[1] * out; moved = true; }
+      }
+      if (!moved) break;
+    }
+    t.cx = Math.round(t.cx + at[0]); t.cy = Math.round(t.cy + at[1]);
   }
   const usedSlots = (t, g) => {
     const n = g ? g.rows * g.cols : Math.max(1, t.rows | 0) * Math.max(1, t.cols | 0);
@@ -327,17 +349,21 @@
   }
   /* 7.0.0: a roof that takes no panels of ours (stone slab, metal sheet, clay tile), and the part of the roof that was mapped on a roof-only plan (Sf.use): nothing of a table past it, neither
      a column nor glass, because what stands there was not measured. The sides where the part ends at an edge of the roof keep their own checks. { why, mm } or null */
-  function outsideUse(Sf, pts) {
-    if (!Sf.use) return null;
+  // the lines where the part in use ends before the roof does: [{ i (its side), e }]
+  function useEnds(Sf) {
+    return !Sf || !Sf.use ? [] : Sf.use.map((_, i) => ({ i, e: G.edge(Sf.use, i) })).filter(({ i, e }) => (Sf.cont ? Sf.cont[i] : G.distToPoly(Sf.inner, [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]) >= 60));
+  }
+  const endName = (Sf, i) => (Sf.cont ? theWall(Sf, i, true) : 'the ' + RP.plan.wayOf(Sf, G.edge(Sf.use, i).n) + ' side');
+  function outsideUse(Sf, pts, plan) {
     let worst = null;
-    const n = Sf.use.length;
-    for (let i = 0; i < n; i++) {
-      if (Sf.cont ? !Sf.cont[i] : false) continue;
-      const e = G.edge(Sf.use, i);
-      if (!Sf.cont) { const m = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2]; if (G.distToPoly(Sf.inner, m) < 60) continue; }
-      for (const q of pts) { const d = -inward(q, e); if (d > 1 && (!worst || d > worst.mm)) worst = { i, mm: d }; }
-    }
-    return worst ? { why: 'Beyond the area in use at ' + (Sf.cont ? theWall(Sf, worst.i, true) : 'the ' + RP.plan.wayOf(Sf, G.edge(Sf.use, worst.i).n) + ' side') + ' by ' + mmT(worst.mm) + ' mm', mm: worst.mm } : null;
+    for (const { i, e } of useEnds(Sf)) for (const q of pts) { const d = -inward(q, e); if (d > 1 && (!worst || d > worst.mm)) worst = { i, mm: d }; }
+    return worst ? { why: (plan && plan.used === 'shared' ? 'Past the dividing line' : 'Beyond the area in use at ' + endName(Sf, worst.i)) + ' by ' + mmT(worst.mm) + ' mm', mm: worst.mm } : null;
+  }
+  /* how far a table (its panels, its steel, its civil blocks) stands from each of those lines, the nearest first: [{ i, d, n (outward) }]. The roof of a twin house is shared: the line to the other owner is as firm as a
+     wall, and nothing on the roof shows it to the mason (7.0.0, the third improvement round) */
+  function endsOf(g) {
+    const Sf = g.surf, legs = (g.fit && g.fit.legs && g.fit.legs.list) || (g.kg ? kitLegs(g).list : []), pts = legs.reduce((a, l) => a.concat(l.sq || []), (g.steelFoot || g.foot).slice());
+    return useEnds(Sf).map(({ i, e }) => ({ i, d: Math.min(...pts.map((q) => inward(q, e))), n: e.n })).sort((a, b) => a.d - b.d);
   }
   const noPanels = (Sf) => RP.plan.roofLine(RP.plan.roofOf(Sf.b));
   /* is the table fit to build where it is: { ok, why, mm, dz, over, legs } */
@@ -368,7 +394,7 @@
     }
     if (worst) return no((worst.s < 1 ? 'Touches ' : 'Too close to ') + theWall(Sf, worst.i) + ': ' + Math.round(Math.max(0, worst.s)) + ' mm, ' + gapW + ' mm needed', worst.short, 'wall');
     for (let i = 0; i < ni; i++) { const e = G.edge(inner, i); if (G.segX(e.a, e.b, g.foot[0], g.foot[2]) || G.segX(e.a, e.b, g.foot[1], g.foot[3])) return no('Over the corner at ' + theWall(Sf, i), 0, 'wall'); }
-    const past = outsideUse(Sf, g.foot);
+    const past = outsideUse(Sf, g.foot, plan);
     if (past) return no(past.why, past.mm, 'use');
     // 2. what is under it; over a room a raised table lifts itself
     const low = g.kind === 'low';
@@ -384,9 +410,9 @@
       return vmin;
     };
     for (const w of obs) {
-      if (w.shape === 'zone') { if (!passOver(w, g, 0) && G.overlap(w.poly, g.foot)) return no('On ' + theName(w.label), 0, 'item'); continue; }
+      if (w.shape === 'zone') { if (!passOver(w, g, 0) && G.overlap(w.poly, g.foot)) return no('Overlaps ' + theName(w.label), 0, 'item'); continue; }
       if (w.shape === 'hole') { if (low && (w.b.cover || 'tattar') === 'open' && G.overlap(w.poly, g.foot)) return no('Over the duct opening, which has no cover', 0, 'item'); continue; }
-      if (low) { if (G.overlap(w.poly, G.inset(g.foot, -margin) || g.foot)) return no((G.overlap(w.poly, g.foot) ? 'On ' : 'Too close to ') + theName(w.label), 0, 'item'); continue; }
+      if (low) { if (G.overlap(w.poly, G.inset(g.foot, -margin) || g.foot)) return no((G.overlap(w.poly, g.foot) ? 'Overlaps ' : 'Too close to ') + theName(w.label), 0, 'item'); continue; }
       if (!w.k.room || g.t.raise === false) continue;
       const vmin = lowest(w);
       if (vmin == null) continue;
@@ -416,7 +442,7 @@
     for (const o of ourOthers || []) {
       if (o.on !== g.on) continue;
       if (o.ours === false) { if (G.overlap(theirSpace(o, S), g.foot)) return no('Over the existing panels', 0, 'table'); continue; }
-      if (G.overlap(G.inset(o.foot, -100) || o.foot, g.foot)) return no('On ' + (o.name || 'another table'), 0, 'table');
+      if (G.overlap(G.inset(o.foot, -100) || o.foot, g.foot)) return no('Overlaps ' + (o.name || 'another table'), 0, 'table');
     }
     // 5. 6.18.2: the clearance of an overhead power line
     const ln = lineCheck(g, W);
@@ -424,6 +450,8 @@
     res.ok = true;
     return res;
   }
+  // the end of the part in use nearer than 300 mm: { d, word }, said on the card
+  const nearEnd = (plan, g, fit) => { const x = g.surf && g.surf.use ? endsOf(Object.assign({}, g, { fit }))[0] : null; return x && x.d < 300 ? { d: Math.max(0, x.d), word: RP.plan.endWord(plan) } : null; };
 
   /* ---------- a table of the prefabricated kit ---------- */
   /* its columns: fixed by the kit, a civil block under each; F1, F2.. the front ones from the left
@@ -456,8 +484,12 @@
     const take = (d, leg, to) => { if (d < lim && (!best || d < best.d - 0.01)) best = { d: Math.max(0, d), leg: leg.name, to }; }, same = q.length === Sf.poly.length;
     const walls = q.map((_, i) => (Sf.cont && Sf.cont[i] ? null : { i, e: G.edge(q, i) })).filter(Boolean);
     let things = null;
+    // (and the line where the part in use ends: for its blocks and its steel)
+    const ends = useEnds(Sf);
+    for (const { i, e } of ends) { const d = Math.min(...(g.steelFoot || g.foot).map((v) => inward(v, e))); if (d < lim) take(d, { name: 'steel' }, { end: i }); }
     for (const leg of legs.list) {
       const sq = leg.sq, r = Math.hypot(leg.blockL, leg.blockW) / 2 + lim;
+      for (const { i, e } of ends) take(Math.min(...sq.map((v) => inward(v, e))), leg, { end: i });
       for (const { i, e } of walls) if (G.distSeg([leg.x, leg.y], e.a, e.b) < r) take(Math.min(...sq.map((v) => G.distSeg(v, e.a, e.b)), G.distToPoly(sq, e.a)), leg, same ? { wall: i } : { edge: 1 });
       if (!things) things = obstacles(g, W, 320).filter((w) => !roundThing(w) && !w.round && w.shape !== 'zone' && w.shape !== 'sheet' && w.shape !== 'tree' && !RP.plan.soft(w) && w.z0 < g.base + Math.max(100, leg.blockH));
       for (const w of things) if (w.poly && G.distToPoly(w.poly, [leg.x, leg.y]) < r) take(G.polyDist(w.poly, sq), leg, { id: w.id, label: w.label });
@@ -529,7 +561,8 @@
     const cant = onChajja(Sf, L.list.map((leg) => ({ pts: leg.sq, name: legWord(leg) })));
     if (cant) return no(cant.name + ' is on the sunshade of ' + theWall(Sf, cant.i) + ', ' + mmT(cant.d) + ' mm beyond the wall below it: a cantilever', cant.d, 'leg');
     // 1c. 7.0.0: inside the part of the roof that was mapped
-    const past = outsideUse(Sf, g.steelFoot || g.foot);
+    // (and its civil blocks: the last ones stood 40 mm past the line of a shared roof, under steel that ended 10 mm before it)
+    const past = outsideUse(Sf, L.list.reduce((a, leg) => a.concat(leg.sq), (g.steelFoot || g.foot).slice()), plan);
     if (past) return no(past.why, past.mm, 'use');
     // 2. no block on a thing, a duct or a kept free area
     const obs = obstacles(g, W, 320);
@@ -641,7 +674,7 @@
     for (const o of ourOthers || []) {
       if (o.on !== g.on) continue;
       if (o.ours === false) { if (G.overlap(theirSpace(o, S), g.steelFoot)) return no('Over the existing panels', 0, 'table'); continue; }
-      if (G.overlap(o.steelFoot || o.foot, g.steelFoot)) return no('On ' + (o.name || 'another table'), 0, 'table');
+      if (G.overlap(o.steelFoot || o.foot, g.steelFoot)) return no('Overlaps ' + (o.name || 'another table'), 0, 'table');
     }
     // 7. 6.18.2: the clearance of an overhead power line
     const ln = lineCheck(g, W);
@@ -651,6 +684,23 @@
   }
   /* 6.3.2: the space existing panels take on a roof: their glass and the clearance round objects */
   const theirSpace = (o, S) => G.inset(o.foot, -((S && S.itemGap) || 300)) || o.foot;
+  /* 7.0.0 (the third improvement round: the time of a layout): the two reasons a place is mostly refused for, asked before all the rest: another table stands there, or it is past the end of the area in
+     use. g0: the table; others: what stands on the roof already. Gives (cx, cy) => true where it certainly cannot stand with its middle there; all other places are left to the full check, so the
+     layouts are the same. On an open terrace of a society 930,000 of a million places were another table's, each found out in full */
+  function refused(g0, others, S) {
+    const c0 = [g0.t.cx, g0.t.cy], foot = g0.steelFoot || g0.foot, rel = foot.map((q) => [q[0] - c0[0], q[1] - c0[1]]), box = (q) => Array.isArray(q) && q.length === 4;
+    const reach = (pts, n) => { let lo = Infinity, hi = -Infinity; for (const q of pts) { const d = q[0] * n[0] + q[1] * n[1]; if (d < lo) lo = d; if (d > hi) hi = d; } return [lo, hi]; };
+    // two rectangles that lie over each other by more than SURE along each of their four directions share a piece of the roof
+    const SURE = 20, dirs = (q) => [G.edge(q, 0).n, G.edge(q, 1).n], own = box(rel) ? dirs(foot) : null;
+    const tables = !own ? [] : (others || []).filter((o) => o.on === g0.on && o.foot).map((o) => (o.ours === false ? (g0.kg ? theirSpace(o, S) : null) : (g0.kg ? o.steelFoot : null) || o.foot)).filter(box)
+      .map((q) => own.concat(dirs(q)).map((n) => { const a = reach(q, n), b = reach(rel, n); return [n[0], n[1], a[0] - b[1] + SURE, a[1] - b[0] - SURE]; }));
+    const pts = g0.kg ? kitLegs(g0).list.reduce((a, l) => a.concat(l.sq), foot.slice()) : g0.foot, ends = useEnds(g0.surf).map(({ e }) => [e.n[0], e.n[1], e.a[0] * e.n[0] + e.a[1] * e.n[1] - reach(pts.map((q) => [q[0] - c0[0], q[1] - c0[1]]), e.n)[1] + 1.01]);
+    return (cx, cy) => {
+      for (const e of ends) if (cx * e[0] + cy * e[1] > e[2]) return true;
+      next: for (const l of tables) { for (const x of l) { const d = cx * x[0] + cy * x[1]; if (d <= x[2] || d >= x[3]) continue next; } return true; }
+      return false;
+    };
+  }
   /* the right check for the table: the kit's, or the cut structure's */
   const fits = (plan, g, W, S, others) => (g.kg ? checkKit(plan, g, W, S, others) : check(plan, g, W, S, others));
   /* the fit of a kit table in a few words: "Fits. Panels overhang the front wall by 710 mm, clearance 1,282 mm" */
@@ -658,6 +708,10 @@
     const f = g.fit;
     if (!f) return '';
     if (!f.ok) return f.why;
+    // (the line to the other owner of the roof, where the table comes near it)
+    return fitWord(f) + (f.end ? ', ' + mmT(f.end.d) + ' mm to the ' + f.end.word : '');
+  }
+  function fitWord(f) {
     if (f.sunless && f.sunless.length) return 'Over the solar water heater, which needs direct sun';
     if (f.out && f.out.length) { const o = f.out[0]; return 'Fits. Panels overhang ' + o.wall + ' by ' + mmT(o.mm) + ' mm' + (o.above != null ? ', clearance ' + mmT(o.above) + ' mm' : ''); }
     if (f.walls && f.walls.length) { const o = f.walls.slice().sort((a, b) => (b.by ? 1 : 0) - (a.by ? 1 : 0))[0]; return 'Fits. Panels extend ' + mmT(o.over) + ' mm over ' + o.wall + (o.by ? ', where ' + theName(o.by.label) + ' adjoins' : '') + ', clearance ' + mmT(o.above) + ' mm'; }
@@ -691,6 +745,7 @@
       // our other tables, and existing panels on the same roof (6.3.2)
       const others = g.ours ? othersOf(all, g) : [];
       g.fit = g.ours ? (g.kg ? checkKit(plan, g, W, S, others) : check(plan, g, W, S, others)) : { ok: true, dz: 0, over: [], legs: null };
+      if (g.ours && g.fit.ok) g.fit.end = nearEnd(plan, g, g.fit);
       if (g.kg && !g.ours) g.fit.legs = kitLegs(g);
       else if (!g.ours) { const obs = obstacles(g, W, 0); const L = legs(g, obs, 0); g.fit.legs = L.ok ? L : { list: [] }; }
       const dz = g.fit.dz || 0;
@@ -795,6 +850,6 @@
     return n;
   }
 
-  RP.solar = { adjoins, wallCost, SHARED, roomOf, shiftable, ROOM, TAPE, heaters, glassOf, darkOf, doors, shuts, partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
+  RP.solar = { theirNew, holdIn, refused, adjoins, wallCost, SHARED, roomOf, endsOf, endName, shiftable, ROOM, TAPE, heaters, glassOf, darkOf, doors, shuts, partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.solar;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

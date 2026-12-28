@@ -937,7 +937,8 @@
       const key = keyOf(w);
       seen[key] = (seen[key] || 0) + 1;
       // 6.14.2 (fifth paper, 3.7: "the tank 1,000 L"): the litres as a number is written
-      let l = (isPalm(w) ? 'Coconut palm' : w.k.label) + (w.kind === 'tank' || w.kind === 'stand' ? ' ' + (b.litres || 1000).toLocaleString('en-IN') + (tanks[key.split('-')[0]] > 1 ? '\u00a0L' : ' L') : '');
+      // (7.0.0: several of the same litres are told apart by their number alone, "Water tank 2": the customer read "Water tank 1,000 L 1, 9 am")
+      let l = (isPalm(w) ? 'Coconut palm' : w.k.label) + ((w.kind === 'tank' || w.kind === 'stand') && counts[key] < 2 ? ' ' + (b.litres || 1000).toLocaleString('en-IN') + (tanks[key.split('-')[0]] > 1 ? '\u00a0L' : ' L') : '');
       if (counts[key] > 1) l += ' ' + seen[key];
       w.label = l;
     }
@@ -1206,6 +1207,8 @@
   const wallsCell = (w, list) => (list.length === w.poly.length ? 'all walls' : list.length > 2 ? list.length + ' walls' : list.length < 2 ? wallName(w, list[0]) : list.map((i) => sideOnly(w, i)).join(', '));
   /* the full name of a distance, one and the same on Next, in the title of the pad and in the run: "From the rear wall to the water tank"; of a building beside the house "Gap, left neighbour to left wall"; of what
      stands further off "Distance, house to tree". One line of the pad at 360 px, with the longest names there are */
+  /* 7.0.0 (the third improvement round): the line where the part in use ends before the roof does. On a roof that two owners share it is the line between them, and is called so */
+  const endWord = (plan) => (plan && plan.used === 'shared' ? 'dividing line' : 'end of the area in use');
   const bareName = (label) => (/\d$/.test(label) ? label : low(label));
   const distName = (d, P, label) => (d.inside === false ? 'Gap, ' + bareName(label) + ' to ' + wallName(P, d.i, d.line) : 'From ' + sideName(d, P) + ' to ' + theName(label));
   const farName = (label) => 'Distance, house to ' + bareName(label), dirName = (label) => 'Direction, ' + bareName(label);
@@ -1256,6 +1259,10 @@
     const second = out.find((x) => Math.abs(x.e.d[0] * first.e.d[0] + x.e.d[1] * first.e.d[1]) < 0.5);
     return second ? [first, second] : [first];
   }
+
+  /* 7.0.0 (the third improvement round: one distance corrected, and Front wall and Left wall had changed places: the second correction went into the wrong box): the two distances of a card in one order, whichever
+     is the shorter: along the depth of the house (front, rear), then along its width. H: the outline whose first wall is the front */
+  const onCard = (ds, H) => { const q = H && (H.poly || H), e = q && q.length > 1 ? G.edge(q, 0).d : null, k = (d) => (e && d.e && Math.abs(d.e.d[0] * e[0] + d.e.d[1] * e[1]) < 0.5 ? 1 : 0); return e ? ds.slice().sort((a, b) => k(a) - k(b)) : ds; };
 
   /* ---------- 6.5: two solid things never share the same space ---------- */
   /* what stands on a surface without taking its space from others: a keep free area, a duct, a shed or a
@@ -1711,6 +1718,6 @@
   /* 7.0.0 (the second improvement round): how high a building beside the house stands over our roof, as one sees and tapes it from there: to the top of its parapet. b.over in the plan is the height of its
      roof slab; the pad, the camera, its card and the document all speak of the top (typed as the top and taken as the slab, a house of 3 kW lost 230 units a year in the count) */
   const topOver = (w, H) => Math.round(w.z1 + (w.par ? w.par.h : 0) - (H ? H.top : 0));
-  RP.plan = { topOver, sizeName, sizeOf, RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, wallName, theWall, wallTag, wallBoth, wallsName, wallsCell, sideCell, distName, farName, dirName, bareName, wayOf, refOf, nameNow, measuredFrom, crossing, faces, reachOf, leaning, lean, refEdge, roomOf, inSight, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { onCard, endWord, topOver, sizeName, sizeOf, RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, wallName, theWall, wallTag, wallBoth, wallsName, wallsCell, sideCell, distName, farName, dirName, bareName, wayOf, refOf, nameNow, measuredFrom, crossing, faces, reachOf, leaning, lean, refEdge, roomOf, inSight, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

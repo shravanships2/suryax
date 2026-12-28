@@ -422,10 +422,14 @@
       h('span', { class: 'it', html: icon(state === 'ok' ? 'check' : state === 'todo' ? 'ruler' : 'alert', 18, state === 'ok' ? 3 : 2) }),
       h('span', { class: 'm' }, h('b', { text: head }), sub ? h('span', { class: 's', text: sub }) : null),
       h('span', { class: 'chv', html: icon('chev', 18) }));
-    if (state !== 'todo' || sentAnyway() || st.temp) return line;
+    const shut = !!A.unfit();
+    if ((state !== 'todo' && state !== 'bad') || (!shut && sentAnyway()) || st.temp) return line;
+    // (the third improvement round: a design with a table that does not stand went out by the green Send under "1 issue to resolve": a fault has the same two choices, the way to it first; and a
+    // table that does not fit has the one: A.unfit)
     return h('div', { class: 'bs2', data: { before: 'send' } }, line, h('div', { class: 'two' },
+      state === 'bad' ? h('button', { class: 'bt f', data: { act: 'resolve' }, text: 'Resolve', onclick: () => { const r = (A.unfit() || faults[0]).ref || {}; if (r.table || r.block) A.goTo(r); else H.checks(); } }) :
       h('button', { class: 'bt f', data: { act: 'measure' }, text: 'Measure now', onclick: () => RP.adding.measure() }),
-      h('button', { class: 'bt gy', data: { act: 'sendanyway' }, text: 'Send anyway', onclick: () => { st.sendOk = st.plan.id + st.plan.updated; A.redraw(); sendNow(); } })));
+      shut ? null : h('button', { class: 'bt gy', data: { act: 'sendanyway' }, text: 'Send anyway', onclick: () => { st.sendOk = st.plan.id + st.plan.updated; A.redraw(); sendNow(); } })));
   }
   /* the measurements the plan does without: each has a standard value whose usual error changes neither the shade in any season nor a fit (the engine decides, for this plan). For who
      wants to measure one all the same: a tap opens it */

@@ -140,9 +140,12 @@
     let ang = Math.atan2(dy, dx);
     if (ang > Math.PI / 2 - 0.01) ang -= Math.PI; else if (ang < -Math.PI / 2 - 0.01) ang += Math.PI;
     ctx.save();
-    ctx.translate((a2[0] + b2[0]) / 2, (a2[1] + b2[1]) / 2); ctx.rotate(ang);
     ctx.font = font(600, px);
     const w = ctx.measureText(label).width;
+    // (7.0.0: o.shy: boxes the number does not stand on, the civil blocks of another table: it slides along its line)
+    let mid = 0.5;
+    if (o.shy) { const hx = (w / 2 + 6) * Math.abs(ux) + px * 0.7 * Math.abs(uy), hy = (w / 2 + 6) * Math.abs(uy) + px * 0.7 * Math.abs(ux), free = (k) => { const x = a2[0] + dx * k, y = a2[1] + dy * k; return !o.shy.some((q) => x - hx < q[2] && x + hx > q[0] && y - hy < q[3] && y + hy > q[1]); }; mid = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].find((k) => Math.min(k, 1 - k) * L > w / 2 + 4 && free(k)) || 0.5; }
+    ctx.translate(a2[0] + dx * mid, a2[1] + dy * mid); ctx.rotate(ang);
     // a number wider than its line, between two others: a row further out (the short bay where two sets join)
     if (o.step && w + 12 > L) { const sn = Math.sin(-ang), cs = Math.cos(-ang), k = Math.sign(off) * o.step; ctx.translate((n[0] * cs - n[1] * sn) * k, (n[0] * sn + n[1] * cs) * k); }
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-w / 2 - 5, -px * 0.72, w + 10, px * 1.36);
@@ -172,8 +175,10 @@
     text(ctx, 'N', x + Math.sin(a) * 50, y - Math.cos(a) * 50 + 1, { w: 700, px: 22, al: 'center', bl: 'middle' });
     ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fillStyle = C.ink; ctx.fill();
   }
-  function scaleBar(ctx, T, x, y) {
+  // plate: a light plate under it as long as the bar (7.0.0: 5 m stuck out of a plate of one length)
+  function scaleBar(ctx, T, x, y, plate) {
     const steps = [500, 1000, 2000, 5000, 10000, 20000], len = steps.find((v) => v * T.s > 110) || 20000;
+    if (plate) { ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fillRect(x - 20, y - 40, len * T.s + 40, 58); }
     ctx.strokeStyle = C.ink; ctx.lineWidth = 3; seg(ctx, [x, y], [x + len * T.s, y]);
     ctx.lineWidth = 2; seg(ctx, [x, y - 7], [x, y + 7]); seg(ctx, [x + len * T.s, y - 7], [x + len * T.s, y + 7]);
     text(ctx, len / 1000 + ' m', x + (len * T.s) / 2, y - 12, { px: 18, w: 600, al: 'center' });
@@ -389,10 +394,10 @@
     const facts = [
       [kwText(res.kwp) + ' kWp', 'System size'],
       [res.count + ' × ' + p.solar.watt + ' W', 'Panels'],
-      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + Math.round(g0.facing) + '° ' + RP.sun.compass(g0.facing) : 'No panels', 'Tilt and azimuth'],
+      [R.facesText(res), 'Tilt and azimuth'],
       [sh ? Math.round(sh.score * 100) + '%' : 'Not calculated', 'Solar access'],
       res.units != null ? [U.num(Math.round(res.units / 10) * 10), 'Generation*, units a year'] : null,
-      [g0 ? mm(g0.front) + ' to ' + mm(g0.back) + ' mm' : 'No panels', 'Panel height above roof'],
+      [g0 ? mm(Math.min(...res.ours.map((g) => g.front))) + ' to ' + mm(Math.max(...res.ours.map((g) => g.back))) + ' mm' : 'No panels', 'Panel height above roof'],
     ].filter(Boolean);
     const cw = (PW - 2 * MX - 2 * 22) / 3;
     facts.forEach(([v, k], i) => {
@@ -474,8 +479,7 @@
     // 7.0.0: a part of a roof in use: its line with its name, here and on the roof dimensions; no picture carries it
     const use = res.W.house && areaOf(res.W.house), cx = (site[0] + site[3]) / 2, cy = (site[1] + site[4]) / 2;
     if (use) useLine(ctx, use.map((q) => [box.x + box.w / 2 + (q[0] - cx) * s, box.y + box.h / 2 - (q[1] - cy) * s]), box, 'chip');
-    ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.fillRect(box.x + 16, box.y + box.h - 74, 230, 58);
-    scaleBar(ctx, { s }, box.x + 36, box.y + box.h - 34);
+    scaleBar(ctx, { s }, box.x + 36, box.y + box.h - 34, true);
     let y = box.y + box.h + 44;
     const room = Math.floor((BOT - y) / 25) - 1, all = res.ours.length > room ? res.ours.slice(0, room - 1) : res.ours;
     if (many) y = grid(ctx, MX, y, PW - 2 * MX, [{ t: 'Table', w: 0.16 }, { t: 'Size', w: 0.26 }, { t: 'Panels', w: 0.12 }, { t: 'Tilt', w: 0.12 }, { t: 'Azimuth', w: 0.14 }, { t: 'Height (mm)', w: 0.2 }],
@@ -778,7 +782,7 @@
       for (const l of q.legs) pts.push([l.x, l.y]);
       for (const m of q.dims) pts.push([m.l.x + m.d.e.n[0] * m.dist, m.l.y + m.d.e.n[1] * m.dist]);
     }
-    let R = null, T = null;
+    let R = null, T = null, walls = [];
     if (pts.length) {
       const b = G.bbox(pts);
       R = [b[0] - 900, b[1] - 900, b[2] + 900, b[3] + 900];
@@ -792,34 +796,18 @@
       // the part of the roof round the tables, cut at the edge of the box
       ctx.save();
       ctx.beginPath(); ctx.rect(box.x, box.y, box.w, box.h); ctx.clip();
-      const walls = ourRoof(ctx, W, T, box);
+      walls = ourRoof(ctx, W, T, box);
       // 7.0.0: a table measured from the end of the part in use, for want of a second wall: that side is drawn, dashed, and named
-      for (const d of [].concat(...plans.map((q) => q.refs)).filter((d, k, l) => d.line && l.findIndex((x) => x.i === d.i) === k)) { const e = PL.measured(H).sides[d.i].e; ctx.strokeStyle = USE; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); seg(ctx, T.P(e.a), T.P(e.b)); ctx.setLineDash([]); walls.push({ i: d.i, e, side: true }); }
+      // (the third round: at every table, whether it is measured from there or not: where the brother's half begins nobody may set a block)
+      for (const d of H.cont ? PL.measured(H).sides.map((s, i) => ({ s, i })).filter((q) => q.s.goes && clipSeg(q.s.e.a, q.s.e.b, R)) : []) { const e = d.s.e; ctx.strokeStyle = USE; ctx.lineWidth = 2.5; ctx.setLineDash([9, 7]); seg(ctx, T.P(e.a), T.P(e.b)); ctx.setLineDash([]); walls.push({ i: d.i, e, side: true }); }
       for (const w of W.list) if (onRoof(W, w)) drawBlock(ctx, T, w, { fill: '#EFEFEA', stroke: C.ink3, lw: 1.5 });
       ctx.restore();
       ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.strokeRect(box.x, box.y, box.w, box.h);
-      // the walls in the picture, by their numbers, outside the roof
-      // (7.0.0: clear of the dimensions of the columns, whose numbers stand 54 beside them)
-      const said = [];
-      for (const { g, legs } of plans) if (g.kg) {
-        const F = legs.filter((l) => l.front), B = legs.filter((l) => !l.front), mid = (a, b, n) => { const p = T.P([a.x, a.y]), q = T.P([b.x, b.y]); said.push([(p[0] + q[0]) / 2 + n[0] * 54, (p[1] + q[1]) / 2 + n[1] * 54]); };
-        for (let i = 0; i + 1 < F.length; i++) mid(F[i], F[i + 1], T.N([-g.v[0], -g.v[1]]));
-        if (F.length && B.length) mid(F[F.length - 1], B[B.length - 1], T.N(g.u));
-      }
-      for (const { i, e, side } of walls) {
-        const c = clipSeg(e.a, e.b, R), nn = T.N(e.n), name = PL.wallBoth(H, i, side);
-        ctx.font = font(400, 17);
-        const out = 30 + Math.abs(nn[0]) * Math.max(0, ctx.measureText(name).width / 2 - 18), hw = ctx.measureText(name).width / 2 + 4;
-        if (!c || Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) < 600) continue;
-        const inBox = (q) => !(q[0] < box.x + hw || q[0] > box.x + box.w - hw || q[1] < box.y + 16 || q[1] > box.y + box.h - 16);
-        const spots = [0.5, 0.7, 0.3, 0.85, 0.15].map((k) => { const m = T.P([c[0][0] + (c[1][0] - c[0][0]) * k, c[0][1] + (c[1][1] - c[0][1]) * k]); return [m[0] + nn[0] * out, m[1] + nn[1] * out]; }).filter(inBox);
-        const q = spots.find((s) => !said.some((d) => Math.abs(d[0] - s[0]) < 95 && Math.abs(d[1] - s[1]) < 26)) || spots[0];
-        if (!q) continue;
-        text(ctx, name, q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
-      }
     }
-    const keep = [], m0 = ctx.getTransform(), said = Object.assign([], { k: m0.a || 1, e: m0.e, f: m0.f }), names = [];
-    for (const { g, legs, dims } of plans) {
+    const keep = [], m0 = ctx.getTransform(), said = Object.assign([], { k: m0.a || 1, e: m0.e, f: m0.f }), names = [], blocks = [], runs = [];
+    // (where a dimension runs: the names of the walls keep clear of it)
+    const run2 = (a, b, n, off) => { const p = [a[0] + n[0] * off, a[1] + n[1] * off], q = [b[0] + n[0] * off, b[1] + n[1] * off], m = Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / 10); for (let k = 0; k <= m; k++) { const x = p[0] + ((q[0] - p[0]) * k) / m, y = p[1] + ((q[1] - p[1]) * k) / m; runs.push([x - 4, y - 4, x + 4, y + 4]); } };
+    for (const { g, legs } of plans) {
       shape(ctx, (g.foot || []).map(T.P), { stroke: C.ink3, lw: 1.5, dash: [8, 6] });
       const at = (q) => T.P(g.at(q[0], q[1]));
       for (const sp of g.steel || []) {
@@ -832,6 +820,23 @@
         keep.push(c);
         ctx.beginPath(); ctx.arc(c[0], c[1], 5, 0, 7); ctx.fillStyle = SC.CODE.column; ctx.fill();
         if (l.name) names.push([l.name, c]);
+        blocks.push(Object.assign([Math.min(...sq.map((q) => q[0])) - 2, Math.min(...sq.map((q) => q[1])) - 2, Math.max(...sq.map((q) => q[0])) + 2, Math.max(...sq.map((q) => q[1])) + 2], { g }));
+      }
+    }
+    // 7.0.0 (the third improvement round: "2,732" lay under a block of the next table): the dimensions after the steel of every table
+    for (const { g, legs, dims } of plans) {
+      const others = blocks.filter((b) => b.g !== g);
+      if (g.kg && legs.length >= 4) {
+        const F = legs.filter((l) => l.front), Bk = legs.filter((l) => !l.front), n = T.N([-g.v[0], -g.v[1]]);
+        // (7.0.0: the line of the bays not on a purlin, whose colour ran through it; that of the frame at the end of the table where no other table stands)
+        const pur = (g.steel || []).filter((s) => s.type === 'purlin').map((s) => (g.local([F[0].x, F[0].y])[1] - (s.a[1] + s.b[1]) / 2) * T.s), off = [54, 40, 68, 82, 30].find((k) => !pur.some((d) => Math.abs(d - k) < 12)) || 54;
+        run2(T.P([F[0].x, F[0].y]), T.P([F[F.length - 1].x, F[F.length - 1].y]), n, off);
+        for (let i = 0; i + 1 < F.length; i++) dim(ctx, T.P([F[i].x, F[i].y]), T.P([F[i + 1].x, F[i + 1].y]), n, off, mm(Math.hypot(F[i + 1].x - F[i].x, F[i + 1].y - F[i].y)), { px: 18, step: 25, said, shy: others.concat(said) });
+        const end = (f, b, s) => { const k = (54 / T.s) * s, a = [f.x + g.u[0] * k, f.y + g.u[1] * k], c = [b.x + g.u[0] * k, b.y + g.u[1] * k]; return { f, b, s, hit: [0, 0.25, 0.5, 0.75, 1].filter((m) => plans.some((o) => o.g !== g && G.inPoly(o.g.foot, a[0] + (c[0] - a[0]) * m, a[1] + (c[1] - a[1]) * m))).length }; };
+        const ends = [end(F[F.length - 1], Bk[Bk.length - 1], 1), end(F[0], Bk[0], -1)], at1 = ends[1].hit < ends[0].hit ? ends[1] : ends[0];
+        run2(T.P([at1.f.x, at1.f.y]), T.P([at1.b.x, at1.b.y]), T.N(g.u), 54 * at1.s);
+        dim(ctx, T.P([at1.f.x, at1.f.y]), T.P([at1.b.x, at1.b.y]), T.N(g.u), 54 * at1.s, mm(g.kg.kit.frame.A), { px: 18, said, shy: others.concat(said) });
+        ctx.strokeStyle = C.ink3; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); seg(ctx, T.P([F[0].x, F[0].y]), T.P([Bk[1].x, Bk[1].y])); ctx.setLineDash([]);
       }
       // the nearest block to each of the two walls, drawn as a dimension
       const lines = [];
@@ -844,23 +849,38 @@
         // (7.0.0: not across the one before it, whose line ran through the number of the shorter one)
         const run = (k) => [[a[0] + n[0] * k, a[1] + n[1] * k], [b[0] + n[0] * k, b[1] + n[1] * k]], cuts = (k) => { const [p, q] = run(k), o = (u, v, w) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]); return lines.some(([r, s]) => o(p, q, r) * o(p, q, s) < 0 && o(r, s, p) * o(r, s, q) < 0); };
         if (cuts(away) && !cuts(-away)) away = -away;
+        // (its own line, which goes into the list below, does not keep its number off)
+        const busy = others.concat(said, runs);
         const L = run(away), m = Math.ceil(Math.hypot(L[1][0] - L[0][0], L[1][1] - L[0][1]) / 10);
         lines.push(L);
         for (let k = 0; k <= m; k++) { const x = L[0][0] + ((L[1][0] - L[0][0]) * k) / m, y = L[0][1] + ((L[1][1] - L[0][1]) * k) / m; said.push([x - 3, y - 3, x + 3, y + 3]); }
-        dim(ctx, a, b, n, away, mm(dist), { px: 18, tc: C.blue, c: C.blue, said });
+        dim(ctx, a, b, n, away, mm(dist), { px: 18, tc: C.blue, c: C.blue, said, shy: busy });
       }
-      if (g.kg && legs.length >= 4) {
-        const F = legs.filter((l) => l.front), Bk = legs.filter((l) => !l.front), n = T.N([-g.v[0], -g.v[1]]);
-        for (let i = 0; i + 1 < F.length; i++) dim(ctx, T.P([F[i].x, F[i].y]), T.P([F[i + 1].x, F[i + 1].y]), n, 54, mm(Math.hypot(F[i + 1].x - F[i].x, F[i + 1].y - F[i].y)), { px: 18, step: 25, said });
-        dim(ctx, T.P([F[F.length - 1].x, F[F.length - 1].y]), T.P([Bk[Bk.length - 1].x, Bk[Bk.length - 1].y]), T.N(g.u), 54, mm(g.kg.kit.frame.A), { px: 18, said });
-        ctx.strokeStyle = C.ink3; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); seg(ctx, T.P([F[0].x, F[0].y]), T.P([Bk[1].x, Bk[1].y])); ctx.setLineDash([]);
-      }
+    }
+    // and how far the nearest block stands from the end of the part in use, where that is near: nobody may set one past it
+    if (R && H.cont) for (const s of PL.measured(H).sides) {
+      if (!s.goes || !clipSeg(s.e.a, s.e.b, R)) continue;
+      const all = [].concat(...plans.map((q) => q.legs.map((l) => ({ l, g: q.g, d: -((l.x - s.e.a[0]) * s.e.n[0] + (l.y - s.e.a[1]) * s.e.n[1]) })))).sort((a, b) => a.d - b.d), near = all.filter((q) => q.d < all[0].d + 2);
+      if (!near.length || near[0].d < 0 || near[0].d > 1500 || plans.some((q) => q.dims.some((m) => m.d.line && m.d.i === PL.measured(H).sides.indexOf(s)))) continue;
+      const n = T.N(s.e.d), ways = [].concat(...near.map((q) => [26, -26].map((off) => { const a = T.P([q.l.x, q.l.y]), b = T.P([q.l.x + s.e.n[0] * q.d, q.l.y + s.e.n[1] * q.d]), m = [(a[0] + b[0]) / 2 + n[0] * off, (a[1] + b[1]) / 2 + n[1] * off]; return { q, a, b, off, hit: said.concat(runs, blocks).filter((r) => m[0] - 34 < r[2] && m[0] + 34 > r[0] && m[1] - 16 < r[3] && m[1] + 16 > r[1]).length }; }))), w = ways.sort((a, b) => a.hit - b.hit)[0];
+      keep.push(w.b); run2(w.a, w.b, n, w.off);
+      dim(ctx, w.a, w.b, n, w.off, mm(w.q.d), { px: 18, tc: USE_INK, c: USE, said, shy: blocks.filter((q) => q.g !== w.q.g) });
     }
     // 7.0.0 (the second improvement round: F1, where the marking starts, lay under the number of its distance): the names of the columns last, each at the corner of its block that no number takes
     ctx.font = font(700, 17);
     for (const [name, c] of names) {
       const w = ctx.measureText(name).width, spots = [[12, -12], [12, 26], [-12 - w, -12], [-12 - w, 26], [12, -36], [-12 - w, -36]], hit = ([x, y]) => said.some((b) => c[0] + x - 3 < b[2] && c[0] + x + w + 3 > b[0] && c[1] + y - 15 < b[3] && c[1] + y + 3 > b[1]), q = spots.find((s) => !hit(s)) || spots[0];
       text(ctx, name, c[0] + q[0], c[1] + q[1], { px: 17, w: 700, halo: true });
+    }
+    // the walls in the picture, by their numbers, outside the roof, clear of every number and line (7.0.0: "Wall 1, front" lay under 2,732)
+    for (const { i, e, side } of walls) {
+      const c = clipSeg(e.a, e.b, R), nn = T.N(e.n), name = side && x.p.used === 'shared' ? 'Dividing line' : PL.wallBoth(H, i, side);
+      ctx.font = font(400, 17);
+      const hw = ctx.measureText(name).width / 2 + 4, near = 30 + Math.abs(nn[0]) * Math.max(0, hw - 22);
+      if (!c || Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]) < 600) continue;
+      const inBox = (q) => !(q[0] < box.x + hw || q[0] > box.x + box.w - hw || q[1] < box.y + 16 || q[1] > box.y + box.h - 16), free = (q) => !said.concat(runs).some((b) => q[0] - hw < b[2] && q[0] + hw > b[0] && q[1] - 12 < b[3] && q[1] + 12 > b[1]);
+      const spots = [].concat(...[0, 30].map((more) => [0.5, 0.7, 0.3, 0.85, 0.15].map((k) => { const m = T.P([c[0][0] + (c[1][0] - c[0][0]) * k, c[0][1] + (c[1][1] - c[0][1]) * k]); return [m[0] + nn[0] * (near + more), m[1] + nn[1] * (near + more)]; }))).filter(inBox), q = spots.find(free) || spots[0];
+      if (q) text(ctx, name, q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
     }
     northArrow(ctx, W, box.x + box.w - 70, box.y + 80);
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 24);
@@ -895,7 +915,7 @@
     let kx = MX;
     for (const [k, t] of key) { ctx.fillStyle = SC.CODE[k]; ctx.fillRect(kx, y, 26, 12); kx += 36; kx += text(ctx, t, kx, y + 12, { px: 18, c: C.ink2 }) + 28; }
     y += 40;
-    if (g0) y = caption(ctx, 'F: front (low) columns. R: rear (high) columns. Numbered from the left, seen from the front. Block centres from the inside face of the walls' + (plans.some((q) => q.refs.some((d) => d.line)) ? ', or from the end of the area in use where the roof continues (side)' : '') + (plans.some((q) => q.refs.some((d) => d.room)) ? ', or from the outer face of the room that is named' : '') + '. Check diagonal F1 to R2: ' + mm(g0.kg.diagBay) + ' mm. Civil block ' + mm(g0.kg.civil.l) + ' × ' + mm(g0.kg.civil.w) + ' × ' + mm(g0.kg.civil.h) + ' mm.' + (rows.length > UNDER_PLAN ? ' Civil block positions: next page.' : ''), y + 6) + 6;
+    if (g0) y = caption(ctx, 'F: front (low) columns. R: rear (high) columns. Numbered from the left, seen from the front. Block centres from the inside face of the walls' + (plans.some((q) => q.refs.some((d) => d.line)) ? ', or from the end of the area in use where the roof continues (side)' : '') + (plans.some((q) => q.refs.some((d) => d.room)) ? ', or from the outer face of the room that is named' : '') + (R && H.cont && PL.measured(H).sides.some((s) => s.goes && clipSeg(s.e.a, s.e.b, R)) ? '. Dashed line: ' + PL.endWord(x.p) : '') + '. Check diagonal F1 to R2: ' + mm(g0.kg.diagBay) + ' mm. Civil block ' + mm(g0.kg.civil.l) + ' × ' + mm(g0.kg.civil.w) + ' × ' + mm(g0.kg.civil.h) + ' mm.' + (rows.length > UNDER_PLAN ? ' Civil block positions: next page.' : ''), y + 6) + 6;
     marks.blocks = rows.length > UNDER_PLAN ? 0 : rows.length;
     if (rows.length > UNDER_PLAN) return;
     if (rows.length) grid(ctx, MX, y, PW - 2 * MX, FRAMES, rows, { rh: Math.min(38, Math.floor((BOT - y - 10) / (rows.length + 1))), px: 17 });
@@ -969,9 +989,11 @@
     dim(ctx, [lowP[0], oy], lowP, [-1, 0], 34, mm(kg.lowEdge), { px: 19 });
     dim(ctx, [hiP[0], oy], hiP, [1, 0], 34, mm(kg.topEdge), { px: 19 });
     dim(ctx, Q(kg.vF, 0), Q(kg.vB, 0), [0, 1], 62, mm(f.A), { px: 19 });
-    dim(ctx, [lowP[0], oy], Q(kg.vF, 0), [0, 1], 62, mm(kg.pastFront), { px: 18 });
-    dim(ctx, Q(kg.vB, 0), [hiP[0], oy], [0, 1], 62, mm(kg.pastBack), { px: 18 });
-    dim(ctx, [lowP[0], oy], [hiP[0], oy], [0, 1], 112, mm(hiP[0] / s - lowP[0] / s) + ' on plan', { px: 19 });
+    // (7.0.0: the three lengths and their sum from the outermost corners of the panels, the upper one in front and the lower one at the rear: 940, 2,732 and 905 stood over 4,562)
+    const fx = at(kg.lo, hat + Tk)[0], rx = at(kg.hi, hat)[0];
+    dim(ctx, [fx, oy], Q(kg.vF, 0), [0, 1], 62, mm(kg.pastFront), { px: 18 });
+    dim(ctx, Q(kg.vB, 0), [rx, oy], [0, 1], 62, mm(kg.pastBack), { px: 18 });
+    dim(ctx, [fx, oy], [rx, oy], [0, 1], 112, mm(Math.round(kg.pastFront) + Math.round(f.A) + Math.round(kg.pastBack)) + ' on plan', { px: 19 });
     const tp = at(f.rafter * 0.5, hat + Tk + 240);
     text(ctx, 'Tilt ' + Math.round(kg.tiltDeg * 10) / 10 + '°', tp[0], tp[1], { px: 21, w: 700, al: 'center' });
   }
@@ -1095,7 +1117,7 @@
       ['Panels shaded on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
     // (the days with any shade are in the main result by their dates, and head the annual analysis on the next page: no row of their own, the page is full)
     ].filter(Boolean)
-      .concat(sh ? [['Shading loss, whole year', (R.lossOf(res) * 100).toFixed(1) + '%']] : [])
+      .concat(sh ? [['Shading loss, whole year', ((v, parts) => v + (parts ? ': ' + parts : ''))((R.lossOf(res) * 100).toFixed(1) + '%', R.lossParts(res, S))]] : [])
       .concat(months || res.units == null ? [] : [['Generation*', U.num(Math.round(res.units / 10) * 10) + ' units a year']])
       .concat(months || !(res.units > 0 && res.kwp > 0) ? [] : [['Specific yield*', U.num(Math.round(res.units / res.kwp)) + ' units per kW a year']]), { split: 0.6 });
     if (months) { y = generation(ctx, res, MX, y + 58, w); marks.months = true; }
@@ -1175,7 +1197,7 @@
     const lim = BOT - 110 - (room || 0);
     if (year.objects.length) {
       text(ctx, 'Shading by obstruction, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), MX, y + 46, { w: 700, px: 23, c: C.greenD });
-      const t2 = yearTable(ctx, MX, y + 66, w, year.objects.map((o) => [o.name, o.periods.map((r) => cap(R.periodText(r, true))), hourText(o.from) + ' to ' + hourText(o.to), o.panels + ' of ' + year.n, R.minText(o.minutes)]), lim - 40);
+      const t2 = yearTable(ctx, MX, y + 66, w, year.objects.map((o) => [o.name, o.periods.map((r) => cap(R.periodText(r, true))), R.spanText(o, year), o.panels + ' of ' + year.n, R.minText(o.minutes)]), lim - 40);
       y = t2.y;
       if (t2.n < year.objects.length) y = wrap(ctx, 'And ' + (year.objects.length - t2.n) + ' more, each with less shading.', MX, y + 28, w, 26, { px: 18, c: C.ink2 });
     }

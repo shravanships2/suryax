@@ -67,7 +67,7 @@
     if (Array.isArray(p.solar.sets) && p.solar.sets.length) return { key: 'selected', value: 'Selected', note: st.busy ? 'calculating' : optionName(p, ours.map((g) => g.size).filter(Boolean)).replace(/^\d+ tables? · /, ''), link: options };
     // 7.0.0: the size asked needs another wall than the one nearest the south: it is said which way the tables look, and what the other way takes
     const ways = st.busy ? [] : RP.layout.turnedOf(p, res.W, ours), T = st.turned && st.turned.key === A.sizeKey() ? st.turned : null, looks = (d) => d + '\u00b0 ' + RP.sun.compass(d);
-    if (ways.length) { const d0 = RP.layout.directions(p, res.W.house, res.W)[0]; return { key: 'auto', value: 'Auto', note: 'faces ' + ways.map(looks).join(', '), why: T && d0 != null && T.first < res.count ? 'Facing ' + looks(Math.round(G.norm360(res.W.faces - d0))) + ': ' + (T.first ? T.first + ' of ' + (T.want === Infinity ? res.count : T.want) + ' panels fit.' : 'no table fits.') : '', link: options }; }
+    if (ways.length) { const d0 = RP.layout.directions(p, res.W.house, res.W)[0]; return { key: 'auto', value: 'Auto', note: 'faces ' + (ways.length > 1 ? ways.map((d) => RP.sun.compass(d)).join(' and ') : looks(ways[0])), why: T && d0 != null && T.first < res.count ? 'Facing ' + looks(Math.round(G.norm360(res.W.faces - d0))) + ': ' + (T.first ? T.first + ' of ' + (T.want === Infinity ? res.count : T.want) + ' panels fit.' : 'no table fits.') : '', link: options }; }
     return { key: 'auto', value: 'Auto', note: st.busy ? 'calculating' : shadowFreeAlt() ? 'shadow-free alternative' : 'optimised', link: options };
   };
   const layoutCell = (o, label) => h('div', { class: 'sv-row' + (o.tone ? ' ' + o.tone : ''), data: { lay: o.key } },
@@ -204,7 +204,7 @@
     else {
       const S = res.W.by.get(L.s);
       up.push(cell('Pillar height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(L.ph) }), h('small', { text: L.autoPh ? 'Level with the panels' : 'From the roof' })), () => pad({ title: 'Height of the pillar', sub: 'Roof surface to the foot of the arrester.', value: L.ph, min: 300, max: 9000, presets: [{ label: 'Level with the panels', value: L.phAuto, on: L.autoPh }].concat([1000, 1500, 2000, 3000].map((v) => ({ label: U.mm(v), value: v, on: !L.autoPh && v === L.ph }))), onDone: (v) => P.setLA(L.id, (x) => { if (v === L.phAuto) delete x.ph; else x.ph = v; }) })));
-      if (S) for (const d of PL.fromWalls([L.at], S).slice(0, 2)) pos.push(cell(PL.sideCell(d, S), A.len(d.d), () => pad({ title: 'From ' + PL.sideName(d, S) + ' to the pillar', sub: d.line ? 'End of the area in use to its middle.' : 'Inside face of the wall to its middle.', value: d.d, min: 100, max: 60000, onDone: (v) => P.setLA(L.id, (x) => { x.at = [Math.round(x.at[0] - d.e.n[0] * (v - d.d)), Math.round(x.at[1] - d.e.n[1] * (v - d.d))]; }) })));
+      if (S) for (const d of PL.onCard(PL.fromWalls([L.at], S).slice(0, 2), res.W.house)) pos.push(cell(PL.sideCell(d, S), A.len(d.d), () => pad({ title: 'From ' + PL.sideName(d, S) + ' to the pillar', sub: d.line ? 'End of the area in use to its middle.' : 'Inside face of the wall to its middle.', value: d.d, min: 100, max: 60000, onDone: (v) => P.setLA(L.id, (x) => { x.at = [Math.round(x.at[0] - d.e.n[0] * (v - d.d)), Math.round(x.at[1] - d.e.n[1] * (v - d.d))]; }) })));
     }
     size.push(h('div', { class: 'cd', data: { tip: 1 } }, h('small', { text: 'Tip above the roof' }), h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(L.above) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(L.above) }) : null)));
     C.draw(t, { size: [C.line('size', size)], pos, height: up });
@@ -213,7 +213,7 @@
     // its shadow over the year, when the analysis has it
     const y = A.yearNow && A.yearNow(), o = y && y.objects.find((x) => x.id === L.id);
     t.appendChild(h('p', { class: 'hint', data: { lashade: o ? 'yes' : y ? 'no' : 'wait' }, html: o
-      ? 'Thin shadow line: ' + (o.panels === 1 ? '1 panel' : 'up to ' + o.panels + ' panels') + ', ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) + ', ' + R.lengthText(o.days).replace(/^for /, '') + '. Details: Sun tab, Annual shade analysis.'
+      ? 'Thin shadow line: ' + (o.panels === 1 ? '1 panel' : 'up to ' + o.panels + ' panels') + ', ' + R.spanText(o, y) + ', ' + R.lengthText(o.days).replace(/^for /, '') + '. Details: Sun tab, Annual shade analysis.'
       : y ? 'No shadow on the panels on any day, ' + R.hourText(A.PS().checkFrom) + ' to ' + R.hourText(A.PS().checkTo) + '.' : 'Its shadow: Sun tab, Annual shade analysis.' }));
     t.appendChild(h('p', { class: 'hint', html: L.on === 'pillar' ? '<b>Press and hold</b> to move the pillar on the roof. Copper, on a GI pipe with a base plate.' : '<b>Press and hold</b> to move it to the end of any purlin. Copper, clamped to the purlin.' }));
   };
@@ -270,7 +270,7 @@
       res.gen ? h('div', { class: 'g', data: { gen: 'work' } },
         h('div', { class: 'kv', data: { work: 'base' } }, h('span', { class: 'k' }, R.kwText(res.kwp) + ' \u00d7 ' + U.num(res.gen.per) + ' units', h('small', { text: 'System size \u00d7 units per kW a year (' + ((RP.cities.of(p, A.S) || RP.cities.home(A.S) || {}).name || 'Company settings') + ')' })), h('span', { class: 'vv dark', text: r10(res.gen.base) })),
         h('div', { class: 'kv', data: { work: 'dir' } }, h('span', { class: 'k' }, 'Tilt and azimuth', h('small', { text: res.ours.map((g) => 'Tilt ' + g.tiltDeg.toFixed(1) + '\u00b0, azimuth ' + Math.round(g.facing) + '\u00b0 ' + RP.sun.compass(g.facing)).filter((x, i, a) => a.indexOf(x) === i).join(' \u00b7 ') })), h('span', { class: 'vv dark', text: pct(res.gen.dir / res.gen.base - 1) })),
-        h('div', { class: 'kv', data: { work: 'shade' } }, h('span', { class: 'k' }, 'Shading loss', h('small', { text: 'Shade on this roof, by the cells of each panel' })), h('span', { class: 'vv' + (res.shade && res.shade.loss > 0.05 ? ' gold' : ' dark'), text: pct(res.gen.units / res.gen.dir - 1) })),
+        h('div', { class: 'kv', data: { work: 'shade' } }, h('span', { class: 'k' }, 'Shading loss', h('small', { text: R.lossParts(res, A.PS()) || 'Shade on this roof, by the cells of each panel' })), h('span', { class: 'vv' + (res.shade && res.shade.loss > 0.05 ? ' gold' : ' dark'), text: pct(res.gen.units / res.gen.dir - 1) })),
         h('div', { class: 'kv ok' }, h('span', { class: 'k' }, 'Generation*', h('small', { text: 'Units a year' })), h('span', { class: 'vv', data: { gen: 'year' }, text: r10(res.units) }))) : null,
       h('div', { class: 'lbl', text: 'This system' }),
       h('div', { class: 'g' },
@@ -501,6 +501,20 @@
       if (!r || !M.api || !M.api.isOpen()) return;
       M.facing = { how: other, res: outcome(r) };
     };
+    /* 7.0.0 (the third improvement round: half of a twin house in Ahmedabad: two tables that look east and west, 5,470 units, where one of the same panels towards the road makes 5,900 and stands 265 mm past the
+       front wall): the app lays no panel past the outside of the house (Bharat, 5 Dec: "never done on purpose"). Where one such layout makes clearly more than all the others, it stands here with its mm, for a
+       person to take. WORTH: 3% more units a year, or a panel more (Claude's number, open points) */
+    const auto = !manual && !chosenSets, WORTH = 1.03, gain = (o) => (o.units == null ? o.access * o.count : o.units), open = () => !!M.api && M.api.isOpen();
+    const loadPast = async () => {
+      if (!prefab || want === Infinity || !open()) return;
+      const r = await A.job('Calculating layout options', async ({ plan, pause, cancelled }) => { plan.tables = plan.tables.filter((t) => t.ours === false); delete plan.solar.sets; const x = await RP.layout.place(plan, A.S, { all: true, out: true, pause, cancelled }); return x ? plan : null; });
+      if (!r || !open()) return;
+      const o = outcome(r), all = [M.cur].concat((M.list || []).map((x) => x.res)), over = [].concat(...o.r.ours.map((g) => (g.fit && g.fit.out) || []));
+      if (!over.length || o.r.ours.some((g) => !g.fit.ok) || !(o.count > Math.max(...all.map((x) => x.count)) || gain(o) > Math.max(...all.map(gain)) * WORTH)) return;
+      const top = over.slice().sort((a, b) => b.mm - a.mm)[0], free = over.map((x) => x.above).filter((v) => v != null);
+      M.past = { res: o, text: U.mm(top.mm) + ' mm past ' + top.wall + (free.length ? ', clearance ' + U.mm(Math.min(...free)) + ' mm' : '') };
+    };
+    const takePast = () => { const own = M.past.res.r.ours.map((g) => Object.assign(PL.clone(g.t), { locked: 'pos' })); M.api.close(); A.change((p) => { p.tables = p.tables.filter((t) => t.ours === false).concat(own); delete p.solar.sets; SO.syncMode(p); }, { keepPanels: true }); };
     const apply = (fn) => { M.api.close(); A.change((p) => { SO.unlock(p, null); fn(p); }, { placeAgain: true }); };
     const row = (o, name, sub, cur, run, key) => {
       // 7.0.0: without units per kW the options are compared by their solar access
@@ -511,7 +525,9 @@
         h('span', { class: 'val' }, h('b', { class: 'num', text: none ? val(o) + '%' : r10(o.units) }), h('small', { text: none ? 'solar access' : 'units a year*' }), cur ? h('i', { class: 'cur', text: 'Current' }) : h('i', { class: d > 0 ? 'up' : d < 0 ? 'dn' : '', text: d ? (d > 0 ? '+' : '\u2212') + U.num(Math.abs(d)) + (none ? '%' : '') : '0' })));
     };
     // the empty slots, the columns and the steel of an option; each stays whole where the line wraps
-    const steel = (o) => { const e = o.slots - o.count; return [e > 0 ? e + (e === 1 ? ' empty slot' : ' empty slots') : '', o.columns + ' columns', o.kg != null ? U.num(o.kg) + ' kg steel' : ''].filter(Boolean).map((x) => x.replace(/ /g, '\u00a0')).join(' · '); };
+    // (7.0.0: and the way its tables look, where the options look different ways)
+    const looks = (o) => [...new Set(o.r.ours.map((g) => RP.sun.compass(g.facing)))].sort().join(' and ');
+    const steel = (o) => { const e = o.slots - o.count, ways = new Set([M.cur].concat((M.list || []).map((x) => x.res), M.past ? [M.past.res] : []).filter((x) => x && x.count).map(looks)); return [ways.size > 1 ? 'Facing ' + looks(o) : '', e > 0 ? e + (e === 1 ? ' empty slot' : ' empty slots') : '', o.columns + ' columns', o.kg != null ? U.num(o.kg) + ' kg steel' : ''].filter(Boolean).map((x) => x.replace(/ /g, '\u00a0')).join(' · '); };
     const content = (api) => {
       M.api = api;
       const out = [], cur = M.cur, p = st.plan;
@@ -519,26 +535,32 @@
       const curName = cur.count ? optionName(p, cur.keys) : 'No table placed';
       out.push(h('div', { class: 'lbl', text: 'Current' }));
       out.push(h('div', { class: 'sv-opts' }, row(cur, curName, (manual ? 'Manual · ' : chosenSets ? 'Selected option · ' : 'Auto · ') + steel(cur), true, null, 'current')));
-      if (manual || chosenSets) out.push(h('div', { class: 'sv-opts', style: { marginTop: '8px' } }, h('button', { class: 'sv-auto', data: { opt: 'auto' }, onclick: () => apply((x) => { delete x.solar.sets; }) }, h('span', { class: 'm' }, h('b', { text: 'Auto' }), h('small', { text: manual ? 'Releases ' + (st.res.ours.filter((g) => g.t.locked).length === 1 ? 'the locked table' : 'every locked table') + '. The option with the most units a year*.' : 'The option with the most units a year*.' })), chev(18))));
-      if (M.facing) {
-        const f = M.facing, lab = (how) => (how === 'south' ? 'True south' : 'Parallel to walls');
-        out.push(h('div', { class: 'lbl', text: 'Orientation' }));
-        out.push(h('div', { class: 'sv-opts' }, row(f.res, lab(f.how), 'Azimuth ' + Math.round(f.res.r.ours[0] ? f.res.r.ours[0].facing : 180) + '° · ' + (f.res.count ? optionName(p, f.res.keys) : 'no table placed'), false, () => apply((x) => { x.solar.facing = f.how; delete x.solar.sets; }), 'facing')));
+      if (manual || chosenSets) out.push(h('div', { class: 'sv-opts', style: { marginTop: '8px' } }, h('button', { class: 'sv-auto', data: { opt: 'auto' }, onclick: () => apply((x) => { delete x.solar.sets; }) }, h('span', { class: 'm' }, h('b', { text: 'Auto' }), h('small', { text: manual ? 'Releases ' + (st.res.ours.filter((g) => g.t.locked).length === 1 ? 'the locked table' : 'every locked table') + '. The option with the most units a year*.' : 'The option with the most units a year*, no panel past the outer walls.' })), chev(18))));
+      // (what makes clearly more stands first)
+      if (M.past && (M.shown || auto)) {
+        out.push(h('div', { class: 'lbl', text: 'Panels past the outer wall' }));
+        out.push(h('div', { class: 'sv-opts' }, row(M.past.res, optionName(p, M.past.res.keys), M.past.text + ' · ' + steel(M.past.res), false, takePast, 'past')));
       }
-      if (M.list == null) out.push(h('div', { class: 'sv-wait', data: { wait: 1 } }, RP.motion.mark('roof', 'Calculating alternatives', 22)));
+      if (M.list == null || !M.shown) out.push(h('div', { class: 'sv-wait', data: { wait: 1 } }, RP.motion.mark('roof', 'Calculating alternatives', 22)));
       else {
         const alts = M.list.filter((x) => !(!manual && sameKeys(x.sizes, cur.keys)));
         if (alts.length) {
           out.push(h('div', { class: 'lbl', text: 'Alternatives' }));
           out.push(h('div', { class: 'sv-opts' }, alts.map((x, i) => row(x.res, optionName(p, x.sizes), steel(x.res), false, () => apply((q) => { q.solar.sets = x.sizes.slice(); }), 'alt' + i))));
-        } else if (prefab && want !== Infinity) out.push(h('p', { class: 'cap', data: { alts: 0 }, text: 'No other option of this size fits on this roof.' }));
+        } else if (prefab && want !== Infinity && !M.past) out.push(h('p', { class: 'cap', data: { alts: 0 }, text: 'No other option of this size fits on this roof.' }));
+      }
+      if (M.facing) {
+        const f = M.facing, lab = (how) => (how === 'south' ? 'True south' : 'Parallel to walls');
+        out.push(h('div', { class: 'lbl', text: 'Orientation' }));
+        out.push(h('div', { class: 'sv-opts' }, row(f.res, lab(f.how), 'Azimuth ' + Math.round(f.res.r.ours[0] ? f.res.r.ours[0].facing : 180) + '° · ' + (f.res.count ? optionName(p, f.res.keys) : 'no table placed'), false, () => apply((x) => { x.solar.facing = f.how; delete x.solar.sets; }), 'facing')));
       }
       if (prefab) out.push(h('div', { class: 'sv-opts', style: { marginTop: '12px' } }, h('button', { class: 'sv-auto', data: { act: 'fit' }, onclick: () => { api.close(); P.fitsHere(null, false); } }, h('span', { class: 'm' }, h('b', { text: 'Table sizes that fit' }), h('small', { text: 'Each table size on this roof, with its margin' })), chev(18))));
       out.push(h('p', { class: 'cap', text: '*Estimate. Each option at its optimised position. Undo restores the previous layout.' }));
       return out;
     };
     sheet({ title: 'Layout options', sub: () => (want === Infinity ? 'Maximum' : panelsWord(want) + ' · ' + R.kwText((want * p0.solar.watt) / 1000)) + ' · ' + panelName(p0.solar), tall: true, content, onClose: () => { if (st.busy === 'Calculating layout options') { st.job++; st.busy = false; A.redraw(); } } });
-    load().then(() => { if (M.api && M.api.isOpen()) M.api.refresh(); return loadFacing(); }).then(() => { if (M.api && M.api.isOpen() && M.facing) M.api.refresh(); });
+    // (each stands under what is there already, so that nothing moves under a finger: beside the app's own choice the one past the wall is there in a second, the alternatives after it, the other orientation last)
+    (auto ? loadPast().then(() => { if (open() && M.past) M.api.refresh(); return load(); }) : load().then(loadPast)).then(() => { M.shown = true; if (open()) M.api.refresh(); return loadFacing(); }).then(() => { if (open() && M.facing) M.api.refresh(); });
   };
 
   /* ---------- Size comparison (the eighth paper, B; in place of the chip Other) ----------
@@ -718,7 +740,7 @@
   // this plan's own; the company's value of today and the way back to it: Plan settings
   P.clearancePad = function (back) {
     const s = A.state.plan.solar;
-    return pad({ back, title: 'Parapet clearance', sub: 'Inside face of the parapet to the panels.', value: s.wallGap != null ? s.wallGap : A.PS().wallGap, min: 0, max: 3000, presets: [200, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.wallGap = v; }) });
+    return pad({ back, title: 'Parapet clearance', sub: 'Parapet to the panels. Panels that pass over the parapet need none.', value: s.wallGap != null ? s.wallGap : A.PS().wallGap, min: 0, max: 3000, presets: [200, 300, 450, 600].map((v) => ({ label: U.mm(v), value: v })), onDone: (v) => setSolar((x) => { x.wallGap = v; }) });
   };
 
   // the building a place of the view belongs to: a tank, a gate or a parapet counts for the roof it stands on
@@ -747,7 +769,7 @@
     A.change((p) => {
       const az = RP.layout.directions(p, surf, W)[0] || 0;
       // existing panels (a neighbour's): a plain raised table, whatever our own structure is
-      const t = theirs ? { id: PL.newId(p, 't'), ours: false, on: surf.id, cx: Math.round(at[0]), cy: Math.round(at[1]), az: Math.round(az * 10) / 10, rows: 2, cols: 3, portrait: true, skip: [], front: 900, back: 1500, kind: 'raised' }
+      const t = theirs ? SO.theirNew(p, surf.id, at, az, 3)
         : SO.makeTable(p, surf.id, at, az, p.solar.structure.rows, 2);
       p.tables.push(t);
       // 6.17.0: the size follows the tables; a site-cut table stands where the person puts it
@@ -855,7 +877,7 @@
     const rowsCell = h('div', { class: 'cd stepper' }, h('small', { text: 'Rows' }), h('div', { class: 'stp' }, [1, 2, 3].map((n) => h('button', { class: g.rows === n ? 'on' : '', text: String(n), onclick: () => setTable(g.id, (x) => { x.rows = n; x.skip = (x.skip || []).filter((i) => i < x.rows * x.cols); }, 'size') }))));
     const size = [cols, rowsCell, cell('Portrait', g.t.portrait === false ? 'No, landscape' : 'Yes', () => setTable(g.id, (x) => { x.portrait = x.portrait === false; })), panelsCell(g)], pos = [], own = [];
     const up = [cell('Column height', h('span', { class: 'ln' }, h('b', { class: 'num sm', text: U.mm(g.front) + '×' + U.mm(g.back) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' × ' + U.ft(g.back) }) : null), () => legsSheet(g))];
-    if (g.surf) for (const d of PL.fromWalls(g.foot, g.surf)) pos.push(cell(PL.sideCell(d, g.surf), A.len(d.d), () => typeDist(g, d)));
+    if (g.surf) for (const d of PL.onCard(PL.fromWalls(g.foot, g.surf), A.state.res.W.house)) pos.push(cell(PL.sideCell(d, g.surf), A.len(d.d), () => typeDist(g, d)));
     pos.push(azimuthCell(g));
     if (g.legs.length) {
       const onRoom = g.legs.filter((l) => l.on).length;
@@ -876,18 +898,46 @@
   }
   /* Existing panels on site (a neighbour's system): a plain table that only casts shade. Columns,
      rows, the two heights and the facing; no structure details. Held and moved like any table. */
+  /* 7.0.0 (the third improvement round): a change of the panels that are there (rows, heights, size) keeps the two distances they were measured by: 1,000 mm typed from the rear wall stood as 988 after their
+     heights were typed, because the slope makes them shorter from above and the middle had stayed */
+  const setTheir = (g, fn) => {
+    const walls = g.surf ? PL.fromWalls(g.foot, g.surf).slice(0, 2) : [], W = A.state.res.W;
+    setTable(g.id, (x, p) => {
+      fn(x);
+      for (const d of walls) { const q = PL.fromWalls(SO.shape(p, x, W).foot, g.surf).find((y) => y.i === d.i), m = q ? d.d - q.d : 0; if (m) { x.cx = Math.round(x.cx - d.e.n[0] * m); x.cy = Math.round(x.cy - d.e.n[1] * m); } }
+    });
+  };
+  /* the size of one of them: by its wattage as the data sheets have it (Waaree WS-320 to 350, 440 W with 144 half cells of 166 mm, Vikram Paradea 540 to 565 and Hypersol 555 to 580), or typed */
+  const THEIR = [['540 to 580 W', 2278, 1134], ['440 W', 2094, 1038], ['320 to 350 W', 1985, 1003]];
+  const sizeKnown = (t) => !!t.L && !t.std;
+  function theirSize(g, run) {
+    const s = A.state.plan.solar, L = g.t.L || s.L, B = g.t.W || s.W, put = (l, w) => { const now = A.table(g.id); if (now) setTheir(now, (x) => { x.L = l; x.W = w; delete x.std; }); };
+    const one = (name, key, v, min, max) => ({ name, short: name, open: (r) => pad({ run: r, title: name, sub: 'One existing panel, over its frame.', value: v, known: sizeKnown(g.t), min, max, onDone: (n) => { const t = (A.table(g.id) || g).t; put(key === 'L' ? n : t.L || s.L, key === 'W' ? n : t.W || s.W); RP.ui.later(r.then, 120); } }) });
+    let done = false;
+    pick({ title: 'Panel size', sub: ['One existing panel, from its label or measured', run && run.of > 1 ? run.at + ' of ' + run.of : ''].filter(Boolean).join(' · '),
+      options: THEIR.map(([label, l, w]) => ({ label, sub: U.mm(l) + ' × ' + U.mm(w) + ' mm', value: [l, w], on: sizeKnown(g.t) && l === L && w === B })).concat([{ label: 'Enter the size', sub: 'Length and width', value: 'type' }], run ? [{ label: 'Not known', sub: 'Standard value ' + U.mm(L) + ' × ' + U.mm(B) + ' mm', value: null }] : []),
+      onPick: (v) => {
+        done = true;
+        if (v == null) return run.skip();
+        if (v === 'type') return RP.build.runOf([one('Length of one panel', 'L', L, 500, 3000), one('Width of one panel', 'W', B, 300, 2000)], { end: () => { if (run) run.then(); } });
+        put(v[0], v[1]); if (run) RP.ui.later(run.then, 120);
+      },
+      onClose: () => setTimeout(() => { if (!done && run && run.stop) run.stop(); }, 0) });
+  }
   function theirCard(t, g) {
     const resize = (x, cols, rows) => { const old = x.cols; x.skip = (x.skip || []).filter((i) => i % old < cols && Math.floor(i / old) < rows).map((i) => Math.floor(i / old) * cols + (i % old)); x.cols = cols; x.rows = rows; };
     const step = (label, n, max, set) => h('div', { class: 'cd stepper' }, h('small', { text: label }), h('div', { class: 'stp' },
-      h('button', { 'aria-label': label + ': decrease', text: '−', onclick: () => { if (n > 1) setTable(g.id, (x) => set(x, n - 1)); } }),
+      h('button', { 'aria-label': label + ': decrease', text: '−', onclick: () => { if (n > 1) setTheir(g, (x) => set(x, n - 1)); } }),
       h('b', { class: 'num', text: String(n) }),
-      h('button', { 'aria-label': label + ': increase', text: '+', onclick: () => { if (n < max) setTable(g.id, (x) => set(x, n + 1)); } })));
-    const edge = (label, key, min, max) => cell(label, A.len(g.t[key]), () => pad({ title: label + ' above the roof', sub: 'For shade only.', value: g.t[key], min, max, onDone: (v) => setTable(g.id, (x) => { x[key] = v; if (x.back < x.front) x.back = x.front; x.kind = x.front < 900 ? 'low' : 'raised'; }) }));
+      h('button', { 'aria-label': label + ': increase', text: '+', onclick: () => { if (n < max) setTheir(g, (x) => set(x, n + 1)); } })));
+    const edge = (label, key, min, max) => cell(label, A.len(g.t[key]), () => pad({ title: label + ' above the roof', sub: 'For shade only.', value: g.t[key], min, max, onDone: (v) => setTheir(g, (x) => { x[key] = v; if (x.back < x.front) x.back = x.front; x.kind = x.front < 900 ? 'low' : 'raised'; }) }));
     C.draw(t, {
-      size: [step('Panels in a row', g.cols, 40, (x, n) => resize(x, n, x.rows)), step('Rows', g.rows, 12, (x, n) => resize(x, x.cols, n)), panelsCell(g)],
+      size: [step('Panels in a row', g.cols, 40, (x, n) => resize(x, n, x.rows)), step('Rows', g.rows, 12, (x, n) => resize(x, x.cols, n)), panelsCell(g),
+        cell('Panel size', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(Math.max(g.pl, g.pw)) + ' × ' + U.mm(Math.min(g.pl, g.pw)) }), h('small', { text: sizeKnown(g.t) ? 'One panel' : 'Standard value, one panel' })), () => theirSize(g), 'wide')],
       // 7.0.0: from two walls, typed as those of every object (to 6.21.0 they could only be slid by eye)
-      pos: [...(g.surf ? PL.fromWalls(g.foot, g.surf).map((d) => cell(PL.sideCell(d, g.surf), A.len(d.d), () => typeDist(g, d))) : []), azimuthCell(g)],
+      pos: [...(g.surf ? PL.onCard(PL.fromWalls(g.foot, g.surf), A.state.res.W.house).map((d) => cell(PL.sideCell(d, g.surf), A.len(d.d), () => typeDist(g, d))) : []), azimuthCell(g)],
       height: [edge('Low edge', 'front', 100, 6000), edge('High edge', 'back', 100, 8000)],
+      notes: g.surf ? { pos: 'Panels from the walls' } : {},
     });
   }
   /* 7.0.0: existing panels just placed: rows, columns and the two distances, one pad after the other */
@@ -895,10 +945,10 @@
     const T = () => A.table(id);
     // the row or the depth of the array, as a dimension on it: the count stands beside it
     const along = (key) => () => { const g = T(); if (!g) return null; const f = g.foot, lo = g.base + g.front0, hi = g.base + g.back0; return key === 'cols' ? { a: [f[0][0], f[0][1], lo], b: [f[1][0], f[1][1], lo] } : { a: [f[1][0], f[1][1], lo], b: [f[2][0], f[2][1], hi] }; };
-    const num = (key, name, max) => ({ name, short: name, keys: { kind: 'int' }, open: (run) => (T() ? pad({ run, dim: along(key), kind: 'int', title: name, value: T().t[key], min: 1, max, onDone: (v) => { setTable(id, (x) => { x[key] = v; x.skip = []; }); RP.ui.later(run.then, 120); } }) : false) });
+    const num = (key, name, max) => ({ name, short: name, keys: { kind: 'int' }, open: (run) => (T() ? pad({ run, dim: along(key), kind: 'int', title: name, value: T().t[key], min: 1, max, onDone: (v) => { setTheir(T(), (x) => { x[key] = v; x.skip = []; }); RP.ui.later(run.then, 120); } }) : false) });
     const g0 = T(); if (!g0 || !g0.surf) return done && done();
     const dist = ({ i, line }) => ({ name: fromTo(g0, { i, line }), short: 'From ' + PL.sideName({ i, line }, g0.surf), open: (run) => { const g = T(), d = g && PL.fromWalls(g.foot, g.surf).find((x) => x.i === i); if (!d) return false; typeDist(g, d, false, run); } });
-    RP.build.runOf((moved ? [] : [num('rows', 'Rows, low to high edge', 12), num('cols', 'Panels in a row', 40)]).concat(PL.fromWalls(g0.foot, g0.surf).slice(0, 2).map(dist)), { end: done });
+    RP.build.runOf((moved ? [] : [num('rows', 'Rows, low to high edge', 12), num('cols', 'Panels in a row', 40), { name: 'Panel size', short: 'Panel size', open: (run) => (T() ? theirSize(T(), run) : false) }]).concat(PL.fromWalls(g0.foot, g0.surf).slice(0, 2).map(dist)), { end: done });
   };
   /* 7.0.0: what is done with a table on the model itself, as with every object (RP.adding.onTable) */
   P.acts = (g) => [['rotate', g.ours ? 'Rotate 180\u00b0' : 'Rotate 90\u00b0', () => setTable(g.id, (x) => { x.az = G.norm360((x.az || 0) + (g.ours ? 180 : 90)); }, 'pos'), 'turn90']].concat(g.ours ? (A.state.res.ours.length > 1 ? [['move', A.state.moveAll ? 'Moving all' : 'Move all', () => { A.state.moveAll = !A.state.moveAll; A.redraw(); }, 'moveall']] : []) : [['move', 'Move', () => RP.adding.choose('theirs', { moving: g.id }), 'move']], [['copy', 'Duplicate', () => copy(g), 'copy'], ['trash', 'Delete', () => remove(g), 'delete']]);
@@ -946,14 +996,14 @@
     const pos = [], opt = [];
     const up = [cell('Column height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(g.kg.colF) + ' · ' + U.mm(g.kg.colB) }), h('small', { text: colWord })), () => columnPadFor(g), own ? 'own' : ''),
       cell('Panel height', h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(Math.round(g.front)) + ' · ' + U.mm(Math.round(g.back)) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(g.front) + ' · ' + U.ft(g.back) }) : h('small', { text: 'low · high edge' })), () => columnPadFor(g))];
-    if (g.surf) for (const d of PL.fromWalls(blocks, g.surf)) pos.push(cell(PL.sideCell(d, g.surf), A.len(d.d), () => typeDist(g, d, true)));
+    if (g.surf) for (const d of PL.onCard(PL.fromWalls(blocks, g.surf), W.house)) pos.push(cell(PL.sideCell(d, g.surf), A.len(d.d), () => typeDist(g, d, true)));
     pos.push(azimuthCell(g));
     opt.push(cell('Columns and civil blocks', h('span', { class: 'ln' }, h('b', { text: g.legs.length + ' columns · block ' + U.mm(g.kg.civil.h) + ' high' }), h('small', { text: 'Positions for marking' })), () => columnsSheet(g), 'wide'));
     // 6.14.2 (sixth paper, 2.3): the parts of this plan's tables, with the blocks and their concrete
     const pl = P.partsOf(p, st.res);
     if (pl) opt.push(cell('Parts list', h('span', { class: 'ln' }, h('b', { text: pl.steel + ' steel parts · ' + U.num(Math.round(pl.kg)) + ' kg' }), h('small', { text: (st.res.ours.filter((x) => x.kg).length > 1 ? 'Every table of this plan' : 'This table') + ', with bolts and blocks' })), () => P.partsList(), 'wide'));
     // (the panels first: Add or remove panels is in sight without a scroll, 9 Dec)
-    C.draw(t, { size: [panelsCell(g), setCell], pos: placed(g).concat(pos), height: up, options: opt });
+    C.draw(t, { size: [panelsCell(g), setCell], pos: placed(g).concat(pos), height: up, options: opt, notes: g.surf ? { pos: 'Civil blocks from the walls' } : {} });
     t.appendChild(h('p', { class: 'hint', text: HOLD }));
   }
   /* 6.14.2 (sixth paper, 2.3: "The same parts list on the plan"): what this plan's tables need, from the plan's own copy

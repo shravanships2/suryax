@@ -91,9 +91,9 @@ test('a design of the first version still gives the same roof and the same numbe
   assert.strictEqual(d.v, 1);
   assert.strictEqual(u.res.count, 9); assert.strictEqual(u.res.kwp, 5.22);
   assert.strictEqual(Math.round(u.res.units), 6735);
-  // (7.0.0: the names the app gives are the common words now, in every city; the file keeps those of 6.20.0)
+  // (7.0.0: the names the app gives are the common words now, in every city, and two tanks of one size have their numbers without the litres; the file keeps those of 6.20.0)
   const NOW = [[/^Neighbour 1$/, 'Right neighbour'], [/^Neighbour 2$/, 'Rear neighbour'], [/^Mumty/, 'Staircase headroom'], [/^Tank(?! on)/, 'Water tank'], [/^AC(?! unit)/, 'AC unit'], [/^Duct \(tattar\)/, 'Duct opening'], [/^Water heater/, 'Solar water heater'], [/^Dish/, 'Dish antenna'], [/^Tin shed/, 'Metal sheet roof'], [/^Part floor/, 'Upper floor'], [/^Chajja/, 'Sunshade']];
-  const named = JSON.stringify(JSON.parse(FIRST.blocks).map((x) => [x[0], NOW.reduce((t, [a, b]) => (a.test(t) && !t.startsWith(b) ? t.replace(a, b) : t), x[1]), ...x.slice(2)]));
+  const named = JSON.stringify(JSON.parse(FIRST.blocks).map((x) => [x[0], NOW.reduce((t, [a, b]) => (a.test(t) && !t.startsWith(b) ? t.replace(a, b) : t), x[1]).replace(/^(Water tank) [\d,]+ L( \d+)$/, '$1$2'), ...x.slice(2)]));
   assert.strictEqual(corners(u.res), FIRST.corners); assert.strictEqual(blocks(u.res), named);
   assert.strictEqual(u.res.shade.decPanels, 0); assert.ok(Math.abs(u.res.shade.score - FIRST.score) < 0.0005, String(u.res.shade.score));
   assert.strictEqual(R.structureText(u.plan), FIRST.structure);

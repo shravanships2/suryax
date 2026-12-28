@@ -48,10 +48,22 @@
     if (((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS)) && ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS))) return true;
     return false;
   }
-  /* does segment ab touch the inside of polygon p */
+  /* does segment ab touch the inside of polygon p: inPoly of both ends, then segX with every side, written out in one (a shade check asks it some hundred thousand times) */
   function segHitsPoly(a, b, p) {
-    if (inPoly(p, a[0], a[1]) || inPoly(p, b[0], b[1])) return true;
-    for (let i = 0, n = p.length; i < n; i++) if (segX(a, b, p[i], p[(i + 1) % n])) return true;
+    const n = p.length, ax = a[0], ay = a[1], bx = b[0], by = b[1];
+    let ia = false, ib = false;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const xi = p[i][0], yi = p[i][1], xj = p[j][0], yj = p[j][1], up = yi > ay, vp = yi > by;
+      if (up !== yj > ay && ax < ((xj - xi) * (ay - yi)) / (yj - yi) + xi) ia = !ia;
+      if (vp !== yj > by && bx < ((xj - xi) * (by - yi)) / (yj - yi) + xi) ib = !ib;
+    }
+    if (ia || ib) return true;
+    for (let i = 0; i < n; i++) {
+      const c = p[i], d = p[i + 1 < n ? i + 1 : 0], ex = d[0] - c[0], ey = d[1] - c[1], d1 = ex * (ay - c[1]) - ey * (ax - c[0]), d2 = ex * (by - c[1]) - ey * (bx - c[0]);
+      if (!((d1 > EPS && d2 < -EPS) || (d1 < -EPS && d2 > EPS))) continue;
+      const d3 = (bx - ax) * (c[1] - ay) - (by - ay) * (c[0] - ax), d4 = (bx - ax) * (d[1] - ay) - (by - ay) * (d[0] - ax);
+      if ((d3 > EPS && d4 < -EPS) || (d3 < -EPS && d4 > EPS)) return true;
+    }
     return false;
   }
   /* do two polygons share any area */
@@ -62,7 +74,16 @@
     for (let i = 0; i < p.length; i++) for (let j = 0; j < q.length; j++) if (segX(p[i], p[(i + 1) % p.length], q[j], q[(j + 1) % q.length])) return true;
     // the same outline twice
     const c = centroid(p);
-    return inPoly(q, c[0], c[1]) && inPoly(p, c[0], c[1]);
+    if (inPoly(q, c[0], c[1]) && inPoly(p, c[0], c[1])) return true;
+    /* 7.0.0 (the third improvement round: a 4-panel table on the end of a 10-panel one, both 2,400 deep between the same two lines): two sides of each lie on the sides of the other, so no corner is inside, no side
+       crosses one, and the middle of each is outside the other. What they share is cut out: an area more than 1 mm wide counts, a touch along a side does not */
+    const k = ccw(q);
+    return (convex(k) ? [k] : triangles(k)).some((t) => {
+      const s = clipConvex(p, t); let round = 0;
+      if (s.length < 3) return false;
+      for (let i = 0; i < s.length; i++) { const a = s[i], b = s[(i + 1) % s.length]; round += Math.hypot(b[0] - a[0], b[1] - a[1]); }
+      return Math.abs(area(s)) > round / 2;
+    });
   }
   /* is p wholly inside q (edges may touch) */
   function inside(p, q, tol) {

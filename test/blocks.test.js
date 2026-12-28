@@ -1114,7 +1114,7 @@ test('6.7: the lightning arrester: on a purlin end by default, its rod and its t
   assert.ok(!R.issues(plan, SK, res).some((i) => /21 December/.test(i.text)), 'no check for the line alone');
   const yt = R.yearText(y, SK, true);
   assert.ok(yt.ok && yt.line); assert.match(yt.head, /^Only the thin shadow line of the lightning arrester between 9 am and 3 pm, every day$/);
-  assert.match(yt.sub, /^The lightning arrester's thin shadow line crosses one panel, .* every day\. No other shading on the panels/);
+  assert.match(yt.sub, /^The lightning arrester's thin shadow line crosses one panel, .* every day\. No other shading of the panels between 9 am and 3 pm/);
   assert.match(R.yearLine(y, SK).text, /^Only the lightning arrester's thin shadow line, /);
   const none = make([]), r0 = R.evaluate(none, SK);
   R.shadeOf(none, SK, r0);

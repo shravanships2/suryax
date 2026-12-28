@@ -153,6 +153,8 @@
 .bs2 .bshare{margin:0;width:100%;border-left:0;border-radius:0;background:none}
 .bs2 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 12px 12px}
 .bs2 .two .bt{height:46px;font-size:15.5px;padding:0 6px}
+.bs2 .two .bt:only-child{grid-column:1/-1}
+.bs2:has(.bshare.bad){border-left-color:var(--late)}
 .bshare.wait{display:block;padding:12px 14px}
 .sendto.asked [data-act=sendlink]{display:none}
 /* 7.0.0: one layout of the keys on every pad: 0 in the middle, wide where no key stands right of it; the green key two or three rows high */

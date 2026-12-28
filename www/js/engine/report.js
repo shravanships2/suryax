@@ -153,22 +153,40 @@
   /* the share of a year's units lost to shade, 0 to 1: the one number of the Sun tab, the Generation sheet, the document and the customer's line (they showed 7.2% and 7.3% of one plan). By the units, month
      by month, where they are known; else by the light. null before the shade is counted */
   const lossOf = (res) => (res.gen && res.gen.dir > 0 && res.gen.units != null ? Math.max(0, 1 - res.gen.units / res.gen.dir) : res.shade && res.shade.loss != null ? res.shade.loss : null);
-  /* the shade as whoever gets the design reads it, on the document, in the message, in the video: { ok, text, short (for one line) }, the main line; null without panels. year (the annual analysis), when it
-     is there: a wide thin line of the arrester alone is named, as since 6.7.
+  /* 7.0.0 (the third improvement round): when of the day the loss falls, as shares of it: { early (before the check hours), mid (in them), late, sky (light of the sky hidden by what stands around) }; null without a loss
+     or of a design that was sent before. most: ", most of it after 3 pm", '' where none of the three is clearly more than half of it */
+  const cutOf = (res) => { const c = res && res.shade && res.shade.cut, t = c ? c.reduce((a, v) => a + v, 0) : 0; return t > 1e-6 ? { early: c[0] / t, mid: c[1] / t, late: c[2] / t, sky: c[3] / t } : null; };
+  // the same for the team, in % of the year: "9 am to 3 pm 0.1%, earlier and later 3.8%, sky 2.9%"
+  function lossParts(res, S) {
+    const c = cutOf(res), l = lossOf(res), f = (v) => (v * l * 100).toFixed(1) + '%';
+    return c && l >= 0.0005 ? hourText(S.checkFrom) + ' to ' + hourText(S.checkTo) + ' ' + f(c.mid) + ', earlier and later ' + f(c.early + c.late) + ', sky hidden by surroundings ' + f(c.sky) : '';
+  }
+  const MOST = 0.55;   // ("most" is clearly more than half)
+  function mostText(res, S) {
+    const c = cutOf(res), a = 'before ' + hourText(S.checkFrom), b = 'after ' + hourText(S.checkTo);
+    return !c ? '' : c.late >= MOST ? ', most of it ' + b : c.early >= MOST ? ', most of it ' + a : c.early + c.late >= MOST ? ', most of it ' + a + ' and ' + b : '';
+  }
+  /* the shade as whoever gets the design reads it, on the document, in the message, in the video: { ok, text, short (for one line), brief (without the hours), whole (what the year loses) }, the main line; null
+     without panels. year (the annual analysis), when it is there: a wide thin line of the arrester alone is named, as since 6.7.
      7.0.0 (the first improvement round: "Up to 4 of 8 panels partly shaded, 26 Oct to 1 Mar and 18 Mar to 15 Sep" read as half the panels in shade for ten months; it was half an hour in the morning for most
-     of that time, and 7% of the year): what shades them, at which hours and months, and what it takes of the year. "Up to 4 of 8 panels partly shaded by the right neighbour, 9 am to 10:40 am, late October to
-     early March. 7% of the year's units, already counted" */
+     of that time, and 7% of the year): what shades them, at which hours and months, and what it takes of the year.
+     (the third round: "Up to 2 of 7 panels partly shaded, 7% of the year's units" over "2:50 pm to 3 pm": the ten minutes take 0.1%, the rest falls before 9 and after 3 and from the sky the houses hide): the
+     share of the year is said of the whole day, in a sentence of its own. "Up to 4 of 8 panels partly shaded by the right neighbour, before 10:40 am, late October to early March. Over the whole day shade takes 7% of
+     the year's units, most of it before 9 am, already counted" */
   function clientLine(plan, S0, res, year) {
     if (!res || !res.count || !res.shade) return null;
     yearOf(plan, S0, res);
-    const L = mainLine(plan, S0, res), yl = L.state === 'ok' && year ? yearLine(year, own(plan, S0), true) : null;
-    if (L.state !== 'shade') { const text = yl && yl.line ? yl.text : L.client; return { ok: L.state === 'ok', text, short: text, brief: text }; }
-    const loss = lossOf(res), cost = loss == null ? '' : (loss < 0.01 ? 'less than 1%' : Math.round(loss * 100) + '%') + (res.units == null ? ' of the year\'s sun' : ' of the year\'s units'), head = 'Up to ' + L.n + ' of ' + res.count + ' panels partly shaded';
+    const S = own(plan, S0), L = mainLine(plan, S0, res), yl = L.state === 'ok' && year ? yearLine(year, S, true) : null;
+    // (nothing but the thin line of the arrester on an open roof: it is named, "shade" there sends the reader looking for a building)
+    const loss = lossOf(res), rod = L.state !== 'shade' && year && year.whole && !year.whole.some((o) => o.w >= 0.02) && (res.W.rods || []).length;
+    const whole = loss == null ? '' : (rod ? 'The thin shadow line of the lightning arrester takes ' : 'Over the whole day shade takes ') + (loss < 0.01 ? 'less than 1%' : Math.round(loss * 100) + '%') + (res.units == null ? ' of the year\'s sun' : ' of the year\'s units') + (rod ? '' : mostText(res, S));
+    if (L.state !== 'shade') { const text = yl && yl.line ? yl.text : L.client; return { ok: L.state === 'ok', text, short: text, brief: text, whole: loss >= 0.01 ? whole : '' }; }
+    const head = 'Up to ' + L.n + ' of ' + res.count + ' panels partly shaded';
     // what throws it: the thing that takes the most (panels x minutes x days), and a second one that takes a third of that or more; a smaller rest is "mostly"
     const all = year && year.objects ? year.objects.filter((o) => !o.thin && o.name).map((o) => ({ o, w: o.panels * o.minutes * o.days })).sort((a, b) => b.w - a.w) : [], main = all.filter((x) => x.w >= all[0].w / 3).slice(0, 2).map((x) => x.o);
-    const by = main.map((o) => PL.theName(o.name) + ', ' + hourText(o.from) + ' to ' + hourText(o.to)).join(', and '), when = main.length === 1 ? (main[0].days >= 365 ? 'every day' : periodsText(main[0].periods, true).replace(/^./, (c) => c.toLowerCase())) : '';
-    const how = all.length > main.length ? ', mostly by ' : ' by ', tail = cost ? '. ' + cap(cost) + (res.units == null ? '' : ', already counted') : '';
-    return { ok: false, short: head + (cost ? ', ' + cost : ''), brief: head + (main.length ? how + main.map((o) => PL.theName(o.name)).join(' and ') : '') + tail,
+    const by = main.map((o) => PL.theName(o.name) + ', ' + spanText(o, year)).join(', and '), when = main.length === 1 ? (main[0].days >= 365 ? 'every day' : periodsText(main[0].periods, true).replace(/^./, (c) => c.toLowerCase())) : '';
+    const how = all.length > main.length ? ', mostly by ' : ' by ', tail = whole ? '. ' + whole + (res.units == null ? '' : ', already counted') : '';
+    return { ok: false, short: head + ', ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), whole, brief: head + (main.length ? how + main.map((o) => PL.theName(o.name)).join(' and ') : '') + tail,
       text: head + (main.length ? how + by + (when ? ', ' + when : '') : ', ' + whenText(res.year)) + tail };
   }
 
@@ -227,7 +245,7 @@
         // 7.0.0: and one so close to a wall or a thing that a tape being 20 mm off undoes the design: only where the table has no room to be shifted (by 100 mm at the most), or the crew does that on the day
         const rm = SO.roomOf(g, W, SO.TAPE - 0.5);
         if (rm && !SO.shiftable(plan, g, W, S, res.tables)) {
-          const w = rm.to.wall, by = rm.to.label ? PL.theName(rm.to.label) : w == null ? 'the edge of the roof' : (g.surf.par && g.surf.par.edges[w] && g.surf.par.edges[w].h > 0 ? 'the parapet of ' : 'the edge at ') + PL.theWall(g.surf, w);
+          const w = rm.to.wall, by = rm.to.label ? PL.theName(rm.to.label) : rm.to.end != null ? 'the ' + PL.endWord(plan) : w == null ? 'the edge of the roof' : (g.surf.par && g.surf.par.edges[w] && g.surf.par.edges[w].h > 0 ? 'the parapet of ' : 'the edge at ') + PL.theWall(g.surf, w);
           add('warn', (rm.leg === 'steel' ? 'The structure of ' : 'Civil block ' + rm.leg + ' of ') + g.name + ' has ' + U.mm(Math.round(rm.d)) + ' mm clearance to ' + by + ', and the table cannot be shifted. Measure that length again.', { table: g.id, team: true }, 'Clearance ' + U.mm(Math.round(rm.d)) + ' mm at ' + by);
         }
       }
@@ -324,6 +342,13 @@
     return out;
   }
   const hourText = (h) => { const t = Math.round(h * 60), hh = Math.floor(t / 60) % 24, mm = t % 60; const ap = hh >= 12 ? 'pm' : 'am', h12 = ((hh + 11) % 12) + 1; return h12 + (mm ? ':' + String(mm).padStart(2, '0') : '') + ' ' + ap; };
+  /* 7.0.0 (the third improvement round: the customer read "2:50 pm to 3 pm" beside "7% of the year's units"): the hours of a thing's shade. The check ends at 3 pm, the shadow does not: where it reaches the first or
+     the last of the check hours it is said until when, or from when. y: the year it is of */
+  const spanText = (o, y) => { const a = !!y && o.from <= y.from + 1e-6, b = !!y && o.to >= y.to - 1e-6; return a && !b ? 'before ' + hourText(o.to) : b && !a ? 'after ' + hourText(o.from) : hourText(o.from) + ' to ' + hourText(o.to); };
+  // the hours of what throws shade over the whole day (shade.js, whole: worked out from 7 am to 5 pm, and the sun is up before and after that)
+  const bandsText = (o) => o.bands.map(([a, b]) => (a <= 7.5 ? (b > 16.99 ? 'all day' : 'before ' + hourText(b)) : b > 16.99 ? 'after ' + hourText(a) : hourText(a) + ' to ' + hourText(b))).join(' and ');
+  // that and its months: "after 2:50 pm, all year"
+  const wholeText = (o, rough) => bandsText(o) + ', ' + (o.days >= 350 ? 'all year' : periodsText(o.periods, rough).replace(/^./, (c) => c.toLowerCase()));
 
   /* ---------- 6.6: the annual shade analysis in words ---------- */
   const MON = MONTHS.map((m) => m.slice(0, 3));
@@ -373,9 +398,9 @@
   /* 6.7: the thin shadow line of the lightning arrester, in one sentence, apart from the shade of the things round
      the panels (the year's days and periods leave it out; its loss is in the units) */
   const thinWord = (o) => (o && /pipe/i.test(o.name || '') ? 'air vent pipe' : 'lightning arrester');
-  function thinText(o, rough) {
+  function thinText(o, rough, y) {
     if (!o) return '';
-    return 'The ' + thinWord(o) + '\'s thin shadow line crosses ' + (o.panels === 1 ? 'one panel' : 'up to ' + o.panels + ' panels') + ', ' + hourText(o.from) + ' to ' + hourText(o.to) + (o.days >= 365 ? ', every day' : ': ' + periodsText(o.periods, rough)) + '.';
+    return 'The ' + thinWord(o) + '\'s thin shadow line crosses ' + (o.panels === 1 ? 'one panel' : 'up to ' + o.panels + ' panels') + ', ' + spanText(o, y) + (o.days >= 365 ? ', every day' : ': ' + periodsText(o.periods, rough)) + '.';
   }
   function yearText(y, S, rough) {
     if (!y) return null;
@@ -383,12 +408,12 @@
     const thin = y.objects.find((o) => o.thin), solid = y.objects.filter((o) => !o.thin);
     if (!y.days) {
       // 6.7: only the thin line of the lightning arrester's shadow
-      if (thin) return { ok: true, line: true, head: 'Only the thin shadow line of the ' + thinWord(thin) + ' ' + hrs + (thin.days >= 365 ? ', every day' : ', ' + lengthText(thin.days).replace(/^for /, '')), sub: thinText(thin, rough) + ' No other shading on the panels on any day of the year.' };
+      if (thin) return { ok: true, line: true, head: 'Only the thin shadow line of the ' + thinWord(thin) + ' ' + hrs + (thin.days >= 365 ? ', every day' : ', ' + lengthText(thin.days).replace(/^for /, '')), sub: thinText(thin, rough, y) + ' No other shading of the panels ' + hrs + ' on any day of the year.' };
       return { ok: true, head: 'No shade ' + hrs + ' on any day of the year', sub: 'Calculated for every day of the year, at 10-minute intervals.' };
     }
     const sub = (y.days >= 365
-      ? solid.slice(0, 2).map((o) => o.name + ', ' + hourText(o.from) + ' to ' + hourText(o.to)).join(' · ') + '.'
-      : periodsText(y.periods, rough) + '. No shade for the rest of the year.') + (thin ? ' ' + thinText(thin, rough) : '');
+      ? solid.slice(0, 2).map((o) => o.name + ', ' + spanText(o, y)).join(' · ') + '.'
+      : periodsText(y.periods, rough) + '. No shade for the rest of the year.') + (thin ? ' ' + thinText(thin, rough, y) : '');
     return { ok: false, head: 'Shade ' + hrs + ' ' + lengthText(y.days), sub };
   }
   /* 6.19.0 (Bharat, 24 Dec, 22:08: "in the text don't write about the la shadow if it's like very small shadow"): how much
@@ -407,10 +432,17 @@
     const hrs = hourText(S.checkFrom) + ' to ' + hourText(S.checkTo);
     const thin = y.objects.find((o) => o.thin), solid = y.objects.filter((o) => !o.thin);
     if (!y.days && thin && client && thinShare(y, S) < THIN_SMALL) return { ok: true, text: 'No shade from buildings or trees, ' + hrs + ', all year' };
-    if (!y.days) return thin ? { ok: true, line: true, text: 'Only the ' + thinWord(thin) + '\'s thin shadow line, ' + hourText(thin.from) + ' to ' + hourText(thin.to) } : { ok: true, text: 'No shade on the panels, ' + hrs + ', all year' };
-    if (y.days >= 365) return { ok: false, text: 'Some shade every day: ' + solid.slice(0, 2).map((o) => hourText(o.from) + ' to ' + hourText(o.to)).join(' and ') };
+    if (!y.days) return thin ? { ok: true, line: true, text: 'Only the ' + thinWord(thin) + '\'s thin shadow line, ' + spanText(thin, y) } : { ok: true, text: 'No shade on the panels, ' + hrs + ', all year' };
+    if (y.days >= 365) return { ok: false, text: 'Some shade every day: ' + solid.slice(0, 2).map((o) => spanText(o, y)).join(' and ') };
     if (y.periods.length === 1) return { ok: false, text: 'Some shade ' + hrs + ': ' + periodText(y.periods[0], true, true) };
     return { ok: false, text: 'Some shade ' + hrs + ', ' + lengthText(y.days).replace(/^for /, '') };
+  }
+  /* 7.0.0: the tilt and the directions of all our tables, for the one place that has room for a few words: "12.4° · 200° SSW", of two tables that look two ways "12.4° · ESE and WNW" (page 1 of the document named the
+     first table's alone). short: without the degrees of the azimuth */
+  function facesText(res, short) {
+    const g = res.ours || [], tilt = [...new Set(g.map((x) => Math.round(x.tiltDeg * 10) / 10))].sort((a, b) => a - b), az = [...new Map(g.map((x) => [Math.round(x.facing) % 360, RP.sun.compass(x.facing)])).entries()], c = [...new Set(az.map((x) => x[1]))];
+    if (!g.length) return 'No panels';
+    return (tilt.length > 1 ? tilt[0] + '° to ' + tilt[tilt.length - 1] + '°' : tilt[0] + '°') + ' · ' + (c.length > 2 ? c.length + ' directions' : c.length > 1 ? c.join(' and ') : (short || az.length > 1 ? '' : az[0][0] + '° ') + c[0]);
   }
   const targetText = (plan) => { const t = plan.solar.target; return !t ? 'all that fit' : t.panels ? t.panels + ' panels' : t.kw + ' kW'; };
   const kwText = (kw) => (Math.round(kw * 100) / 100).toFixed(2).replace(/\.?0+$/, '') + ' kW';
@@ -774,6 +806,8 @@
     return { left: () => at < todo.length, one: () => todo[at++](), end: () => {
       list.forEach((x, i) => { if (why.has(i)) { out.required.push(Object.assign({}, x, { why: why.get(i) })); out.n += x.n || 1; } else out.standard.push(x); });
       for (const x of doorsToAsk(res).concat(linesToAsk(plan, res))) { out.required.push(x); out.n += 1; }
+      // (a door that is in nobody's way whichever wall it is in is still a guess, and is listed as one. A plan of an earlier version keeps its list)
+      if ((plan.q || 0) >= 2) for (const w of res.W.list) if (w.own && w.kind === 'mumty' && !(w.b.door && w.b.door.wall != null) && !out.required.some((x) => x.key === 'door:' + w.id)) { const D = PL.doorOf(w, res.W); if (D) out.standard.push({ key: 'door:' + w.id, id: w.id, what: 'door', label: 'Door of ' + PL.theName(w.label), how: 'assumed at ' + PL.theWall(w, D.wall), n: 1, at: { block: w.id, cell: 'door' } }); }
       return (res.pending = out);
     } };
   }
@@ -893,6 +927,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { surveyed, doorWalls, toReview, placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, lossOf, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { surveyed, doorWalls, toReview, placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, lossOf, cutOf, lossParts, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, spanText, bandsText, wholeText, facesText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

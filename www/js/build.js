@@ -795,7 +795,8 @@
     const f = st.plan.site.faces;
     const pos = house ? [cell('House facing', f == null ? 'Not set' : Math.round(f) + '° ' + RP.sun.compass(f), B.direction, f == null ? 'unset' : A.state.plan.site.facesHow === 'chip' ? 'ask' : '')] : posCells(w);
     const door = w.kind === 'mumty' ? PL.doorOf(w, W) : null, own = [];
-    if (door) own.push(cell('Door', h('span', { class: 'ln' }, h('b', { text: Wall(w, door.wall) + (door.w ? ' · ' + U.mm(door.w) : '') }), h('small', { text: (door.out ? 'opens onto the roof' : 'opens in') + ', hinge ' + (door.hinge === 'r' ? 'right' : 'left') })), () => doorSheet(w), ((st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'ask ' : '') + 'wide', 'door'));
+    // (7.0.0, the third improvement round: the wall the app took for the door stood there as firm as a measured number: grey until somebody has said it)
+    if (door) own.push(cell('Door', h('span', { class: 'ln' }, h('b', { text: Wall(w, door.wall) + (door.w ? ' · ' + U.mm(door.w) : '') }), h('small', { text: (door.out ? 'opens onto the roof' : 'opens in') + ', hinge ' + (door.hinge === 'r' ? 'right' : 'left') })), () => doorSheet(w), (b.door && b.door.wall != null ? ((st.res.issues || []).some((i) => i.ref && i.ref.door && i.ref.block === w.id) ? 'bad ' : '') : 'ask ') + 'wide', 'door'));
     // 7.0.0: a metal sheet or a clay tile roof has its slopes in the place of a parapet
     const slopes = RP.adding.slopeCells(w, (l, v, fn) => cell(l, h('b', { class: /^\d/.test(v) ? 'num' : '', text: v }), fn));
     own.push(...(slopes || [edgeRow(w)]),
@@ -1382,7 +1383,7 @@
       cells.push(cell('Direction from the house', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) }), h('small', { text: 'from north' })), () => directionSheet(w, fh), known(w, 'fb') ? '' : 'ask'));
       return;
     }
-    for (const d of PL.wallDists(W, w)) cells.push(lenCell(PL.sideCell(d, PL.refOf(W, w)), Math.max(0, d.d), !!m.pos || (m.at || []).includes(d.i), () => typeDist(w, d)));
+    for (const d of PL.onCard(PL.wallDists(W, w), W.house)) cells.push(lenCell(PL.sideCell(d, PL.refOf(W, w)), Math.max(0, d.d), !!m.pos || (m.at || []).includes(d.i), () => typeDist(w, d)));
   }
   /* 6.5: a big distance in metres, with the feet under it */
   const lenM = (mm) => h('span', { class: 'ln' }, h('b', { class: 'num', text: U.m(mm, 1) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(mm) }) : null);

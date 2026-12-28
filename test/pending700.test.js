@@ -32,12 +32,12 @@ test('7.0.0: the numbers called standard change neither the shade of any day nor
     if (i % 2) await LY.place(p, S, {});
     const res = R.evaluate(p, S); if (!res.count) continue;
     R.shadeOf(p, S, res);
-    const q = R.pending(p, S, res), was = outcome(p, S), r = rng(9000 + i);
+    const q = R.pending(p, S, res), was = outcome(p, S), r = rng(9000 + i), std = q.standard.filter((x) => x.what !== 'door');
     // (the side of a door is a question, not a number: test/door700.test.js)
-    assert.equal(q.required.filter((x) => x.what !== 'door').length + q.standard.length, R.toMeasure(p, S, res).length);
-    for (const x of q.standard) { standard++; for (let k = 0; k < 4; k++) { tries++; assert.equal(outcome(wrong(p, x, r), S), was, 'house ' + (200 + i) + ': ' + x.label); } }
+    assert.equal(q.required.filter((x) => x.what !== 'door').length + std.length, R.toMeasure(p, S, res).length);
+    for (const x of std) { standard++; for (let k = 0; k < 4; k++) { tries++; assert.equal(outcome(wrong(p, x, r), S), was, 'house ' + (200 + i) + ': ' + x.label); } }
     // all of them wrong at once
-    if (q.standard.length > 1) for (let k = 0; k < 6; k++) { let w = p; for (const x of q.standard) w = wrong(w, x, r); together++; assert.equal(outcome(w, S), was, 'house ' + (200 + i) + ', all standard values wrong at once'); }
+    if (std.length > 1) for (let k = 0; k < 6; k++) { let w = p; for (const x of std) w = wrong(w, x, r); together++; assert.equal(outcome(w, S), was, 'house ' + (200 + i) + ', all standard values wrong at once'); }
     for (const x of q.required) { if (x.why === 'always' || x.what === 'door') continue; required++; for (let k = 0; k < 12; k++) if (outcome(wrong(p, x, r), S) !== was) { moved++; break; } }
   }
   // not everything is called required to be safe: most that is does change something when it is wrong
@@ -56,7 +56,7 @@ test('7.0.0: the usual row house: the tank and the low neighbour need no measuri
   const m = PL.makeBlock(p, 'mumty', [1225, 9740], { on: H.id, l: 2450, w: 4300, h: 2350 }); m.m = { e0: 1, e1: 1, h: 1, pos: 1 }; p.blocks.push(m); const t = PL.makeBlock(p, 'tank', [1200, 10640], { on: m.id }); t.m = { pos: 1 }; p.blocks.push(t);
   const n = PL.makeBlock(p, 'neighbour', [0, 0], { floors: 2 }); n.pts = [[8955, 0], [18000, 0], [18000, 11890], [8955, 11890]]; n.how = 'floors'; n.m = { pos: 1 }; p.blocks.push(n);
   await LY.place(p, S0, {}); const res = R.evaluate(p, S0); R.shadeOf(p, S0, res); const q = R.pending(p, S0, res);
-  assert.ok(res.count >= 8); assert.equal(q.required.length, 0, q.required.map((x) => x.label).join()); assert.equal(q.standard.length, 3);
+  assert.ok(res.count >= 8); assert.equal(q.required.length, 0, q.required.map((x) => x.label).join()); assert.deepEqual(q.standard.map((x) => x.what === 'door').sort(), [false, false, false, true]);   // (and the door of the headroom, which nobody looked at)
 });
 test('7.0.0: in slices as at once', async () => {
   const { p, S } = site(204, { city: 'agra', hand: true }), res = R.evaluate(p, S); R.shadeOf(p, S, res);

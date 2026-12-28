@@ -24,7 +24,8 @@
   /* up to three cells in one line; label: one line over them (the roof inside the parapet, the walls) */
   C.line = (key, cells, label) => { const l = (cells || []).filter(Boolean); return l.length ? h('div', { class: 'tri' + (l.length === 3 ? '' : ' n' + l.length), data: { row: key } }, label ? h('small', { class: 'trl', text: label }) : null, l) : null; };
   const lines = (key, cells) => { const l = cells.filter(Boolean), out = []; for (let i = 0; i < l.length; ) { const n = l.length - i === 4 ? 2 : 3; out.push(C.line(key, l.slice(i, i + n))); i += n; } return out; };
-  C.title = (text, key) => h('div', { class: 'cdsec', data: key ? { sec: key } : {}, text });
+  // note: at the right end of the line, what the numbers under it are measured to
+  C.title = (text, key, note) => h('div', { class: 'cdsec', data: key ? { sec: key } : {} }, text, note ? h('small', { text: note }) : null);
   const isRow = (x) => x && x.nodeType && (x.classList.contains('tri') || x.classList.contains('wide') || x.classList.contains('sv-row'));
 
   /* o: { pic (an element), name, line, tone: 'red' (it does not fit) or 'amb' (a warning) } */
@@ -35,13 +36,13 @@
     return el;
   };
   /* parts: { size, pos, height, options, look, more }, each a list of cells (Position and Height stand side by side, up to three in a line; a row or a wide cell keeps its own line) or of parts
-     with a name of their own, { title, key, cells }. */
+     with a name of their own, { title, key, cells }. notes: { pos: 'Civil blocks from the walls' } */
   C.draw = (t, parts) => {
     const out = [];
     for (const [key, name] of C.ORDER) {
       const all = [].concat(parts[key] || []).filter(Boolean), own = all.filter((x) => x.cells), cells = all.filter((x) => !x.cells);
       if (cells.length) {
-        out.push(C.title(name, key));
+        out.push(C.title(name, key, parts.notes && parts.notes[key]));
         if (key === 'pos' || key === 'height') { const side = cells.filter((x) => !isRow(x)); out.push(...cells.filter(isRow), ...lines(key, side)); } else out.push(...cells);
       }
       for (const g of own) { const l = g.cells.filter(Boolean); if (l.length) out.push(C.title(g.title, g.key), ...l); }

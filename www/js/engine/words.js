@@ -48,6 +48,7 @@
       { w: 'Railing', k: '@rail', what: 'Steel pipes or bars along the edge of a roof, on a low wall or alone', hi: 'reling, jangla', gu: 'kathero', ta: 'kaipidi', en: 'grill, handrail, steel pipe' },
       { w: 'Shared roof', what: 'The roof of a building with several owners', not: 'shared terrace' },
       { w: 'Area in use', what: 'The part of a large roof that is mapped, where the roof goes on past it', was: 'part, zone' },
+      { w: 'Dividing line', what: 'The line between the two owners of a shared roof. No panel, steel or civil block of ours stands past it', was: 'shared line, boundary' },
     ] },
     { name: 'On the roof', list: [
       { w: 'Water tank', k: 'tank', what: 'A plastic or steel tank that stands on the roof or on the staircase headroom', hi: 'tanki, pani ki tanki', mr: 'taki, panyachi taki', gu: 'tanki, pani ni tanki', bn: 'jaler tank', ta: 'thanni thotti, thotti', te: 'neella tanki, neeti tanki', kn: 'neerina tanki', en: 'overhead tank, sintex, plastic tank, pvc, loft tank' },

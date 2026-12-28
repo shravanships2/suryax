@@ -233,6 +233,8 @@
     if (!X().on()) return { key: 'login', sub: 'Requires the Arka login' };
     if (!p.lead || !p.lead.id) return { key: 'lead', sub: 'Plan not linked to a lead', att: true, send: 'Link' };
     if (!A.state.res || !A.state.res.count) return { key: 'empty', sub: 'No panels on this plan' };
+    // 7.0.0: a table that does not fit: a new design is not sent (what was sent before keeps its state)
+    const u = A.unfit(); if (u && !(L && L.approved && now)) return { key: 'unfit', sub: u.short || 'A table does not fit', att: true, send: 'Resolve' };
     if (!L) return { key: 'none', sub: '3D design page with approval', send: 'Send' };
     if (!on) return { key: 'off', sub: 'Switched off', send: 'Send' };
     if (L.approved) return now ? { key: 'approved', sub: 'Approved by ' + L.approved.name + ', ' + when(L.approved.at), more: L.approved.name + ', ' + when(L.approved.at, true), good: true } : { key: 'changed', sub: 'Plan changed after the approval of Design ' + L.rev, att: true, send: 'Send Design ' + (L.rev + 1) };
@@ -259,6 +261,7 @@
   function act(s) {
     if (s.key === 'setup') return HS().settings('designpage');
     if (s.key === 'lead') return X().pickLead({ title: 'Select lead', onPick: (l) => X().link(l) });
+    if (s.key === 'unfit') return A.goTo(A.unfit().ref);
     return LU.send();
   }
 
@@ -267,6 +270,7 @@
   LU.send = async function (o) {
     o = o || {};
     const s = LU.status();
+    if (A.unfit()) { A.canSend(); return; }
     if (['temp', 'setup', 'login', 'lead', 'empty'].includes(s.key)) { if ((s.key === 'setup' && RP.company.may()) || s.key === 'lead') act(s); else toast(s.key === 'temp' ? 'Sample plan. The design link is sent from a customer\'s plan.' : s.sub); return; }
     const p = A.state.plan, was = LU.of(p.id);
     let L = LU.current(), note = o.note;
@@ -329,14 +333,14 @@
     const p = A.state.plan, s = LU.status(), L = LU.of(p.id), now = LU.current(), all = (kept.all[p.id] || []), out = [];
     const again = (fn) => async () => { try { await fn(); } catch (e) { toast(why(e), 5000); } if (api && api.isOpen()) api.refresh(); draw(); };
     // where it stands
-    const HEAD = { approved: ['Approved', 'check', 'ok'], changed: ['Changed after approval', 'alert', 'late'], stale: ['Plan changed', 'alert', 'late'], asked: ['Change requested', 'asked', 'late'], viewing: ['Viewing now', 'eye', 'ok'], opened: ['Opened', 'eye', 'ok'], sent: ['Sent', 'chat', ''], made: ['Created', 'link', ''], off: ['Switched off', 'link', ''], none: ['Not sent', 'link', ''], setup: ['Setup required', 'gear', 'late'], lead: ['No lead', 'lead', 'late'], login: ['Not logged in', 'user', ''], empty: ['No panels', 'panel', ''], temp: ['Sample plan', 'training', ''] }[s.key] || ['', 'link', ''];
+    const HEAD = { approved: ['Approved', 'check', 'ok'], changed: ['Changed after approval', 'alert', 'late'], stale: ['Plan changed', 'alert', 'late'], asked: ['Change requested', 'asked', 'late'], viewing: ['Viewing now', 'eye', 'ok'], opened: ['Opened', 'eye', 'ok'], sent: ['Sent', 'chat', ''], made: ['Created', 'link', ''], off: ['Switched off', 'link', ''], none: ['Not sent', 'link', ''], setup: ['Setup required', 'gear', 'late'], lead: ['No lead', 'lead', 'late'], login: ['Not logged in', 'user', ''], empty: ['No panels', 'panel', ''], unfit: ['Does not fit', 'alert', 'late'], temp: ['Sample plan', 'training', ''] }[s.key] || ['', 'link', ''];
     out.push(h('div', { class: 'lk-st ' + HEAD[2], data: { state: s.key } }, h('span', { class: 'i', html: icon(HEAD[1], 24) }), h('div', { class: 'm' }, h('b', { text: HEAD[0] }), h('span', { text: s.more || s.sub })),
       s.key === 'approved' && L.approved.sign && L.approved.sign.s ? h('div', { class: 'lk-sign', html: signSvg(L.approved.sign) }) : null));
     // the next step, one button
     const late = s.key === 'sent' && Date.now() - new Date(L.sent_at).getTime() > 20 * 3600000;
     const main = s.send ? [s.key === 'setup' ? 'Set the address' : s.key === 'lead' ? 'Select lead' : s.key === 'none' || s.key === 'made' || s.key === 'off' ? 'Send design link' : s.send, () => act(s)] : late ? ['Send reminder', () => LU.send({ remind: true })] : null;
     // 7.0.0 (the lead, 27 Dec): Preview is the second full button under it, no tile alone in a row
-    out.push(h('div', { class: 'acts pad' }, main ? h('button', { class: 'bt f bl', data: { act: 'linkmain' }, onclick: () => { api.close(); setTimeout(main[1], 200); } }, ic(s.key === 'setup' ? 'gear' : s.key === 'lead' ? 'lead' : 'chat', 18), main[0]) : null,
+    out.push(h('div', { class: 'acts pad' }, main ? h('button', { class: 'bt f bl', data: { act: 'linkmain' }, onclick: () => { api.close(); setTimeout(main[1], 200); } }, ic(s.key === 'setup' ? 'gear' : s.key === 'lead' ? 'lead' : s.key === 'unfit' ? 'table' : 'chat', 18), main[0]) : null,
       h('button', { class: 'bt tn bl', data: { q: 'preview' }, onclick: () => { api.close(); LU.preview(); } }, ic('eye', 18), 'Preview')));
     if (RP.testapp && RP.testapp.on) out.push(h('p', { class: 'cap', data: { note: 'testapp' }, text: 'SuryaX Test: the link does not open on the web.' }));
     // what can be done with it
@@ -414,6 +418,7 @@
   LU.preview = async function (o) {
     if (view) return;
     if (!A.state.res || !A.state.res.count) { toast('No panels on this plan.'); return; }
+    if (A.unfit() && !A.state.temp) { A.canSend(); return; }   // (it is what the family sees and approves at the visit)
     if (A.state.play) A.play(false);
     // 6.21.0: the page has a 3D view of its own. The app's, which it covers, rests until the page is gone: the graphics chip works for one of the two at a time
     if (SC.ok) SC.setPaused(true);

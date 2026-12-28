@@ -368,11 +368,10 @@
     }
     // three facts, no boxes: a hairline between them; one asterisk, on the label, as on page 1
     y += 40;
-    const g0 = res.ours[0];
     const facts = [
       res.units != null ? [U.num(Math.round(res.units / 10) * 10), 'Generation*, units a year'] : null,
       [sh ? Math.round(sh.score * 100) + '%' : 'Not calculated', 'Solar access'],
-      [g0 ? Math.round(g0.tiltDeg * 10) / 10 + '° · ' + RP.sun.compass(g0.facing) : 'No panels', 'Tilt and azimuth'],
+      [R.facesText(res, true), 'Tilt and azimuth'],
     ].filter(Boolean), cw = W / facts.length;
     facts.forEach(([v, k], i) => {
       const x = M + i * cw, tx = i ? x + 24 : x;

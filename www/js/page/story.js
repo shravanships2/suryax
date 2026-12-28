@@ -94,15 +94,18 @@
     const order = ['Front', 'Right', 'Rear', 'Left'];
     /* 7.0.0 (the second improvement round: "Front, Rear and Left", and nothing of the right, where the structure stood over the parapet): the side where it does, with how far */
     const cross = new Map(); for (const t of res.ours) if (!((t.fit && t.fit.out) || []).length) for (const o of (t.fit && t.fit.walls) || []) { const n = G.edge(t.surf.poly, o.i).n, q = { a: [0, 0], b: n }, k = name(q); if (!cross.has(k) || cross.get(k).mm < o.over) cross.set(k, { k, w: way(q), mm: o.over, by: !!o.by }); }
-    const four = gaps.map((q) => ({ k: name(q), w: way(q), v: q.at ? 'At the' : mmt(q.mm), s: q.at ? (q.room ? RP.plan.low(q.room) : 'parapet') : feet(q.mm) })).filter((x) => !cross.has(x.k)).concat([...cross.values()].map((x) => ({ k: x.k, w: x.w, v: mmt(x.mm) + ' over', s: 'the parapet' })));
+    const four = gaps.map((q) => ({ k: name(q), w: way(q), v: q.at ? 'At the' : mmt(q.mm), s: q.at ? (q.room ? RP.plan.low(q.room) : 'parapet') : feet(q.mm) })).filter((x) => !cross.has(x.k)).concat([...cross.values()].map((x) => ({ k: x.k, w: x.w, v: mmt(x.mm), s: 'over the parapet' })));
+    // (the third improvement round: half of a twin house: how far the structure stays from the line to the other owner)
+    const ends = new Map(); if (g.surf && g.surf.use) for (const t of res.ours.filter((x) => x.on === g.on)) for (const o of RP.solar.endsOf(t)) { const q = { a: [0, 0], b: o.n }, k = name(q); if (o.d < 3000 && (!ends.has(k) || ends.get(k).d > o.d)) ends.set(k, { k, w: way(q), d: Math.max(0, o.d) }); }
+    for (const x of ends.values()) if (!four.some((q) => q.k === x.k)) four.push({ k: x.k, w: x.w, v: mmt(Math.round(x.d / 10) * 10), s: 'to the ' + (u.plan.used === 'shared' ? 'dividing line' : 'end of the area'), two: 1 });
     four.sort((q, r) => (two ? 0 : order.indexOf(q.w) - order.indexOf(r.w)));
     const area = res.ours.reduce((a, t) => a + t.Wu * t.Dv, 0), roofs = [...new Map(res.ours.filter((t) => t.surf && t.surf.inner).map((t) => [t.surf.id, t.surf])).values()], part = roofs.some((s) => s.cont), roof = roofs.reduce((a, s) => a + (s.cont ? RP.plan.measured(s).area : Math.abs(G.area(s.inner))), 0);   // (a part of a roof: the area that was measured, not the roof as it is drawn)
-    // "Distance to the parapet, at the rear to the upper floor:"
-    const toWhat = () => { const l = gaps.filter((q) => q.room).map((q) => ({ Front: 'at the front', Rear: 'at the rear', Left: 'on the left', Right: 'on the right' }[name(q)] || name(q).toLowerCase()) + ' to the ' + q.room); const on = roofs.length > 1 && main.surf && main.surf.parent ? ' On the ' + RP.plan.low(main.surf.label) + ', distance' : roofs.length > 1 ? ' On the main roof, distance' : ' Distance'; return on + ' to the parapet' + (l.length ? ', ' + l.join(', ').replace(/, ([^,]*)$/, ' and $1') : '') + ':'; };
+    // "Distance from the structure to the parapet, at the rear to the upper floor:"
+    const toWhat = () => { const l = gaps.filter((q) => q.room).map((q) => ({ Front: 'at the front', Rear: 'at the rear', Left: 'on the left', Right: 'on the right' }[name(q)] || name(q).toLowerCase()) + ' to the ' + q.room); const on = roofs.length > 1 && main.surf && main.surf.parent ? ' On the ' + RP.plan.low(main.surf.label) + ', distance' : roofs.length > 1 ? ' On the main roof, distance' : ' Distance'; return on + ' from the structure to the parapet' + (l.length ? ', ' + l.join(', ').replace(/, ([^,]*)$/, ' and $1') : '') + ':'; };
     const where = res.ours.length > 1 ? res.ours.length + ' tables of panels' : 'One table of ' + res.count + ' panels';
     return long('position', 'Position on the roof',
       h('p', { text: where + ', facing ' + facing() + '.' + (over.length ? ' The panels reach past the parapet by up to ' + mmt(Math.max(...over.map((o) => o.mm))) + ' (' + feet(Math.max(...over.map((o) => o.mm))) + ').' : gaps.length ? toWhat() : '') }),
-      four.length ? h('dl', { class: 'four' }, four.map((q) => h('div', {}, h('dt', { text: q.k }), h('dd', {}, h('span', { text: q.v }), h('small', { text: q.s }))))) : null,
+      four.length ? h('dl', { class: 'four' + (four.length > 3 || four.some((q) => q.two) ? ' tight' : '') }, four.map((q) => h('div', {}, h('dt', { text: q.k }), h('dd', {}, h('span', { text: q.v }), h('small', { text: q.s }))))) : null,
       [...cross.values()].some((x) => x.by) ? h('p', { class: 'fine', text: 'The next house adjoins ' + list([...cross.values()].filter((x) => x.by).map((x) => ({ Front: 'at the front', Rear: 'at the rear', Left: 'on the left', Right: 'on the right' }[x.k] || 'to the ' + x.k.toLowerCase()))) + ': the structure stands above the parapet between the two roofs.' }) : null,
       // 7.0.0: the part of his roof that carries nothing, and why the columns stand where they do
       ...res.W.ours.filter((w) => w.k.slab).map((w) => { const e = w.b.along != null && w.poly.length === 4 ? Math.round(Math.min(...[0, 1].map((i) => G.edge(w.poly, i).len)) / 10) * 10 : 0; return h('p', { class: 'fine', text: (e ? 'At the ' + RP.plan.sideWord(res.W.house.poly, w.b.along) + ' of the roof ' + mmt(e) + ' (' + feet(e) + ') are ' : 'A part of the roof is ') + (w.k.slab === 'brick' ? 'brick' : 'stone') + ' slab: no column stands there.' }); }),
@@ -112,7 +115,7 @@
     const [lo, hi] = heights(), free = RP.types.ofPlan(u.plan, u.S).group === 'elevated', person = 1727;
     return part('structure', free ? 'Raised structure' : 'Structure',
       h('p', { text: free ? 'The panels stand ' + feet(lo) + ' above the roof at the lower edge and ' + feet(hi) + ' at the upper edge. The roof below remains free for use.' : 'The panels stand ' + mmt(lo) + ' (' + feet(lo) + ') above the roof at the lower edge and ' + mmt(hi) + ' (' + feet(hi) + ') at the upper edge.' }),
-      rows([['Lower edge', mmt(lo), feet(lo)], ['Upper edge', mmt(hi), feet(hi)], ['Tilt', Math.round(main.tiltDeg) + '\u00b0', 'facing ' + list([...new Set(u.res.ours.map((g) => LK.facesWord(g.facing) + ', ' + Math.round(g.facing) + '\u00b0'))])], ['Structure', RP.types.clientText(u.plan, u.S)]]),
+      rows([['Lower edge', mmt(lo), feet(lo)], ['Upper edge', mmt(hi), feet(hi)], ['Tilt', Math.round(main.tiltDeg) + '\u00b0', 'facing ' + list([...new Set(u.res.ours.map((g) => LK.facesWord(g.facing) + ', ' + Math.round(g.facing) + '\u00b0'))])], ['Structure', RP.types.clientText(u.plan, u.S), ((m) => (m ? 'columns of ' + m[1] + ' ft in front and ' + m[2] + ' ft at the rear' : ''))(/(\d+) × (\d+) ft/.exec(RP.types.clientText(u.plan, u.S)))]]),
       free ? h('p', { class: 'fine', text: 'The person in the view is ' + feet(person) + ' tall.' }) : null);
   }
   /* The shade over the year in the one line the document, the message and the video say it (R.clientLine: the main line of the design, for its city; the thin line of the arrester
@@ -120,15 +123,17 @@
   function sunPart() {
     const S = u.S, y = u.year, sh = u.res.shade, line = y ? R.clientLine(u.plan, S, u.res, y) : null, hrs = R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
     const ok = line ? line.ok : !(sh && sh.decPanels), head = line ? line.short : ok ? 'No shade on the panels on 21 December, ' + hrs : sh.decPanels + ' of ' + u.res.count + ' panels in shade on 21 December, ' + hrs;
-    /* 7.0.0 (the second improvement round: three causes were listed by their days, and the neighbour that took the most on a summer day stood nowhere, until the slider under the list showed him): by what each
-       takes, the first three with their hours and months, the others by name in a last line */
-    const all = y ? y.objects.filter((o) => !o.thin).map((o) => ({ o, w: o.panels * o.minutes * o.days })).sort((a, b) => b.w - a.w).map((x) => x.o) : [], rest = [...new Set(all.slice(3).map((o) => RP.plan.bareName(o.name)))];
-    const by = all.slice(0, 3).map((o) => o.name + ': ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) + ', ' + (o.days >= 365 ? 'every day' : R.periodsText(o.periods, true).replace(/^./, (c) => c.toLowerCase())));
+    /* 7.0.0: by what each takes, the first three with their hours and months, the others by name in a last line.
+       (the third improvement round: the list ended at 3 pm, and at 3:45 pm the page itself showed two panels in the neighbour's shade): over the whole day (y.whole); a design sent before has the check hours only */
+    const all = !y || ok ? [] : y.whole && y.whole.length ? y.whole : y.objects.filter((o) => !o.thin).map((o) => ({ o, w: o.panels * o.minutes * o.days })).sort((a, b) => b.w - a.w).map((x) => x.o);
+    const first = all.filter((o, i) => i < 3 && (!o.bands || o.w >= 0.05)), rest = [...new Set(all.slice(first.length).map((o) => RP.plan.bareName(o.name)))];
+    const by = first.map((o) => o.name + ': ' + (o.bands ? R.wholeText(o, true) : R.spanText(o, y) + ', ' + (o.days >= 365 ? 'every day' : R.periodsText(o.periods, true).replace(/^./, (c) => c.toLowerCase()))));
     return part('sun', 'Sun and shade',
       h('p', { class: 'say ' + (ok ? 'ok' : 'some'), text: head + '.' }),
       by.length ? h('ul', { class: 'by' }, by.map((t) => h('li', { text: t })), rest.length ? h('li', { text: 'For short periods also: ' + list(rest.length > 4 ? rest.slice(0, 3).concat((rest.length - 3) + ' more') : rest) }) : null) : null,
       h('div', { class: 'sunbox', data: { sun: 'story' } }),
-      ok || u.res.units == null ? null : h('p', { class: 'fine', text: 'Already counted in the units a year.' }));
+      // (what the year loses is said of the whole day, apart from the minutes above it)
+      line && line.whole ? h('p', { class: 'fine', data: { whole: 1 }, text: line.whole + '.' + (u.res.units == null ? '' : ' Already counted in the units a year.') }) : ok || u.res.units == null ? null : h('p', { class: 'fine', text: 'Already counted in the units a year.' }));
   }
   function access() {
     const sh = u.res.shade, grad = ST.STOPS.map(([v, c]) => 'rgb(' + c.join(',') + ') ' + Math.round((v - 0.5) * 200) + '%').join(',');
@@ -143,14 +148,14 @@
     return U.num(u.S.unitsPerKwp) + ' units per kW a year in ' + (c ? c.state || c.name : (u.S.cityOf && u.plan.site.city) || 'Uttar Pradesh');
   }
   function generation() {
-    const m = u.res.unitsMonth || [], mx = Math.max(...m, 1), dayOf = (i) => m[i] / DAYS[i], best = R.bestMonths(m), d = u.res.unitsDay;
+    const m = u.res.unitsMonth || [], mx = Math.max(...m, 1), dayOf = (i) => m[i] / DAYS[i], best = R.bestMonths(m), byDay = m.map((v, i) => v / DAYS[i]), d = m.length ? [Math.min(...byDay), Math.max(...byDay)] : u.res.unitsDay;
     const say = h('p', { class: 'mon', 'aria-live': 'polite' }), bars = [];
     const pick = (i) => {
       bars.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i ? 'true' : 'false'); });
       say.replaceChildren(...(i == null ? [d ? 'From about ' + Math.round(d[0]) + ' units a day to ' + Math.round(d[1]) + '*.' : ''] : [h('b', { text: R.MONTHS[i] + ': ' }), 'about ' + units(m[i]) + ' units, ' + Math.round(dayOf(i)) + ' a day*']));
     };
     let cur = null;
-    m.forEach((v, i) => bars.push(h('button', { class: 'bar', 'aria-label': R.MONTHS[i] + ', about ' + units(v) + ' units', 'aria-pressed': 'false', onclick: () => { cur = cur === i ? null : i; pick(cur); } }, h('i', { style: { height: Math.max(3, (v / mx) * 100) + '%' } }), h('span', { text: MON[i].charAt(0) }))));
+    m.forEach((v, i) => bars.push(h('button', { class: 'bar', 'aria-label': R.MONTHS[i] + ', about ' + units(v) + ' units', 'aria-pressed': 'false', onclick: () => { cur = cur === i ? null : i; pick(cur); } }, h('i', { style: { '--v': Math.max(0.03, v / mx).toFixed(3) } }), h('span', { text: MON[i].charAt(0) }))));
     pick(null);
     return part('generation', 'Generation',
       h('p', { class: 'big' }, h('b', { text: units(u.res.units) + '*' }), ' units a year'),
