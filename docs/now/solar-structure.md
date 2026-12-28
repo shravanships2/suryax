@@ -87,14 +87,15 @@ loss (`SO.heaters`, `SO.darkOf`; `darkCost` in the layout). By hand it is allowe
 moved", in the document too; Auto does not go round it, for it is moved in ten minutes. The same for existing panels on our roof: "Table 1 shades 3 existing panels on 21 December" (`res.oldDark`), only those that are clear of shade without our tables.
 
 **The headroom's door opens** (7.0.0): a table whose column stands in the floor the door sweeps, or whose steel hangs lower over it than the door is high, counts as a loss in the layout (`SO.doors`, `SO.shuts`; `DOOR` in `layout.js`), in the places of a table and in the choice between the options (`worth`; until 28 Dec that choice did not
-know of the door: at 8 kW it took the one of five that shut it). Where the roof leaves no other place, or by hand, it is said.
+know of the door: at 8 kW it took the one of five that shut it). Where the roof leaves no other place, or by hand, it is said. **A door that nobody has placed is where nothing stands before it** (`PL.doorOf`): in the middle of the best wall, else beside
+it, else in another wall: a lift room put next to the headroom made every screen warn of a door that was only assumed.
 **So does a civil block nearer than 20 mm to a wall on a table that cannot be shifted** (`close`): two tables that stand free go before one at 0 mm that makes 2% more.
 
 **A roof the family wants free stays free**: Panels on top No, or a floor planned on it (`noPanels`, `PL.takesPanels`): a table there does not fit, by hand neither, and Add table and Sizes that fit look at the other roofs. With a planned floor Auto places the tables where
 they make the most once it stands (`PL.withPlanned`).
 
 **A design with such a fault says so once, where everyone looks** (`R.toReview`: the door, a solar water heater or the old panels in the shade of the new ones, a civil block that cannot be cast, steel without room beside it, steel over a shared parapet, a dish antenna in the way; **the door first**, then what is the customer's already): on the mark over the 3D view, at the head of the Share
-tab ("2 points to review", each by its name), on each row of **Layout options** before it is taken, and in the Checklist. It can still be sent. **A table that does not fit cannot be built: while there is one nothing goes to the customer** (`A.unfit`, `A.canSend`): no link, preview, document, video or message; Share has one key, Resolve, which leads to the table.
+tab ("2 points to review", each by its name; a single one leads straight to its thing, a door to its sheet), on each row of **Layout options** what that layout brings, before it is taken, and in the Checklist. It can still be sent. **A table that does not fit cannot be built: while there is one nothing goes to the customer** (`A.unfit`, `A.canSend`): no link, preview, document, video or message; Share has one key, Resolve, which leads to the table.
 
 ### Panels, inverters, arrester
 

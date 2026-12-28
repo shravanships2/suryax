@@ -44,6 +44,8 @@ the 3D view, the layout, the document, the video and the customer's page. **Meas
 Each number that was not measured is put on the site at its worst: as much taller, larger and nearer as it can be off. If then any sun of the year reaches a panel it did not reach, or a table loses its fit, it is **Required**, else **Standard value
 used**. Errors of things that stand on each other add up. The facing, the walls of the roof, the surroundings and, on a new plan, the step On the roof that nobody opened are always required; the voltage of a power line and the wall of the headroom's door
 where they decide a fit (`linesToAsk`, `doorsToAsk`). The screens show the count of the required ones only (`building.md`).
+**One number for several copies of a thing is asked once** (`together` in `report.js`): the size and the height of all that were duplicated from one and still have one outline (`x.all`, `PL.likesOf`, `sameAs`), and of a row in one line at one step, measured at one end, the place of its
+far end (`x.row`, `PL.rowOf`, `spread`). A tree or a palm nobody measured can be 5,000 mm higher than the usual height it is drawn with (`MARGIN.tree`): near the sun's side its height is asked although it shades nothing as it stands.
 
 ## The code
 
