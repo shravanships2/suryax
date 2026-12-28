@@ -49,5 +49,35 @@ const flow = async (T, KIT) => {
   const dish = async (u) => { await ev((u) => { const A = RP.app, g = A.state.res.ours[0], live = g.panels.filter((x) => !x.skip)[1].mid, q = u ? g.at(0, -g.Dv / 2 - 400) : live; A.change((pl) => { const b = pl.blocks.find((x) => x.kind === 'dish'); b.cx = Math.round(q[0]); b.cy = Math.round(q[1]); b.h = 1000; }, { keepPanels: true }); A.setTab('share'); }, u); await calm(); return ev(() => ({ short: RP.report.toReview(RP.app.state.res).map((i) => i.short), line: (document.querySelector('#tray .bshare') || {}).innerText })); };
   const d0 = await dish(false), d1 = await dish(true);
   ok('a dish antenna under a table: a point to review, in words; before the table nothing is said', d0.short.join() === 'Dish antenna under Table 1, to be moved' && /1 point to review/.test(d0.line || '') && !d1.short.length, [d0, d1]);
+
+  // ---------- a house with an upper floor in Hyderabad: a neighbour along a part of its side ----------
+  const F2 = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'fixtures', 'upper-floor-house.json'), 'utf8')), card = (sel) => ev((s) => { RP.app.select(null); RP.app.setTab('build'); RP.app.select({ kind: 'block', id: s }); }, sel).then(() => wait(700));
+  await p.setViewportSize({ width: 360, height: 740 }); await ev(async (q) => { await RP.store.savePlan(q); await RP.app.openPlan(q.id); }, F2); await wait(300); await calm();
+  const nb = (id) => ev((id) => { const b = RP.app.state.plan.blocks.find((x) => x.id === id), W = RP.app.state.res.W, y = W.house.poly.map((q) => q[1]), q = b.pts.map((v) => v[1]); return { side: b.side, len: Math.max(...q) - Math.min(...q), from: Math.min(...q) - Math.min(...y), cells: [...document.querySelectorAll('#tray .cd')].slice(0, 5).map((n) => n.innerText.replace(/\s+/g, ' ')) }; }, id);
+  await card('b7'); await tapOn('#tray .cd', '^Length'); await num(8000); await over(); await calm(); await tapOn('#tray .cd', '^From the front corner'); await num(5250); await over(); await calm(); const n0 = await nb('b7');
+  ok('the length of a neighbour and where it begins, typed on its card: they stay', n0.len === 8000 && n0.from === 5250 && /^Length 8,000/.test(n0.cells[0]) && n0.cells.some((c) => /^From the front corner 5,250/.test(c)), n0);
+  await tapOn('#tray .cd', '^Gap, right'); await num(600); await over(); await calm(); const n1 = await nb('b7');
+  ok('another gap: its length and its beginning stay', n1.len === 8000 && n1.from === 5250 && n1.side.gap === 600, n1);
+  await ev(() => { const A = RP.app; A.select(null); A.setTab('build'); RP.adding.go(2); }); await wait(600); await ev(() => RP.adding.choose('neighbour')); await wait(900);
+  const spot = await ev(() => { const s = RP.scene.toScreen(12000, 1500, 0), r = document.getElementById('view').getBoundingClientRect(); return [r.left + s[0], r.top + s[1]]; }); await T.tap(...spot); await wait(900);
+  const n2 = await ev(() => { const st = RP.app.state, b = st.plan.blocks.filter((x) => x.kind === 'neighbour' && x.side && x.side.i === 1).pop(), W = st.res.W, w = W.by.get(b.id); return { id: b.id, side: b.side, bad: !!RP.plan.misfit(W, w), clear: Math.min(...w.poly.map((q) => q[0])) >= Math.max(...W.house.poly.map((q) => q[0])), pad: [...document.querySelectorAll('.sheet.kpad.in h2')].map((n) => n.textContent).pop() }; });
+  ok('a second building at that side takes the stretch that is left before the first, outside our house', n2.id !== 'b7' && n2.side.off === 0 && n2.side.len === 5250 && !n2.bad && n2.clear && /^Top of/.test(n2.pad || ''), n2);
+  await tapOn('.sheet.kpad.in [aria-label="Close"]'); await over();
+
+  // ---------- nothing on the upper floor ----------
+  await ev(async (q) => { await RP.store.savePlan(Object.assign(q, { id: 'fourth700c' })); await RP.app.openPlan(q.id); }, F2); await wait(300); await calm();
+  const on = () => ev(() => { const r = RP.app.state.res; return { n: r.count, up: r.ours.filter((g) => g.on === 'b2').length, fit: r.ours.every((g) => g.fit.ok), toast: [...document.querySelectorAll('.toast')].map((n) => n.textContent).join(' ') }; });
+  await card('b2'); const u0 = await on(); await tapOn('#tray .cd', '^Panels on top'); await p.waitForFunction(() => !RP.app.state.busy && !RP.app.state.res.ours.some((g) => g.on === 'b2'), null, { timeout: 60000 }); const u1 = await on();
+  ok('Panels on top: No: the tables leave that roof at once, and one line says so', u0.up > 0 && u1.up === 0 && u1.n === 8 && u1.fit && /Layout updated: 8 of 14 panels, upper floor kept free\./.test(u1.toast), [u0, u1]);
+  await ev(() => { const A = RP.app; A.select(null); A.setTab('solar'); RP.solarui.fitsHere(); }); await p.waitForSelector('.sheet.in [data-list="fits"]', { timeout: 30000 }); await wait(700); const fitsOn = await ev(() => ([...document.querySelectorAll('.sheet.in')].pop().querySelector('.sub, h2 + p, h2 + span') || [...document.querySelectorAll('.sheet.in')].pop()).innerText.replace(/\s+/g, ' ').slice(0, 90));
+  ok('Sizes that fit looks at the roof that takes panels', /House/.test(fitsOn) && !/Upper floor/.test(fitsOn), fitsOn); await tapOn('.sheet.in [aria-label="Close"]'); await p.waitForFunction(() => !document.querySelector('.sheet'), null, { timeout: 15000 });
+  await card('b2'); await tapOn('#tray .cd', '^Planned floor'); await calm(); await p.waitForFunction(() => RP.app.state.res.planned, null, { timeout: 60000 });
+  const f0 = await ev(() => { const r = RP.app.state.res; return { a: r.planned.access, now: r.shade.score, cell: [...document.querySelectorAll('#tray .cd')].map((n) => n.innerText.replace(/\s+/g, ' ')).filter((t) => /^(Planned floor|Panels on top)/.test(t)).join('|'), notes: RP.report.customerNotes(RP.app.state.plan, RP.app.PS(), r) }; });
+  await ev(() => { RP.app.select(null); RP.app.setTab('sun'); }); await wait(500); const f1 = await ev(() => { const n = document.querySelector('#tray [data-planned]'); return n && n.innerText.replace(/\s+/g, ' '); });
+  ok('a planned floor: on its card, on the Sun tab with what it will take, and among what the customer reads before he approves', f0.a < f0.now - 0.05 && f0.cell === 'Planned floor 1 floor' && /^With the planned floor/.test(f1 || '') && /8 fit on this roof with the upper floor kept free/.test(f0.notes[0]) && /^With the floor planned above the upper floor/.test(f0.notes[1]), [f0, f1]);
+
+  // ---------- a solar water heater is taken between its tubes ----------
+  const hit = await ev(() => { const W = RP.app.state.res.W, w = W.by.get('b5'), out = []; for (const u of [0.2, 0.35, 0.5, 0.65, 0.8]) for (const v of [0.25, 0.5, 0.75]) { const q = w.poly, x = q[0][0] + (q[1][0] - q[0][0]) * u + (q[3][0] - q[0][0]) * v, y = q[0][1] + (q[1][1] - q[0][1]) * u + (q[3][1] - q[0][1]) * v, s = RP.scene.toScreen(x, y, w.z0 + 300), h = s && RP.scene.pick(s[0], s[1]); out.push(h && h.kind === 'block' ? h.id : h && h.kind); } return out; });
+  ok('fifteen points on a solar water heater: every one takes it, or the table that stands before it', hit.every((x) => x === 'b5' || x === 'table') && hit.filter((x) => x === 'b5').length > 5, hit);
 };
-module.exports = { name: 'fourth700', seconds: 80, flow };
+module.exports = { name: 'fourth700', seconds: 130, flow };

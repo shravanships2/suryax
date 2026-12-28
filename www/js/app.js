@@ -382,7 +382,8 @@
     RP.full.leave();
     state.screen = 'edit'; state.backAt = 0;
     A.awake.touched(); A.awake.tick();
-    state.layDue = false; RP.adding.begin(p);
+    // (the fourth improvement round: a plan opened while the one before it was still being optimised stayed "being optimised": that work ends with its plan)
+    state.layDue = false; clearTimeout(layT); clearTimeout(betT); betJob++; state.better = false; RP.adding.begin(p);
     // 6.17.4: a plan opens with its tray raised, whatever the position was on the plan before it
     state.trayLow = false; trayIs = null; trayDraw();
     // 6.3: the plan open now, so that it opens again if the phone closes the app while it is behind another

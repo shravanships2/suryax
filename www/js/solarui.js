@@ -523,7 +523,7 @@
       const none = o.units == null || M.cur.units == null, val = (x) => (none ? Math.round(x.access * 100) : Math.round(x.units / 10) * 10), d = cur ? null : val(o) - val(M.cur);
       return h('button', { class: 'sv-opt' + (cur ? ' cur' : ''), data: { opt: key }, disabled: cur && !run ? true : null, onclick: run || null },
         thumb(o, 76, 76),
-        h('span', { class: 'm' }, h('b', { text: name }), h('span', { class: o.dec ? 'amb' : 'ok', text: shadeShort(o.dec) }), points(o).map((x) => h('span', { class: 'amb', data: { point: 1 }, text: x })), h('small', { text: sub })),
+        h('span', { class: 'm' }, h('b', { text: name }), h('span', { class: o.dec ? 'amb' : 'ok' }, shadeShort(o.dec), points(o).map((x) => h('em', { data: { point: 1 }, text: x }))), h('small', { text: sub })),
         h('span', { class: 'val' }, h('b', { class: 'num', text: none ? val(o) + '%' : r10(o.units) }), h('small', { text: none ? 'solar access' : 'units a year*' }), cur ? h('i', { class: 'cur', text: 'Current' }) : h('i', { class: d > 0 ? 'up' : d < 0 ? 'dn' : '', text: d ? (d > 0 ? '+' : '\u2212') + U.num(Math.abs(d)) + (none ? '%' : '') : '0' })));
     };
     // the empty slots, the columns and the steel of an option; each stays whole where the line wraps

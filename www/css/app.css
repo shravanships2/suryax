@@ -812,6 +812,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .sv-opt .m b{grid-column:2/4;grid-row:1;display:block;font-size:15px;line-height:20px;font-weight:600}
 .sv-opt .m span{grid-column:2;grid-row:2;display:block;font-size:13px;line-height:17px;font-weight:600;margin-top:1px}
 .sv-opt .m span.ok{color:var(--tintd)}.sv-opt .m span.amb{color:var(--goldink)}
+.sv-opt .m span em{display:block;font-style:normal;color:var(--goldink)}
 .sv-opt .m small{grid-column:2;grid-row:3;align-self:start;display:block;font-size:12px;line-height:16px;color:var(--ink2);margin-top:1px}
 .sv-opt .val{grid-column:3;grid-row:2/4;text-align:right;display:block;white-space:nowrap}
 .sv-opt .val b{display:block;font-size:16px;line-height:20px;font-weight:600}

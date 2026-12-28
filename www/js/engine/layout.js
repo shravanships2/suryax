@@ -402,7 +402,7 @@
   // an empty slot counts as SLOT of a panel's year (about 40 units): a bigger table is not put up for a few units
   // 7.0.0 (the fourth improvement round: at 8 kW the option that was taken hung a table before the door to the roof, four others left it free): and what each place of a table is weighed by: the door it shuts, the
   // water heater it shades
-  const worth = (c) => made(c.y) - SLOT * c.mix.spare - (c.y.over || 0) - (c.y.tight || 0) * TIGHT - (c.y.dark || 0) - (c.y.shut || 0) * DOOR;
+  const worth = (c) => made(c.y) - SLOT * c.mix.spare - (c.y.over || 0) - ((c.y.tight || 0) + (c.y.close || 0)) * TIGHT - (c.y.dark || 0) - (c.y.shut || 0) * DOOR;
   // more than b by the share k of it (what is weighed can be under nothing: four panels before the only door)
   const above = (a, b, k) => a > b + Math.abs(b) * k;
   const order = (a, b) => (a.y.dec ? 1 : 0) - (b.y.dec ? 1 : 0) || a.mix.spare - b.mix.spare || a.mix.sizes.length - b.mix.sizes.length || a.at - b.at;
@@ -748,8 +748,10 @@
     // 7.0.0: what our glass takes from a solar water heater of the customer
     let dark = 0;
     for (const h of SO.heaters(W, S)) dark += darkCost(gs.reduce((a, g) => a + SO.darkOf(h, g.panels).share, 0));
-    const shut = SO.doors(W).filter((x) => gs.some((g) => SO.shuts(g, x))).length, over = gs.reduce((a, g) => a + SO.wallCost(g.fit), 0), tight = gs.filter((g) => (SO.roomOf(g, W, SO.TAPE - 0.5) || {}).steel).length;
-    return { sum, dec, kept, old: all, full: full + all, dark, shut, over, tight, shared: gs.filter((g) => ((g.fit && g.fit.walls) || []).some((x) => x.by)).length, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) - dark - shut * DOOR - over - tight * TIGHT - gs.reduce((a, g) => a + (past(g.fit) / 1000) * PAST, 0) };
+    const shut = SO.doors(W).filter((x) => gs.some((g) => SO.shuts(g, x))).length, over = gs.reduce((a, g) => a + SO.wallCost(g.fit), 0), rooms = gs.map((g) => [g, SO.roomOf(g, W, SO.TAPE - 0.5)]).filter((x) => x[1]), tight = rooms.filter((x) => x[1].steel).length;
+    // (the fourth improvement round: a civil block at 0 mm from the parapet, on a table that cannot be shifted, was taken before two tables that stand free and make 2% less)
+    const close = rooms.filter((x) => !x[1].steel && !SO.shiftable(plan, x[0], W, S, gs.concat(theirs || []))).length;
+    return { sum, dec, kept, old: all, full: full + all, dark, shut, over, tight, close, shared: gs.filter((g) => ((g.fit && g.fit.walls) || []).some((x) => x.by)).length, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) - dark - shut * DOOR - over - (tight + close) * TIGHT - gs.reduce((a, g) => a + (past(g.fit) / 1000) * PAST, 0) };
   }
 
   /* 6.16.0: each table in turn moved to the place where the system makes the most in a year, the others where they are.
