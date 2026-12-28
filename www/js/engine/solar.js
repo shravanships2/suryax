@@ -235,7 +235,8 @@
 
   /* 7.0.0: a part of the roof the family uses (a drying, a sitting, a prayer area: k.pass, a person's height) may lie under a table whose glass is that high at its low edge; no
      column stands in it (the check of the blocks) */
-  const passOver = (w, g) => !!(w.k.pass && (g.kg ? g.kg.lowEdge : g.kind === 'raised' ? g.t.front || 0 : 0) >= w.k.pass);
+  // (over an area of stone or brick slab at any height: it only carries no column)
+  const passOver = (w, g) => !!w.k.slab || !!(w.k.pass && (g.kg ? g.kg.lowEdge : g.kind === 'raised' ? g.t.front || 0 : 0) >= w.k.pass);
   /* inward distance of point q from edge e (negative: outside the wall) */
   const inward = (q, e) => -((q[0] - e.a[0]) * e.n[0] + (q[1] - e.a[1]) * e.n[1]);
 
@@ -461,8 +462,30 @@
       if (!things) things = obstacles(g, W, 320).filter((w) => !roundThing(w) && !w.round && w.shape !== 'zone' && w.shape !== 'sheet' && w.shape !== 'tree' && !RP.plan.soft(w) && w.z0 < g.base + Math.max(100, leg.blockH));
       for (const w of things) if (w.poly && G.distToPoly(w.poly, [leg.x, leg.y]) < r) take(G.polyDist(w.poly, sq), leg, { id: w.id, label: w.label });
     }
+    /* 7.0.0 (the second improvement round: purlins of 3,630 in the 3,700 beside a headroom, "Fits", and no table there once the headroom was 80 wider than typed): the same for its steel and glass, to what
+       rises beside them on the roof: a headroom, a room, a tank on a stand. What they pass over or under is no neighbour of theirs. leg: 'steel' */
+    const foot = g.steelFoot || g.foot, dv = g.Dv / 2, inV = (v) => Math.max(-dv, Math.min(dv, v));
+    for (const w of obstacles(g, W, 320)) {
+      if (!w.poly || w.shape === 'zone' || w.shape === 'hole' || w.shape === 'tree' || (w.b && (w.b.att || w.b.mount === 'par'))) continue;
+      const lv = w.poly.map((q) => g.local(q)[1]), a = inV(Math.min(...lv)), b = inV(Math.max(...lv));
+      if (w.z1 + (w.par ? w.par.h : 0) <= lowOver(g, a, b) || w.z0 >= glassTop(g, b, 0) || G.overlap(w.poly, foot)) continue;
+      take(G.polyDist(w.poly, foot), { name: 'steel' }, { id: w.id, label: w.label });
+    }
     return best;
   }
+  /* 7.0.0 (the same review: Auto put the steel 150 mm over the parapet between two row houses, "Fits", "Overhang: None"): the building that stands against wall i of a roof, as high as it or higher: { id, label }
+     or null. A table over that parapet is a matter between two owners: Auto takes such a place last, and it is told on the card, at Share, in the document and on the customer's page */
+  function adjoins(W, Sf, i) {
+    const m = W.adjoined || (W.adjoined = new Map()), key = Sf.id + ':' + i;
+    if (!m.has(key)) {
+      const e = G.edge(Sf.poly, i), p = (s, d) => [e.a[0] + e.d[0] * s + e.n[0] * d, e.a[1] + e.d[1] * s + e.n[1] * d], strip = e.len > 600 ? [p(200, 20), p(200, 170), p(e.len - 200, 170), p(e.len - 200, 20)] : null;
+      const w = strip && (W.roots || []).find((x) => !x.own && x.kind === 'neighbour' && x.poly && x.z1 + (x.par ? x.par.h : 0) > Sf.top - 500 && G.overlap(x.poly, strip));
+      m.set(key, w ? { id: w.id, label: w.label } : null);
+    }
+    return m.get(key);
+  }
+  // what a place over a wall costs the search, in panels a year: little over a wall of our own, half a panel over one that is shared (Claude's numbers, open points)
+  const OVER = 0.05, SHARED = 0.5, wallCost = (fit) => ((fit && fit.walls) || []).reduce((a, x) => a + (x.by ? SHARED : OVER), 0);
   /* can that table stand up to 100 mm to a side, with 20 mm or more round every block, as fit as now */
   function shiftable(plan, g, W, S, tables) {
     const others = (tables || []).filter((x) => x.id !== g.id);
@@ -585,7 +608,7 @@
         if (sMin < -0.5) return no(cap(theWall(Sf, i)) + ' is too high to pass over: ' + mmT(wallTop + clear - low) + ' mm short', wallTop + clear - low, 'wall');
         return no((sMin < 1 ? 'Touches ' : 'Too close to ') + theWall(Sf, i) + ': ' + Math.round(Math.max(0, sMin)) + ' mm, ' + gapW + ' mm needed', gapW - sMin, 'wall');
       }
-      if (sMin < -0.5) res.walls.push({ i, over: Math.round(-sMin), above: Math.round(lowWall - wallTop), h, wall: theWall(Sf, i) });
+      if (sMin < -0.5) res.walls.push({ i, over: Math.round(-sMin), above: Math.round(lowWall - wallTop), h, wall: theWall(Sf, i), by: adjoins(W, Sf, i) });
     }
     // 5. past the outside of the house: never over another building; elsewhere told, in mm (wall: the name of that wall of the house)
     const rootW = W.by.get(Sf.root) || Sf, housePoly = rootW.poly;
@@ -634,7 +657,7 @@
     if (!f.ok) return f.why;
     if (f.sunless && f.sunless.length) return 'Over the solar water heater, which needs direct sun';
     if (f.out && f.out.length) { const o = f.out[0]; return 'Fits. Panels overhang ' + o.wall + ' by ' + mmT(o.mm) + ' mm' + (o.above != null ? ', clearance ' + mmT(o.above) + ' mm' : ''); }
-    if (f.walls && f.walls.length) { const o = f.walls[0]; return 'Fits. Panels extend ' + mmT(o.over) + ' mm over ' + o.wall + ', clearance ' + mmT(o.above) + ' mm'; }
+    if (f.walls && f.walls.length) { const o = f.walls.slice().sort((a, b) => (b.by ? 1 : 0) - (a.by ? 1 : 0))[0]; return 'Fits. Panels extend ' + mmT(o.over) + ' mm over ' + o.wall + (o.by ? ', where ' + theName(o.by.label) + ' adjoins' : '') + ', clearance ' + mmT(o.above) + ' mm'; }
     if (f.dz) return 'Lifted ' + mmT(f.dz) + ' mm to pass over ' + f.over.map((w) => theName(w.label)).join(' and ');
     return 'Fits';
   }
@@ -769,6 +792,6 @@
     return n;
   }
 
-  RP.solar = { roomOf, shiftable, ROOM, TAPE, heaters, glassOf, darkOf, doors, shuts, partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
+  RP.solar = { adjoins, wallCost, SHARED, roomOf, shiftable, ROOM, TAPE, heaters, glassOf, darkOf, doors, shuts, partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.solar;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

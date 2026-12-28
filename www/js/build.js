@@ -226,9 +226,9 @@
       const s = steps[i];
       // 7.0.0: what the pad can say of the next number before this one is worked out (ui.js, pad)
       const nx = (k) => (steps[k] ? steps[k].short || steps[k].name : null), peek = steps[i + 1] ? { name: steps[i + 1].name, next: nx(i + 2), keys: steps[i + 1].keys || null } : null;
-      const run = { at: i + 1, of: N, name: s.name, how: s.how || '', link: i ? null : o.link || null, next: nx(i + 1), peek,
+      const run = { at: i + 1, of: N, name: s.name, how: s.how || '', says: !!s.says, link: i ? null : o.link || null, next: nx(i + 1), peek,
         then: () => { entered++; if (stopped) end(); else RP.ui.later(() => go(i + 1), 60); },
-        skip: () => { skipped++; if (!stopped) RP.ui.later(() => go(i + 1), 160); },
+        skip: () => { skipped++; if (!stopped) RP.ui.later(() => go(i + 1), 60); },
         // Done on the pad keeps the number first (then is called after it); a pad closed keeps nothing
         stop: () => { if (stopped) return; stopped = true; endT = setTimeout(end, 500); } };
       if (s.sel) s.sel();
@@ -252,18 +252,19 @@
     for (const x of list) {
       const how = x.how.replace('one distance not', 'not') + (x.margin ? ', ±' + (x.what === 'facing' ? x.margin + '°' : U.mm(x.margin) + ' mm') : '');
       const w = x.id ? W.by.get(x.id) : null, id = x.id;
-      const add = (name, open, keys) => steps.push({ key: x.key, name, how, keys, sel: id ? sel(id) : () => { if (st.tab !== 'build') A.setTab('build'); A.select(null); }, open: (run) => { const b = id ? A.block(id) : true; return b ? open(b, run) : false; } });
+      const add = (name, open, keys) => steps.push({ key: x.key, name, how, says: true, keys, sel: id ? sel(id) : () => { if (st.tab !== 'build') A.setTab('build'); A.select(null); }, open: (run) => { const b = id ? A.block(id) : true; return b ? open(b, run) : false; } });
       if (x.what === 'facing') add('House facing', (b, run) => RP.adding.facing(run), RP.adding.DEGREES);
       else if (!w) continue;
       else if (x.what === 'walls') {
         const miss = w.b.pts.map((_, i) => i).filter((i) => !(w.b.m && w.b.m['e' + i]));
-        if (PL.isRect(w.b.pts)) { for (const i of [0, 1]) if (miss.includes(i) || miss.includes(i + 2)) add((w.ins ? (i === 0 ? 'Inside length' : 'Inside width') : i === 0 ? 'Length' : 'Width') + ' of ' + PL.theName(w.label), (b, run) => typeSide(b, i, null, run)); }
+        if (PL.isRect(w.b.pts)) { for (const i of [0, 1]) if (miss.includes(i) || miss.includes(i + 2)) add(PL.sizeOf(w, i), (b, run) => typeSide(b, i, null, run)); }
         else for (const i of miss) add(Wall(w, i) + ' of ' + PL.theName(w.label), (b, run) => RP.edit.typeEdge(b, i, run));
       } else if (x.what === 'size') {
         const m = w.b.m || {};
         if (w.shape === 'round' || !w.b.pts) add(acrossOf(w), (b, run) => typeDia(b, run));
         else for (const i of [0, 1]) if (!m['e' + i]) add((i === 0 ? 'Length' : 'Width') + ' of ' + PL.theName(w.label), (b, run) => typeSide(b, i, null, run));
       } else if (x.what === 'height') add('Height of ' + PL.theName(w.label), (b, run) => typeHeight(b, run));
+      else if (x.what === 'rise') add('Ridge height of ' + PL.theName(w.label), (b, run) => RP.adding.risePad(b, run));
       else if (x.what === 'door') add('Door of ' + PL.theName(w.label), (b, run) => doorSide(b, run));
       else if (x.what === 'parapet') { if (!(w.b.par && (w.b.par.hs || w.b.par.ks || (Array.isArray(w.b.par.secs) && w.b.par.secs.length)))) add('Parapet height of ' + PL.theName(w.label), (b, run) => typeParapet(b, run)); }
       else if (x.what === 'pos' && w.parent) {
@@ -273,8 +274,8 @@
       } else if (x.what === 'pos' && w.kind === 'neighbour') {
         add(PL.distName(PL.wallDists(W, w)[0] || { i: 0, inside: false }, W.home, w.label), (b, run) => { const d = PL.wallDists(A.state.res.W, b)[0]; return d ? typeDist(b, d, run) : false; });
       } else if (x.what === 'pos') {
-        add(PL.farName(w.label), (b, run) => distancePad(b, PL.fromHouse(A.state.res.W, b), run), { unit: 'm' });
-        add(PL.dirName(w.label), (b, run) => RP.adding.bearingPad(b, run), RP.adding.DEGREES);
+        if (!known(w, 'fd')) add(PL.farName(w.label), (b, run) => distancePad(b, PL.fromHouse(A.state.res.W, b), run), { unit: 'm' });
+        if (!known(w, 'fb')) add(PL.dirName(w.label), (b, run) => RP.adding.bearingPad(b, run), RP.adding.DEGREES);
       }
     }
     return steps;
@@ -291,9 +292,12 @@
       // 7.0.0 (the lead, 27 Dec): and the app goes back to the tab the run was started from: from Share the person sends at once
       if (r.whole) { A.select(null); if (from !== A.state.tab) A.setTab(from); RP.views.go(); }
       // (what is still required stands on the count of the tray and of the Share tab, once it is worked out again; a run closed at its first number says nothing)
-      if (r.entered || r.skipped) toast(r.entered ? r.entered + (r.entered === 1 ? ' measurement' : ' measurements') + ' entered' + (r.skipped ? ', ' + r.skipped + ' skipped' : '') + '.' : r.skipped + ' skipped.');
+      if (r.entered || r.skipped) toast(r.entered ? r.entered + (r.entered === 1 ? ' measurement' : ' measurements') + ' entered' + (r.skipped ? ', ' + r.skipped + ' not measured' : '') + '.' : r.skipped + ' not measured.');
     } });
   };
+  /* 7.0.0: is that number of a thing measured (ui.js, pad: o.known)? e0, e1 its sides, h, d (across), par, fd (how far from the house), or the wall a distance is taken from */
+  const known = (w, k) => { const m = (w && w.b && w.b.m) || {}; return typeof k === 'number' || /:/.test(k) ? !!m.pos || (m.at || []).includes(k) : k === 'fd' || k === 'fb' ? !!(m.pos || m[k]) : !!m[k]; };
+  B.known = known;
   /* the two ends of a number on the model, for the pad (o.dim): mm, [x, y, z]; frame: what the view shows with it */
   const camXY = () => { const c = RP.cam.state().pos; return [c[0] * 1000, -c[2] * 1000]; };
   const nearestTo = (pts, q) => pts.reduce((a, v) => (Math.hypot(v[0] - q[0], v[1] - q[1]) < Math.hypot(a[0] - q[0], a[1] - q[1]) ? v : a), pts[0]);
@@ -334,7 +338,7 @@
   /* the width across a round thing (a tank, a tree's crown, a tower's base), in a run */
   function typeDia(w, run) {
     const tank = w.kind === 'tank' || w.kind === 'stand';
-    pad({ run, dim: () => dimDia(A.block(w.id) || w), title: acrossOf(w), sub: w.shape === 'tower' ? 'Outer faces of the legs at the ground, or of the pole.' : tank ? 'Outside to outside, at its widest.' : 'Outside to outside.', value: w.b.d, min: tank ? 200 : 20, max: tank ? 6000 : 60000,
+    pad({ run, known: known(w, 'd'), dim: () => dimDia(A.block(w.id) || w), title: acrossOf(w), sub: w.shape === 'tower' ? 'Outer faces of the legs at the ground, or of the pole.' : tank ? 'Outside to outside, at its widest.' : 'Outside to outside.', value: w.b.d, min: tank ? 200 : 20, max: tank ? 6000 : 60000,
       check: w.parent ? fitCheck(w, w.b.d, (x, p, v) => round1(w, x, p, v)) : null,
       onDone: (v) => setBlock(w.id, (x, p) => { round1(w, x, p, v); x.m = Object.assign({}, x.m, { d: 1 }); delete x.usual; }, run && run.then ? { after: run.then } : undefined) });
   }
@@ -344,7 +348,7 @@
   function typeParapet(w, run) {
     const all = (w.b.par && w.b.par.h) || A.S.parapetH;
     const dim = () => { const b = A.block(w.id) || w, q = b.poly, v = nearestTo(q, camXY()), z = b.z1 != null ? b.z1 : b.base + (b.h || 0); return { a: [v[0], v[1], z], b: [v[0], v[1], z + ((b.b.par && b.b.par.h) || all)], frame: frameOf(b) }; };
-    pad({ run, dim, title: 'Parapet height of ' + RP.plan.theName(w.label), sub: 'Roof surface to the top of the parapet, all walls.', usual: [300, 1500], usualName: 'a parapet height', value: all, min: 50, max: 3000,
+    pad({ run, known: known(w, 'par'), dim, title: 'Parapet height of ' + RP.plan.theName(w.label), sub: 'Roof surface to the top of the parapet, all walls.', usual: [300, 1500], usualName: 'a parapet height', value: all, min: 50, max: 3000,
       presets: [600, 900, 1050].map((x) => ({ label: U.mm(x) + ' · ' + U.ft(x), value: x })),
       onDone: (x) => setBlock(w.id, (y) => { y.par = Object.assign({ h: A.S.parapetH, t: A.S.parapetT }, y.par || {}); y.par.h = x; y.m = Object.assign({}, y.m, { par: 1 }); }, run && run.then ? { after: run.then } : undefined) });
   }
@@ -470,6 +474,7 @@
     // 6.18.2: Mounting (an AC unit, a cooler, a dish, a mast); a power line by its voltage; an outlet's surround
     const own = [], up = [mountRow(w)], dims = [C.line('size', size)];
     if (w.kind === 'powerline') { const l = lineCells(w); up.push(l[1]); own.push(l[0], l[2]); }
+    if (w.k.slab) own.push(h('div', { class: 'cd wide', data: { row: 'slab' } }, rowHead('Columns', 'None on this area'), h('p', { class: 'hint', text: 'Panels may extend over it.' })));
     if (w.k.keep) own.push(h('div', { class: 'cd wide', data: { row: 'keep' } }, rowHead('Civil block clearance', U.mm(w.k.keep) + ' mm'), h('p', { class: 'hint', text: 'Rim of the outlet to a civil block.' })));
     if (w.shape === 'tree') {
       const T0 = PL.TREES, form = T0[b.form] ? b.form : 'round', leaves = PL.LEAVES[b.leaves] ? b.leaves : 'dense';
@@ -603,7 +608,7 @@
   /* 7.0.0: asked before its place, as the litres of a tank: the size was found on the card only, after the distances */
   B.heaterPad = function (w, run) {
     const now = /^swh(\d+)$/.exec(w.b.usual || ''), at = now ? Number(now[1]) : 200;
-    pad({ run, dim: () => { const x = A.block(w.id); return x && dimSide(x, 0); }, kind: 'int', unit: 'LPD', title: 'Capacity of ' + PL.theName(w.label), hint: 'Litres per day, on its plate', value: at, min: 100, max: 300, grid: true, presets: [100, 200, 300].map((v) => ({ label: String(v), value: v, on: at === v })),
+    pad({ run, known: !!w.b.usual, dim: () => { const x = A.block(w.id); return x && dimSide(x, 0); }, kind: 'int', unit: 'LPD', title: 'Capacity of ' + PL.theName(w.label), hint: 'Litres per day, on its plate', value: at, min: 100, max: 300, grid: true, presets: [100, 200, 300].map((v) => ({ label: String(v), value: v, on: at === v })),
       live: (v) => { if (v == null || v < 100 || v > 300) return ''; const u = B.heaterOf(Math.round(v)); return whole(U.mm(u.l), U.mm(u.w)) + ' mm'; },
       onDone: (v) => setBlock(w.id, (x, p) => { const held = PL.heldBy(A.state.res.W, w); toUsual(x, B.heaterOf(v)); if (held.length) PL.holdTo(p, A.S, x.id, held.map((q) => ({ i: q.i, d: Math.max(0, q.d) }))); }, { after: run && run.then }) });
   };
@@ -656,7 +661,7 @@
   function heightCell(w) {
     // 6.17.1: the floors beside the label ("Height · G+3"): with the mm they did not fit a cell on a phone of 360 px
     const b = w.b, m = b.m || {};
-    if (PL.fromOurs(b)) { const up = Math.round(w.z1 - A.state.res.W.house.top), n = b.over == null ? b.above : null; return cell('Above this roof', h('span', { class: 'ln' }, h('b', { class: 'num', text: n === 0 ? 'Same height' : n != null ? (n > 0 ? '+' : '\u2212') + Math.abs(n) + (Math.abs(n) === 1 ? ' floor' : ' floors') : U.mmSigned(up) }), h('small', { class: 'num', text: n != null ? U.mmSigned(up) + ' mm' : A.S.feet !== 'pad' ? U.ft(Math.abs(up)) : '' })), () => typeHeight(w), m.h || b.how === 'typed' ? '' : 'ask'); }
+    if (PL.fromOurs(b)) { const up = PL.topOver(w, A.state.res.W.house), n = b.over == null ? b.above : null; return cell('Top above roof', h('span', { class: 'ln' }, h('b', { class: 'num', text: n === 0 ? 'Same height' : n != null ? (n > 0 ? '+' : '\u2212') + Math.abs(n) + (Math.abs(n) === 1 ? ' floor' : ' floors') : U.mmSigned(up) }), h('small', { class: 'num', text: n != null ? U.mmSigned(up) + ' mm' : A.S.feet !== 'pad' ? U.ft(Math.abs(up)) : '' })), () => typeHeight(w), m.h || b.how === 'typed' ? '' : 'ask'); }
     return cell('Height' + (b.floors ? ' · ' + floorsWord(b.floors, !!w.parent) : ''), h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(w.h) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(w.h) }) : null), () => typeHeight(w), m.h || b.how === 'tape' || b.how === 'laser' || b.how === 'typed' ? '' : 'ask');
   }
   /* the outline: Edit corners and Redraw outline, always in sight */
@@ -772,7 +777,7 @@
     const size = [];
     if (rect) {
       const pts = G.ccw(b.pts), walls = w.ins && (w.kind === 'mumty' || w.kind === 'room');
-      size.push(C.line('size', [lenCell(w.ins ? 'Inside length' : 'Length', G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)), lenCell(w.ins ? 'Inside width' : 'Width', G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1)), heightCell(w)], w.ins ? 'Roof inside the parapet' : null));
+      size.push(C.line('size', [lenCell(PL.sizeName(w, 0), G.edge(pts, 0).len, !!m.e0, () => typeSide(w, 0)), lenCell(PL.sizeName(w, 1), G.edge(pts, 1).len, !!m.e1, () => typeSide(w, 1)), heightCell(w)], w.ins ? 'Roof inside the parapet' : null));
       // 6.14.1: a mumty or a room with a parapet is typed inside it; its walls are shown too, and either can be typed
       if (walls) { const wp = PL.wallsOf(w); size.push(C.line('walls', [lenCell('Length', G.edge(wp, 0).len, true, () => typeWalls(w, 0)), lenCell('Width', G.edge(wp, 1).len, true, () => typeWalls(w, 1))], 'Walls')); }
     } else size.push(C.line('size', [cell('Shape', w.poly.length + ' walls', () => A.setMode('shape')), cell(w.ins ? 'Area inside' : 'Area', h('b', { class: 'num', text: (areaIn(w) / 1e6).toFixed(1) + ' m²' }), () => A.setMode('shape')), heightCell(w)]));
@@ -1220,7 +1225,7 @@
   /* length (edge 1) or width (edge 2) of a rectangle; both walls that way get the number */
   function typeSide(w, i, title, run) {
     const pts = G.ccw(w.b.pts), e = G.edge(pts, i), house = w.kind === 'house';
-    pad({ run, dim: () => dimSide(A.block(w.id) || w, i), usual: house ? [2000, 40000] : w.k.room ? [1000, 30000] : null, usualName: house ? 'a wall of the house' : 'a wall of a room or a staircase headroom', title: (title || (w.ins ? (i === 0 ? 'Inside length' : 'Inside width') : i === 0 ? 'Length' : 'Width')) + ' of ' + RP.plan.theName(w.label), sub: (w.ins ? 'Inside the parapet, along the ' : 'Along the ') + PL.wallsName(w, [i, i + 2]).replace(/walls$/, w.k.room ? 'walls' : 'sides') + '.', value: Math.round(e.len), min: 50, max: 300000,
+    pad({ run, known: known(w, 'e' + i), dim: () => dimSide(A.block(w.id) || w, i), usual: house ? [2000, 40000] : w.k.room ? [1000, 30000] : null, usualName: house ? 'a wall of the house' : 'a wall of a room or a staircase headroom', title: title ? title + ' of ' + PL.theName(w.label) : PL.sizeOf(w, i), sub: (w.ins ? 'Inside the parapet, along the ' : 'Along the ') + PL.wallsName(w, [i, i + 2]).replace(/walls$/, w.k.room ? 'walls' : 'sides') + '.', value: Math.round(e.len), min: 50, max: 300000,
       link: () => restLink(w, i, run),
       check: fitCheck(w, Math.round(e.len), (x, p, v) => sized(w, x, p, i, v)),
       onDone: (v) => setBlock(w.id, (x, p) => {
@@ -1231,12 +1236,12 @@
   }
   /* 7.0.0 (the first improvement round): a person on the roof cannot tape how deep an upper floor is, it stands on the rest of the roof. He tapes what is left before it: from the opposite wall. Its depth follows */
   function restLink(w, i, run) {
-    const x = w.b; if (w.kind !== 'part' || x.along == null || !PL.isRect(x.pts)) return null;
+    const x = w.b; if (!(w.kind === 'part' || w.k.slab) || x.along == null || !PL.isRect(x.pts)) return null;
     const d0 = PL.gapTo(A.state.res.W, w, x.along), o = d0 && across(w, { i: x.along, e: d0.e }), e = G.edge(G.ccw(x.pts), i);
     if (!o || typeof o.i !== 'number' || Math.abs(e.d[0] * d0.e.n[0] + e.d[1] * d0.e.n[1]) < 0.9) return null;
     const P = PL.refOf(A.state.res.W, w), name = 'From ' + PL.sideName(o, P) + ' to ' + PL.theName(w.label);
     return { text: '', label: 'From ' + PL.sideName(o, P), run: (api) => {
-      pad({ run: run ? Object.assign({}, run, { name, how: '', link: null }) : null, dim: () => { const y = A.block(w.id) || w, g = PL.gapTo(A.state.res.W, y, o.i); return g && dimDist(y, { i: o.i, d: g.d, e: g.e, inside: true }); }, title: name, value: Math.max(0, o.d), min: 0, max: Math.round(o.d + e.len - 1000),
+      pad({ run: run ? Object.assign({}, run, { name, how: '', link: null }) : null, known: known(w, 'e' + i), dim: () => { const y = A.block(w.id) || w, g = PL.gapTo(A.state.res.W, y, o.i); return g && dimDist(y, { i: o.i, d: g.d, e: g.e, inside: true }); }, title: name, value: Math.max(0, o.d), min: 0, max: Math.round(o.d + e.len - 1000),
         check: fitCheck(w, Math.max(0, o.d), (y, p, v) => sized(w, y, p, i, e.len + o.d - v)),
         onDone: (v) => setBlock(w.id, (y, p) => { sized(w, y, p, i, e.len + o.d - v); y.m = Object.assign({}, y.m, { ['e' + i]: 1, ['e' + (i + 2)]: 1 }); }, run && run.then ? { after: run.then } : undefined) });
       setTimeout(() => api.close(), 0);
@@ -1245,7 +1250,7 @@
   /* 7.0.0: side i of a rectangle at its new length. A thing on a roof grows away from the two walls it is measured from (a headroom in a corner stays in it, its true size is never
      refused there); 6.11: what stands on it keeps its distances from its walls */
   function sized(w, x, p, i, v) {
-    const old = x.pts.map((q) => q.slice()), held = w.kind === 'part' && x.along != null ? alongHeld(w, x) : PL.heldBy(A.state.res.W, w);
+    const old = x.pts.map((q) => q.slice()), held = (w.kind === 'part' || w.k.slab) && x.along != null ? alongHeld(w, x) : PL.heldBy(A.state.res.W, w);
     x.pts = PL.edgeLenPts(x.pts, i, v);
     if (w.k.room) PL.followWalls(p, x.id, old);
     if (held.length) PL.holdTo(p, A.S, x.id, held);
@@ -1258,7 +1263,7 @@
   function typeWalls(w, i) {
     const e = G.edge(G.ccw(w.b.pts), i), we = G.edge(PL.wallsOf(w), i), delta = we.len - e.len;
     const set = (x, p, v) => sized(w, x, p, i, v - delta);
-    pad({ title: (i === 0 ? 'Length' : 'Width') + ' of the walls of ' + RP.plan.theName(w.label), sub: 'Outside to outside. Inside the parapet: ' + (delta >= 0 ? U.mm(delta) + ' less.' : U.mm(-delta) + ' more.'), value: Math.round(we.len), min: 50 + Math.max(0, Math.ceil(delta)), max: 300000,
+    pad({ known: known(w, 'e' + i), title: (i === 0 ? 'Length' : 'Width') + ' of the walls of ' + RP.plan.theName(w.label), sub: 'Outside to outside. Inside the parapet: ' + (delta >= 0 ? U.mm(delta) + ' less.' : U.mm(-delta) + ' more.'), value: Math.round(we.len), min: 50 + Math.max(0, Math.ceil(delta)), max: 300000,
       check: fitCheck(w, Math.round(we.len), set),
       onDone: (v) => setBlock(w.id, (x, p) => { set(x, p, v); x.m = Object.assign({}, x.m, { ['e' + i]: 1, ['e' + (i + 2)]: 1, walls: 1 }); }) });
   }
@@ -1287,16 +1292,18 @@
     }, run && run.then ? { after: run.then } : undefined),
     // in a run: a height from the phone goes on to the next number; the tool closed without one brings this pad back
     onCancel: run ? () => { const b = A.block(id); if (b) typeHeight(b, run); else if (run.stop) run.stop(); } : null });
-    pad({ run, dim: () => dimHeight(now()), usual: w.kind === 'mumty' || w.kind === 'room' ? [1800, 3600] : null, usualName: 'a ' + RP.plan.low(w.label), title: 'Height of ' + PL.theName(w.label), value: w.h, min: 50, max: 200000, presets, grid: !!k.floors,
+    pad({ run, known: known(w, 'h'), dim: () => dimHeight(now()), usual: w.kind === 'mumty' || w.kind === 'room' ? [1800, 3600] : null, usualName: 'a ' + RP.plan.low(w.label), title: 'Height of ' + PL.theName(w.label), value: w.h, min: 50, max: 200000, presets, grid: !!k.floors,
       sub: k.floors ? null : 'Base to top' + (w.shape === 'prism' && k.room ? ', without the parapet.' : '.'),
       valueOf: k.floors ? () => now().h : null,
       link: k.floors ? () => ({ text: 'Floor height ' + U.mm(fh()) + (now().b.floorH ? ', this building only' : ''), label: 'Change', short: 'Floor ' + U.mm(fh()), run: (api) => floorHere(id, api) }) : null,
       extra: { label: 'Measure with the phone', icon: 'camera', run: measure },
-      onDone: (v) => setBlock(id, (x, p) => {
+      onDone: (v, by) => setBlock(id, (x, p) => {
         if (v < 0) { x.floors = -v; delete x.h; x.how = 'floors'; x.m = Object.assign({}, x.m); delete x.m.h; return; }
-        delete x.floors; x.h = v; x.m = Object.assign({}, x.m, { h: 1 }); delete x.usual; if (!w.own) x.how = 'typed';
+        // (the chip Standard is the standard height, not a measurement)
+        const std = !!(by && by.preset), mark = (y) => { y.h = v; y.m = Object.assign({}, y.m, { h: 1 }); if (std) delete y.m.h; };
+        delete x.floors; mark(x); delete x.usual; if (!w.own) { if (std) delete x.how; else x.how = 'typed'; }
         // 7.0.0: columns placed as a grid have one height
-        for (const m of PL.mates(p, id)) { const y = p.blocks.find((q) => q.id === m); y.h = v; y.m = Object.assign({}, y.m, { h: 1 }); }
+        for (const m of PL.mates(p, id)) mark(p.blocks.find((q) => q.id === m));
       }, run && run.then ? { after: run.then } : undefined) });
   }
   /* 7.0.0 (the second improvement round): how high a tree, a palm, a tower or a pole beside the house is. A person on the roof sees how far it rises over the roof; the pad asked its height and did not say from
@@ -1307,22 +1314,33 @@
   function groundHeight(w, run, way) {
     const id = w.id, b = w.b, now = () => A.block(id) || w, top = () => A.state.res.W.house.top, after = run && run.then ? { after: run.then } : undefined;
     const ground = way ? way === 'ground' : b.over == null && !!(b.m && b.m.h), name = cap(PL.low(w.label)) + (ground ? ' from the ground' : ' above this roof'), usual = (b.form && PL.TREES[b.form] && PL.TREES[b.form].h) || w.k.h;
-    const set = (v, how, gr) => setBlock(id, (x, p) => { delete x.floors; delete x.above; if (gr) { delete x.over; x.h = Math.round(v); } else { x.over = Math.round(v); PL.syncAbove(p, A.S); } x.how = how; x.m = Object.assign({}, x.m, { h: 1 }); delete x.usual; }, after);
-    pad({ run: run ? Object.assign({}, run, { name }) : null, title: name, sub: ground ? 'Ground to its top.' : 'Roof surface to its top. Below the roof: minus.', signed: !ground, value: Math.round(ground ? now().h : now().z1 - top()), min: ground ? 50 : 50 - top(), max: 200000,
+    const set = (v, how, gr) => setBlock(id, (x, p) => { delete x.floors; delete x.above; if (gr) { delete x.over; x.h = Math.round(v); } else { x.over = Math.round(v); PL.syncAbove(p, A.S); } x.m = Object.assign({}, x.m, { h: 1 }); if (how) x.how = how; else { delete x.how; delete x.m.h; } delete x.usual; }, after);
+    pad({ known: known(w, 'h'), run: run ? Object.assign({}, run, { name }) : null, title: name, sub: ground ? 'Ground to its top.' : 'Roof surface to its top. Below the roof: minus.', signed: !ground, value: Math.round(ground ? now().h : now().z1 - top()), min: ground ? 50 : 50 - top(), max: 200000,
       dim: () => { const x = now(), v = nearestTo(ringOf(x), camXY()); return { a: [v[0], v[1], ground ? x.base : top()], b: [v[0], v[1], x.z1], frame: frameOf(x) }; },
       presets: ground && usual ? [{ label: 'Standard \u00b7 ' + U.mm(usual), value: usual }] : null,
       link: () => ({ text: '', label: ground ? 'Above this roof' : 'From the ground', run: (api) => { groundHeight(now(), run, ground ? 'roof' : 'ground'); setTimeout(() => api.close(), 0); } }),
       extra: { label: 'Measure with the phone', icon: 'camera', run: () => RP.tools.height({ kind: 'far', title: 'Height of ' + PL.theName(w.label), distance: distanceTo(w), onDone: (v) => set(v, 'phone'), onCancel: run ? () => { const x = A.block(id); if (x) groundHeight(x, run, way); else if (run.stop) run.stop(); } : null }) },
-      onDone: (v) => set(v, 'typed', ground) });
+      onDone: (v, by) => set(v, by && by.preset ? null : 'typed', ground) });
   }
+  /* 7.0.0 (the second improvement round: the pad took a typed height for the roof slab and put a parapet of 900 on it, the camera measured the top; neither said so): one meaning, the top of its parapet over
+     our roof, by its name, by the line on the model and in the number. The height of the parapet stands beside the floors; the slab follows from both */
   function aboveHeight(w, run) {
-    const id = w.id, now = () => A.block(id) || w, H = () => A.state.res.W.house, after = run && run.then ? { after: run.then } : undefined;
-    const over = (v, how) => setBlock(id, (x, p) => { delete x.above; x.over = Math.round(v); x.how = how; x.m = Object.assign({}, x.m, { h: 1 }); PL.syncAbove(p, A.S); }, after);
-    pad({ run, signed: true, title: 'Height of ' + PL.theName(w.label), sub: 'Above this roof. Below it: minus.', value: Math.round(now().z1 - H().top), min: -H().top, max: 200000, grid: true,
-      dim: () => { const x = now(), t = H().top, v = nearestTo(ringOf(x), camXY()); return { a: [v[0], v[1], t], b: [v[0], v[1], x.z1], frame: frameOf(x) }; },
-      presets: [[0, 'Same'], [1, '+1 floor'], [2, '+2'], [3, '+3'], [4, '+4']].map(([n, label]) => ({ label, value: 'f' + n, on: b0(now()) === n })),
-      extra: { label: 'Measure with the phone', icon: 'camera', run: () => RP.tools.height({ kind: 'far', title: 'Height of ' + PL.theName(w.label), distance: distanceTo(w), onDone: (v) => over(v - (w.par ? w.par.h : 0), 'phone'), onCancel: run ? () => { const x = A.block(id); if (x) aboveHeight(x, run); else if (run.stop) run.stop(); } : null }) },
+    const id = w.id, now = () => A.block(id) || w, H = () => A.state.res.W.house, after = run && run.then ? { after: run.then } : undefined, par = (x) => (x.par ? x.par.h : 0), name = 'Top of ' + PL.bareName(w.label) + ' above roof';
+    const over = (v, how) => setBlock(id, (x, p) => { delete x.above; x.over = Math.round(v - par(now())); x.how = how; x.m = Object.assign({}, x.m, { h: 1 }); PL.syncAbove(p, A.S); }, after);
+    pad({ run: run ? Object.assign({}, run, { name }) : null, known: known(w, 'h'), signed: true, title: name, sub: 'This roof to the top of its parapet. Below this roof: minus.', value: PL.topOver(now(), H()), min: -H().top, max: 200000, grid: true,
+      valueOf: () => PL.topOver(now(), H()),
+      dim: () => { const x = now(), t = H().top, v = nearestTo(ringOf(x), camXY()), z = x.z1 + par(x); return { a: [v[0], v[1], t], b: [v[0], v[1], z], frame: frameOf(x), body: frameOf(x) }; },
+      presets: () => [[0, 'Same'], [1, '+1 floor'], [2, '+2'], [3, '+3'], [4, '+4']].map(([n, label]) => ({ label, value: 'f' + n, on: b0(now()) === n })),
+      link: () => ({ text: 'Its parapet: ' + U.mm(par(now())), label: 'Change', short: 'Parapet ' + U.mm(par(now())), run: (api) => theirParapet(id, api) }),
+      extra: { label: 'Measure with the phone', icon: 'camera', run: () => RP.tools.height({ kind: 'far', title: 'Height of ' + PL.theName(w.label), distance: distanceTo(w), onDone: (v) => over(v, 'phone'), onCancel: run ? () => { const x = A.block(id); if (x) aboveHeight(x, run); else if (run.stop) run.stop(); } : null }) },
       onDone: (v) => { if (typeof v === 'string') setBlock(id, (x, p) => { x.above = Number(v.slice(1)); delete x.over; x.how = 'floors'; x.m = Object.assign({}, x.m); delete x.m.h; PL.syncAbove(p, A.S); }, after); else over(v, 'typed'); } });
+  }
+  /* the parapet of a building beside the house. A top that was measured stays where it is: the slab under it moves */
+  function theirParapet(id, back) {
+    const w = A.block(id); if (!w) return;
+    const had = w.par ? w.par.h : 0;
+    pad({ back, title: 'Parapet of ' + PL.theName(w.label), sub: 'Its roof to the top of its parapet. 0: no parapet.', value: had, min: 0, max: 3000, usual: [0, 1800], usualName: 'a parapet height', presets: [['None', 0], ['600', 600], ['900', 900], ['1,050', 1050]].map(([label, value]) => ({ label, value, on: had === value })), grid: true,
+      onDone: (v) => setBlock(id, (x, p) => { x.par = v ? Object.assign({ t: A.S.parapetT }, x.par || {}, { h: v }) : null; if (x.over != null) x.over = Math.round(x.over + had - v); x.m = Object.assign({}, x.m, { par: 1 }); PL.syncAbove(p, A.S); }) });
   }
   const b0 = (w) => (w.b.over == null ? w.b.above : null);
   /* the floor height of one building: the plan's, or its own (a neighbour built higher, say) */
@@ -1349,8 +1367,8 @@
     const W = A.state.res.W, m = w.b.m || {};
     if (!w.parent && w.k.group === 'around' && w.kind !== 'neighbour' && W.house) {
       const fh = PL.fromHouse(W, w);
-      cells.push(cell('Distance from the house', lenM(fh.d), () => distancePad(w, fh), m.pos ? '' : 'ask'));
-      cells.push(cell('Direction from the house', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) }), h('small', { text: 'from north' })), () => directionSheet(w, fh), m.pos ? '' : 'ask'));
+      cells.push(cell('Distance from the house', lenM(fh.d), () => distancePad(w, fh), known(w, 'fd') ? '' : 'ask'));
+      cells.push(cell('Direction from the house', h('span', { class: 'ln' }, h('b', { class: 'num', text: Math.round(fh.bearing) + '° ' + RP.sun.compass(fh.bearing) }), h('small', { text: 'from north' })), () => directionSheet(w, fh), known(w, 'fb') ? '' : 'ask'));
       return;
     }
     for (const d of PL.wallDists(W, w)) cells.push(lenCell(PL.sideCell(d, PL.refOf(W, w)), Math.max(0, d.d), !!m.pos || (m.at || []).includes(d.i), () => typeDist(w, d)));
@@ -1365,7 +1383,7 @@
   const howLink = () => ({ text: 'Tape, laser or Google Maps', label: 'How to measure', run: (api) => { api.close(); RP.trainui.measure(); } });
   function distancePad(w, fh, run) {
     const t = RP.plan.low(w.label);
-    pad({ run, dim: () => dimGap(A.block(w.id) || w), title: PL.farName(w.label), sub: 'Shortest gap from the outer wall', unit: 'm', value: fh.d, min: 0, max: 500000, link: howLink, onDone: (v) => { placeFromHouse(w, v, fh.bearing); if (run && run.then) RP.ui.later(run.then, 120); } });
+    pad({ run, known: known(w, 'fd'), dim: () => dimGap(A.block(w.id) || w), title: PL.farName(w.label), sub: 'Shortest gap from the outer wall', unit: 'm', value: fh.d, min: 0, max: 500000, link: howLink, onDone: (v) => { placeFromHouse(w, v, fh.bearing); if (run && run.then) RP.ui.later(run.then, 120); } });
   }
   function directionSheet(w, fh, run) {
     const pts = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
@@ -1392,7 +1410,7 @@
       if (d.inside && PL.holdTo(p, A.S, w.id, [{ i: d.i, d: v }].concat(o ? [o] : []))) return;
       const n = d.inside ? [-d.e.n[0], -d.e.n[1]] : d.e.n; PL.moveBy(p, [w.id].concat(PL.descendants(p, w.id)), n[0] * (v - d.d), n[1] * (v - d.d));
     };
-    pad({ run, dim: () => dimDist(w, d), title: fromTo(w, d), sub: d.line ? 'End of the area in use to its nearest side.' : d.inside ? null : 'Wall of the house to its nearest side.', value: Math.max(0, d.d), min: 0, max: 100000,
+    pad({ run, known: known(w, d.i), dim: () => dimDist(w, d), title: fromTo(w, d), sub: d.line ? 'End of the area in use to its nearest side.' : d.inside ? null : 'Wall of the house to its nearest side.', value: Math.max(0, d.d), min: 0, max: 100000,
       link: d.inside ? () => { const o = across(w, d); return o ? { text: '', label: 'From ' + PL.sideName(o, PL.refOf(A.state.res.W, w)), run: (api) => { typeDist(A.block(w.id) || w, o, run ? Object.assign({}, run, { name: fromTo(w, o) }) : null); setTimeout(() => api.close(), 0); } } : null; } : null,
       check: fitCheck(w, Math.max(0, Math.round(d.d)), (x, p, v) => put(p, v)),
       onDone: (v) => {
@@ -1567,7 +1585,7 @@
         else { c.cx = Math.round(c.cx + shift[0]); c.cy = Math.round(c.cy + shift[1]); }
         // 7.0.0: the sizes of a copy are those that were measured, its place is not: it stood as measured, and a copy of the building at a side went back into the first one (b.side)
         // (in a row along a wall it is as far from that wall as the first one)
-        if (oldId === w.id) { id = newId; if (c.m) { c.m = Object.assign({}, c.m); delete c.m.pos; delete c.m.at; if (row != null) c.m.at = [row]; } delete c.side; delete c.dir; }
+        if (oldId === w.id) { id = newId; if (c.m) { c.m = Object.assign({}, c.m); delete c.m.pos; delete c.m.at; delete c.m.fd; delete c.m.fb; if (row != null) c.m.at = [row]; } delete c.side; delete c.dir; }
       }
       for (const t of p.tables.filter((x) => ids.includes(x.on) && x.ours === false)) {
         const c = PL.clone(t); c.id = PL.newId(p, 't'); c.on = map.get(t.on); c.cx = Math.round(c.cx + shift[0]); c.cy = Math.round(c.cy + shift[1]); p.tables.push(c);

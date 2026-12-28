@@ -5,7 +5,7 @@ const flow = async (T, KIT) => {
   const { p, wait } = T, { ok } = KIT;
   const ev = (f, a) => p.evaluate(f, a);
   const pad = () => p.waitForFunction(() => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); return s && !document.querySelector('.sheet.kpad:not(.in)') && !RP.ui.typing(); }, null, { timeout: 60000 }).then(() => wait(120));
-  const press = (l) => ev((l) => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); for (const k of l) [...s.querySelectorAll('.kp-k')].find((x) => x.dataset.key === k).click(); }, l);
+  const press = (l) => ev((l) => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); for (const k of l) ([...s.querySelectorAll('.kp-k')].find((x) => x.dataset.key === k) || [...s.querySelectorAll('.kp-k')].find((x) => k === 'skip' && x.dataset.key === 'done')).click(); }, l);   // (skip: on without a number, by Skip or by Next)
   const num = async (v) => { await pad(); await press(String(v).split('').concat('done')); await wait(320); };
   const over = () => p.waitForFunction(() => !document.querySelector('.sheet.kpad') && !RP.ui.typing(), null, { timeout: 60000 });
   const calm = () => p.waitForFunction(() => { const s = RP.app.state; return s.res && !s.busy && !s.layDue && !s.better && !(RP.cam.gliding && RP.cam.gliding()) && !document.getElementById('edit').classList.contains('asking'); }, null, { timeout: 90000 }).then(() => wait(250));

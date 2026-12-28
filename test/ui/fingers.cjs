@@ -118,10 +118,10 @@ async function session(browser, fn, name) {
        what is done with a thing that is picked, in the bar beside it on the model: turn90, move, copy, delete */
     add: async (kind, o) => { await p.evaluate(([k, o]) => { RP.app.select(null); if (RP.app.state.tab !== 'build') RP.app.setTab('build'); RP.build.addHere(k, o || undefined); }, [kind, o || null]); await wait(700); },
     act: async (key) => { await p.locator('#view .ad-q [data-act="' + key + '"]').click(); },
-    // a number on the pad that is open, by its keys and Next (or Done on the last one); null: Skip
+    // a number on the pad that is open, by its keys and Next (or Done on the last one); null: on without a number (Next leaves a grey one as not measured, 7.0.0)
     num: async (v) => {
       await p.waitForFunction(() => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); return s && !document.querySelector('.sheet.kpad:not(.in)') && !RP.ui.typing(); }, null, { timeout: 60000 });
-      await p.evaluate((l) => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); for (const k of l) [...s.querySelectorAll('.kp-k')].find((x) => x.dataset.key === k).click(); }, v == null ? ['skip'] : String(v).split('').concat('done')); await wait(320);
+      await p.evaluate((l) => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); for (const k of l) ([...s.querySelectorAll('.kp-k')].find((x) => x.dataset.key === k) || [...s.querySelectorAll('.kp-k')].find((x) => k === 'skip' && x.dataset.key === 'done')).click(); }, v == null ? ['skip'] : String(v).split('').concat('done')); await wait(320);
     },
     /* 7.0.0: a new plan without a lead, through its own screens from Home: the name, the city as it stands, a concrete roof by its four numbers (front, side, parapet, facing; null: left
        as it is). It ends on the second step; o.panels: on the Solar tab with its panels laid out */
@@ -1275,7 +1275,7 @@ async function build631(T) {
   ok('Back from its number pad comes back to the Roof edge sheet too', (await sheets()).join() === 'Roof edge', await sheets());
   await p.evaluate(() => RoofApp.back()); await wait(400);
   const s2 = await st();
-  ok('and Back from the sheet comes back to the house card, still picked', !(await sheets()).length && s2.sel && s2.sel.id === house && await p.evaluate(() => /Inside length/.test(document.getElementById('tray').textContent)), [await sheets(), s2.sel]);
+  ok('and Back from the sheet comes back to the house card, still picked', !(await sheets()).length && s2.sel && s2.sel.id === house && await p.evaluate(() => /Front/.test(document.getElementById('tray').textContent)), [await sheets(), s2.sel]);
   await T.cell('Sunshade').click(); await wait(500);
   await p.locator('.sheet.in .kv', { hasText: 'Projection' }).first().click(); await wait(500);
   await T.press(['4', '5', '0']); await wait(300);
@@ -1532,7 +1532,7 @@ async function build611(T) {
   // the house card: its sizes first (6.14.2), its facing, its roof edge, then the outline
   await pick(ids.house);
   let r = await rows();
-  ok('the house card: the inside length and width and the height, House facing, Roof edge, Sunshade and Roof type; the look and the outline last (6.14.2, 7.0.0)', r.join() === 'Inside length,Inside width,Height · G+1,House facing,edge,Sunshade,Roof type,Adjoining road,Panels on top,appear,outline', r);
+  ok('the house card: the inside length and width and the height, House facing, Roof edge, Sunshade and Roof type; the look and the outline last (6.14.2, 7.0.0)', r.join() === 'Front,Side,Height · G+1,House facing,edge,Sunshade,Roof type,Adjoining road,Panels on top,appear,outline', r);
   ok('Edit corners and Redraw outline in sight, not in the action row', await p.locator('.cd[data-row="outline"] [data-pick="corners"]').count() === 1 && await p.locator('.cd[data-row="outline"] [data-pick="redraw"]').count() === 1 && await p.locator('.acts2 .chip', { hasText: 'Redraw' }).count() === 0);
   ok('the house card has Appearance, walls and roof floor in one row (7.0.0)', await p.locator('.cards .cd[data-row="appear"]').count() === 1);
   // 6.14: the house, locked in place, has no dots or arrow to catch a stray finger; 6.14.1: its walls are numbered only
@@ -1939,11 +1939,11 @@ async function build614(T) {
   await p.evaluate((x) => { RP.app.setTab('build'); RP.app.select({ kind: 'block', id: x }); }, hid); await wait(600);
   const cells = await p.evaluate(() => [...document.querySelectorAll('.cards > .cd, .cards > .tri > .cd')].map((c) => (c.querySelector('small') || {}).textContent + '=' + ((c.querySelector('b') || {}).textContent || '')));
   const out = await p.evaluate(() => { const w = RP.app.state.res.W.house; return { ins: w.ins, poly: w.bb.map(Math.round), plan: RP.app.state.plan.inside }; });
-  ok('the sample house: its roof measured inside the parapet (7,700 × 11,700), its walls where they stood', out.ins && out.plan && out.poly.join() === '0,0,8000,12000' && cells.some((c) => /^Inside length=7,700/.test(c)) && cells.some((c) => /^Inside width=11,700/.test(c)), [cells, out]);
+  ok('the sample house: its roof measured inside the parapet (7,700 × 11,700), its walls where they stood', out.ins && out.plan && out.poly.join() === '0,0,8000,12000' && cells.some((c) => /^Front=7,700/.test(c)) && cells.some((c) => /^Side=11,700/.test(c)), [cells, out]);
   const outline = await p.locator('.cd[data-row="outline"]').innerText();
   ok('the outline row gives the area inside the parapet', /90\.1 m² inside/.test(outline), outline);
   // the inside width typed on the pad says where it is measured
-  await p.locator('.cards .cd', { hasText: 'Inside width' }).first().click(); await wait(500);
+  await p.locator('.cards .cd', { hasText: /^Side/ }).first().click(); await wait(500);
   const sub = await p.evaluate(() => (document.querySelector('.kp .kp-sub, .sheet.in .kp-sub, .kp-head p') || {}).textContent || document.body.innerText);
   ok('its pad: inside the parapet, from wall to wall', /Inside the parapet, along the right and left walls/.test(sub));
   await p.evaluate(() => RP.ui.back()); await wait(400);
@@ -4040,17 +4040,17 @@ async function build6174(T) {
   a = await padNow();
   // (7.0.0: the chips of the floors stand in the second line of the head; the place in the run beside the name then)
   ok('the first number of all that are not measured', a.title === 'Height of the right neighbour 1 of ' + p0.n && a.over <= 2, a);
-  ok('the run\'s keys: Skip, Next two rows high with the name of the number that follows, 00, 0 and Done', a.keys === '7 8 9 del 4 5 6 skip 1 2 3 done 00 0 stop' && a.go === 'Next' && a.next.length > 8 && a.tall >= 1.9 && a.nextFits, a);
+  ok('the run\'s keys: Confirm for a number not measured (7.0.0), Next two rows high with the name of the number that follows, 00, 0 and Done', a.keys === '7 8 9 del 4 5 6 ok 1 2 3 done 00 0 stop' && a.go === 'Next' && a.next.length > 8 && a.tall >= 1.9 && a.nextFits, a);
   ok('the dimension of the first number is on the model', a.dim && a.tag === a.num.replace(/ mm$/, '') && a.tagIn && a.handles === 0, a);
   // a touch on the model does not end a run
   const vb2 = await p.locator('#view').boundingBox();
   await p.mouse.click(vb2.x + 60, vb2.y + 120); await wait(500);
   ok('in a run a touch on the model does not close the pad', !!(await padNow()));
   const nextName = a.next;
-  await keyTap('skip'); await wait(400); await padOpen();
+  await keyTap('done'); await wait(400); await padOpen();
   b = await padNow();
   s = await pending();
-  ok('Skip leaves the number as it is and opens the next: the one the Next key named', b.title === nextName && /^2 of /.test(b.sub) && s.n === p0.n && s.keys.join() === p0.keys.join(), { b, n: s.n });
+  ok('Next on a number nobody typed leaves it not measured and opens the next: the one its key named (7.0.0)', b.title === nextName && /^2 of /.test(b.sub) && s.n === p0.n && s.keys.join() === p0.keys.join(), { b, n: s.n });
   ok('a gap from the house: drawn from the wall it is taken from, with that wall\'s number', b.dim && b.wall && /^[1-9]$/.test(b.wn), b);
   for (const k of ['2', '5', '00']) await keyTap(k);
   await wait(250);
@@ -4080,7 +4080,7 @@ async function build6174(T) {
   await runAll(order);
   // on to the first height counted in floors (the order of the list follows what was entered)
   let skips = 0;
-  for (; skips < 12; skips++) { a = await padNow(); if (await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kp-pre .chip')].some((x) => x.textContent.trim() === 'G+3'))) break; await keyTap('skip'); await wait(400); await padOpen(); }
+  for (; skips < 12; skips++) { a = await padNow(); if (await p.evaluate(() => [...document.querySelectorAll('.sheet.in .kp-pre .chip')].some((x) => x.textContent.trim() === 'G+3'))) break; await keyTap('done'); await wait(400); await padOpen(); }
   s = await p.evaluate(() => { const k = document.querySelector('.sheet.in .kp-pre.grid .kp-lk'), l = document.querySelector('.sheet.in .kp-link'); return { short: k ? k.textContent : '', line: !!l }; });
   ok('the floor height stands beside the chips of the floors, one line less', /^Height of /.test(a.title) && s.short === 'Floor 3,200' && !s.line, { s, title: a.title });
   const tall = a.title.replace(/^Height of /, '').replace(/ \d+ of \d+$/, '');

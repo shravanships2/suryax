@@ -181,7 +181,8 @@
     // and where the size stands, but in more shade than a turn costs: the other walls make more on some roofs (that house in Pune: 780 units a panel towards the south, 797 towards the west)
     else if (!short() && r.cand && !r.early && !o.azs && plan.solar.facing !== 'south') {
       const { ways } = otherWays(plan, surfs, W), y = r.cand.y, g = r.list[0].g, f = (az) => SH.directionFactor(Math.round(g.tiltDeg * 10) / 10, G.norm360(W.faces - az), S.location), at = ways.length ? ways[0](r.list[0].t.on === surfs[0].id ? surfs[0] : surfs.find((s) => s.id === r.list[0].t.on)) : [];
-      if (at.length && Math.max(...at.map(f)) * y.full > made(y) * f(g.t.az || 0) * (1 + GAIN)) {
+      // (or where the tables stand over a wall that is shared with the house next door)
+      if (at.length && (y.over >= SO.SHARED || y.tight || Math.max(...at.map(f)) * y.full > made(y) * f(g.t.az || 0) * (1 + GAIN))) {
         // first the option that won, in wide steps; the others only where that makes more
         const better = (x) => x.cand && x.n >= r.n && worth(x.cand) > worth(r.cand) * (1 + GAIN);
         let x = await lay(ways[0], [], want, true, r.cand.mix);
@@ -357,7 +358,7 @@
           if (ctx.trace) ctx.trace.push({ sizes: mix.sizes.join(','), spare: mix.spare, sum: Math.round(made(got.year) * 1000) / 1000, full: Math.round(got.year.full * 1000) / 1000, dec: got.year.dec });
           // ctx.weigh (the Layout options sheet): every option is weighed, to be shown
           const w = rule(cands);
-          if (!ctx.weigh && !w.y.dec && made(w.y) >= w.y.full * (1 - NEAR)) { early = true; break; }
+          if (!ctx.weigh && !w.y.dec && w.y.over < SO.SHARED && !w.y.tight && made(w.y) >= w.y.full * (1 - NEAR)) { early = true; break; }
         } else if (r.n && (!part || r.n > part.n)) part = r;
         if (ctx.pause) { await ctx.pause(); if (ctx.cancelled()) return null; }
       }
@@ -390,7 +391,7 @@
   // the units of the house: ours and what the customer's old panels keep
   const made = (y) => y.sum + y.kept;
   // an empty slot counts as SLOT of a panel's year (about 40 units): a bigger table is not put up for a few units
-  const worth = (c) => made(c.y) - SLOT * c.mix.spare;
+  const worth = (c) => made(c.y) - SLOT * c.mix.spare - (c.y.over || 0) - (c.y.tight || 0) * TIGHT;
   const order = (a, b) => (a.y.dec ? 1 : 0) - (b.y.dec ? 1 : 0) || a.mix.spare - b.mix.spare || a.mix.sizes.length - b.mix.sizes.length || a.at - b.at;
 
   const sig = (placed) => placed.map((g) => (g.size || g.rows + 'x' + g.cols) + '@' + g.t.on + ',' + g.t.cx + ',' + g.t.cy + ',' + g.t.az).join(';');
@@ -520,6 +521,8 @@
   const HEATER = 4, FREE = 0.12, darkCost = (share) => (share <= FREE ? 0 : (HEATER * (Math.min(1, share) - FREE)) / (1 - FREE));
   // 7.0.0: a door of the staircase headroom that a table keeps from opening weighs as much: the family would stoop under the steel each time it goes up (an assumption, open points)
   const DOOR = 4;
+  // 7.0.0: a table whose steel or whose block has less than 20 mm of room beside it (SO.roomOf) goes in only where the tape was right to the mm: a quarter of a panel (Claude's number, open points)
+  const TIGHT = 0.25;
   async function search(plan, S, W, surfs, spec, count, placed, maps, ctx) {
     const found = [], like = spec.like || null, gd = ctx.any ? null : guard(W, S, placed, oldOn(W, ctx.theirs)), hs = SO.heaters(W, S), ds = ctx.any ? [] : SO.doors(W);
     const others = placed.concat(ctx.theirs || []);
@@ -578,7 +581,7 @@
           for (const h of hs) score -= darkCost(SO.darkOf(h, glass0, [cx - t0.cx, cy - t0.cy, dz]).share);
           for (const x of ds) if (SO.shuts(g, x)) score -= DOOR;
           score -= (dz / 1000) * 0.03 * n;
-          if (fit.walls) score -= 0.05 * fit.walls.length;      // glass over a wall only when the roof leaves no other place
+          score -= SO.wallCost(fit);      // glass over a wall only when the roof leaves no other place, over a shared one last
           score -= Math.hypot(su - centre[0], sv - centre[1]) / 1e6;
           return { t: g.t, score, fit, surf, su, sv, look, step: grid };
         };
@@ -717,8 +720,8 @@
     // 7.0.0: what our glass takes from a solar water heater of the customer
     let dark = 0;
     for (const h of SO.heaters(W, S)) dark += darkCost(gs.reduce((a, g) => a + SO.darkOf(h, g.panels).share, 0));
-    const shut = SO.doors(W).filter((x) => gs.some((g) => SO.shuts(g, x))).length;
-    return { sum, dec, kept, old: all, full: full + all, dark, shut, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) - dark - shut * DOOR };
+    const shut = SO.doors(W).filter((x) => gs.some((g) => SO.shuts(g, x))).length, over = gs.reduce((a, g) => a + SO.wallCost(g.fit), 0), tight = gs.filter((g) => SO.roomOf(g, W, SO.TAPE - 0.5)).length;
+    return { sum, dec, kept, old: all, full: full + all, dark, shut, over, tight, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) - dark - shut * DOOR - over - tight * TIGHT };
   }
 
   /* 6.16.0: each table in turn moved to the place where the system makes the most in a year, the others where they are.
@@ -761,11 +764,11 @@
      the same units a year (0.1%). list: as in refine; gives such a list, null when cancelled */
   // the table x as t, where it stands there no worse than now: over no wall more, before no door more, not lifted; null where it does not
   function putter(plan, S, W, x, others) {
-    const g = x.g, doors = SO.doors(W), shut = doors.filter((d) => SO.shuts(g, d)).length, walls = ((g.fit && g.fit.walls) || []).length;
+    const g = x.g, doors = SO.doors(W), shut = doors.filter((d) => SO.shuts(g, d)).length, walls = SO.wallCost(g.fit);
     return (t) => {
       const g1 = SO.shape(plan, t, W), fit = SO.fits(plan, g1, W, S, others);
       if (!fit.ok || (fit.out && fit.out.length) || (fit.near && fit.near.length) || (fit.sunless && fit.sunless.length)) return null;
-      if ((fit.dz || 0) > (g.dz || 0) + 0.5 || (fit.walls || []).length > walls || doors.filter((d) => SO.shuts(g1, d)).length > shut) return null;
+      if ((fit.dz || 0) > (g.dz || 0) + 0.5 || SO.wallCost(fit) > walls + 1e-6 || doors.filter((d) => SO.shuts(g1, d)).length > shut) return null;
       g1.fit = fit; g1.dz = fit.dz || 0; g1.panels = SO.panels(g1, g1.dz);
       return { t, g: g1, count: x.count, score: x.score };
     };

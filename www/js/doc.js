@@ -87,6 +87,8 @@
   function overhangText(res, none) {
     const out = [];
     for (const g of res.ours) for (const o of (g.fit && g.fit.out) || []) out.push(mm(o.mm) + ' mm past ' + wallAt(res.W.by.get(g.surf.root) || g.surf, o.i) + (res.ours.length > 1 ? ', ' + g.name : ''));
+    // 7.0.0: and what stands over a parapet without reaching past the house: "None" stood here of a table 150 mm over the wall shared with the neighbour
+    for (const g of res.ours) if (!((g.fit && g.fit.out) || []).length) for (const o of (g.fit && g.fit.walls) || []) out.push(mm(o.over) + ' mm over the parapet of ' + wallAt(g.surf, o.i) + (res.ours.length > 1 ? ', ' + g.name : ''));
     return out.length ? (none ? 'Overhang, ' : '') + out.join(', ') : none || 'None';
   }
   const panelText = (p) => { const x = K.panelById(A.S.panels, p.solar.panel); return (x ? x.make + ' ' + x.name + ', ' : '') + p.solar.watt + ' W'; };
@@ -580,7 +582,8 @@
   const sizeText = (w) => (w.round ? '⌀ ' + mm(w.b.d || 0) : mm(G.edge(w.body || w.poly, 0).len) + ' × ' + mm(G.edge(w.body || w.poly, 1).len)) + (w.shape === 'zone' || w.shape === 'hole' || !(w.h > 0) ? '' : ' × ' + mm(w.h) + ' h');
   /* what stands on our roof: not a balcony or a chajja on the outside of a wall (6.3), which is below
      the roof and not part of its layout */
-  const onRoof = (W, w) => w.own && w.id !== W.house.id && w.shape !== 'zone' && !w.b.att;
+  // (7.0.0: an area of stone or brick slab is: no column stands on it)
+  const onRoof = (W, w) => w.own && w.id !== W.house.id && (w.shape !== 'zone' || !!w.k.slab) && !w.b.att;
   /* 6.3.1: where each number goes. In its item, clear of the numbers already placed and of the things
      standing on it (the tank on the mumty hid the mumty's number); a small item crowded by another gets
      its number beside it, with a short line to it. Items with things on them are placed last. */
@@ -660,7 +663,8 @@
       : 'Roof area ' + (H.area / 1e6).toFixed(1) + ' m². ' + par + ' Lengths in mm, outside to outside.', y + 8);
     // 6.3.2: how near the site measurements are (Bharat, 8 Dec: "error margin upto 300 or 400mm")
     const tol = RP.link.toleranceOf(A.state.plan, S);
-    if (tol) { y = caption(ctx, 'All dimensions from the site survey, tolerance ±' + mm(tol) + ' mm.', y + 2); marks.tolerance = tol; }
+    // (7.0.0: only where that is true: R.surveyed)
+    if (tol && R.surveyed(A.state.plan, A.S, res)) { y = caption(ctx, 'Dimensions from the site survey, tolerance ±' + mm(tol) + ' mm.', y + 2); marks.tolerance = tol; }
     y += 12;
     const rowOf = (w, i) => {
       if (w.g) {
@@ -669,7 +673,7 @@
         const n = g.panels.filter((q) => !q.skip).length;
         return [{ tag: String(i + 1) }, 'Existing · ' + n + (n === 1 ? ' panel' : ' panels'), mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On ' + PL.theName(on.label) : ds.map((d) => wallIn(on, d.i) + ': ' + mm(Math.max(0, d.d))).join(', ')];
       }
-      return [{ tag: String(i + 1) }, w.label, sizeText(w), w.parent && w.parent !== H.id ? 'On ' + PL.theName(W.by.get(w.parent).label) : PL.wallDists(W, w).slice(0, 2).map((d) => wallIn(PL.refOf(W, w), d.i) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+      return [{ tag: String(i + 1) }, w.label, sizeText(w) + (w.k.slab ? ', no columns' : ''), w.parent && w.parent !== H.id ? 'On ' + PL.theName(W.by.get(w.parent).label) : PL.wallDists(W, w).slice(0, 2).map((d) => wallIn(PL.refOf(W, w), d.i) + ': ' + mm(Math.max(0, d.d))).join(', ')];
     };
     if (items.length) grid(ctx, MX, y, PW - 2 * MX, [{ t: 'No.', w: 0.08 }, { t: 'On the roof', w: 0.27 }, { t: 'Size (mm)', w: 0.33 }, { t: 'From the walls (mm)', w: 0.32 }],
       items.map(rowOf), { rh: Math.min(44, Math.floor((BOT - y - 50) / (items.length + 1))), px: 19 });
@@ -1065,7 +1069,7 @@
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
       ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not calculated'],
-      L ? ['Panels shaded, maximum on one day, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), L.state === 'ok' ? 'None all year' : L.n + ' of ' + res.count + ', ' + R.whenText(res.year)] : null,
+      L ? ['Panels shaded, maximum on one day, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), L.state === 'ok' ? 'None all year' : L.n + ' of ' + res.count + ', ' + L.when] : null,
       ['Panels shaded on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
     // (the days with any shade are in the main result by their dates, and head the annual analysis on the next page: no row of their own, the page is full)
     ].filter(Boolean)
@@ -1710,6 +1714,9 @@
   D.summary = function (p, res) {
     const g0 = res.ours[0], sh = res.shade, kit = p.solar.kit || K.KIT;
     const over = res.ours.some((g) => g.fit && g.fit.out && g.fit.out.length);
+    // 7.0.0 (the second improvement round: "Ready" became "Draft, 1 required" when a plan was opened and left untouched): while the year and the split of what is required are not worked out, the word of the
+    // last save stands where the design is the same; of a changed one nothing is said that is not known
+    const mark = RP.link ? RP.link.mark(p, A.S) : null, was = p.summary && mark && p.summary.mark === mark ? p.summary : null;
     return {
       kwp: Math.round(res.kwp * 100) / 100, panels: res.count, panel: panelText(p), structure: structureText(p, res, true),
       sets: res.ours.filter((g) => g.size).map((g) => setLabel(kit, g.size)).join(', ') || null,
@@ -1718,13 +1725,13 @@
       fits: res.ours.every((g) => !!(g.fit && g.fit.ok)), overhang: over ? overhangText(res) : null,
       units: res.units != null ? Math.round(res.units / 10) * 10 : null, score: sh ? Math.round(sh.score * 100) : null,
       // 7.0.0: the main line as the document and the message say it, and the most panels in shade on one day; not there until the year is worked out
-      ...(() => { const L = R.mainLine(p, A.S, res); return L && L.state !== 'wait' ? { shade: L.client, shaded: L.n } : {}; })(),
+      ...(() => { const L = R.mainLine(p, A.S, res); return L && L.state !== 'wait' ? { shade: L.client, shaded: L.n } : was && was.shade ? { shade: was.shade, shaded: was.shaded } : {}; })(),
       customer: p.site.customer || '', executive: p.site.executive || '',
       // 6.15.1 (G8): the plan's state for Home and for Arka: draft, measured (approved and changed after approval later)
       // 7.0.0: only what is required counts (when the split is worked out already; the plan is saved again with it otherwise by its next change)
-      ...(() => { try { const P = res.pending, t = P ? P.required : R.toMeasure(p, A.S, res), st = R.stateOf(p, A.S, res, t); return { state: st.key, to_measure: P ? P.n : t.reduce((a, x) => a + (x.n || 0), 0) }; } catch (e) { return {}; } })(),
+      ...(() => { try { const P = res.pending; if (!P && was && was.state) return { state: was.state, to_measure: was.to_measure }; const t = P ? P.required : R.toMeasure(p, A.S, res).filter((x) => /^(facing|walls|bare|open)$/.test(x.what)), st = R.stateOf(p, A.S, res, t); if (!P && st.key === 'measured') return {}; return { state: st.key, to_measure: P ? P.n : t.reduce((a, x) => a + (x.n || 0), 0) }; } catch (e) { return {}; } })(),
       // 6.20.0: the design as its link shows it: Home compares it with the design the customer has
-      ...(RP.link ? { mark: RP.link.mark(p, A.S) } : {}),
+      ...(mark ? { mark } : {}),
       // 6.11: the plan's own name, when a lead has several plans
       ...(p.site.title ? { title: p.site.title } : {}),
       // 6.8: from the Electrical layout, when it is on

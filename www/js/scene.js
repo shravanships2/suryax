@@ -1260,6 +1260,12 @@
       dish.rotateZ(Math.PI / 2);
       dish.translate((cx + tw.top / 2 + 200) / 1000, (z0 + H - tw.head) / 1000, -cy / 1000);
       add(mesh(dish, m.white));
+    } else if (w.shape === 'zone' && w.k.slab) {
+      // 7.0.0: a part of the roof of stone or brick slab, in its own material, flush with the roof; its joints run along the front wall as those of the roof
+      const kind = w.k.slab === 'brick' ? 'terracotta' : 'stone', g = flat(w.poly, w.base + 10), R = (W && w.root && W.by.get(w.root)) || w, p = R.inner && R.inner.length ? R.inner : R.poly || w.poly, e = G.edge(p, 0), U = g.attributes.uv, P3 = g.attributes.position;
+      for (let i = 0; i < U.count; i++) { const x = P3.getX(i) - e.a[0] / 1000, y = -P3.getZ(i) - e.a[1] / 1000; U.setXY(i, x * e.d[0] + y * e.d[1], y * e.d[0] - x * e.d[1]); }
+      add(mesh(g, mat('slab-' + kind, () => roofMat(kind)), false));
+      add(edges(g, m.edge));
     } else if (w.shape === 'zone') {
       const z = add(mesh(flat(w.poly, w.base + 8), m.zone, false));
       z.receiveShadow = false;

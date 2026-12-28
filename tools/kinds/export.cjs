@@ -28,7 +28,7 @@ const out = process.argv[2] || '/tmp/kinds', only = process.argv.slice(3), PORT 
         const T = window.THREE, add = T.Object3D.prototype.add, world = RP.plan.world;
         if (size) RP.plan.world = (pl, S) => { const b = pl.blocks[pl.blocks.length - 1]; Object.assign(b, size); if (size.l) b.pts = RP.geo.round(RP.geo.rect(...RP.geo.centroid(b.pts), size.l, RP.plan.KINDS[kind].w, 0)); return world(pl, S); };
         const house = (roof) => { const pl = RP.plan.newPlan(RP.app.S, { l: 3600, w: 2900, floors: 1, faces: 180, measured: true }), H = pl.blocks[0]; H.roof = roof; H.floorH = 1150; H.par = null; pl.site.open = true; return { W: world(pl, RP.app.S), ids: [H.id], opt: { pitch: 32 } }; };
-        let q; try { q = /^roof-/.test(kind) ? house(kind.slice(5)) : RP.thumbs.sceneOf(kind); } finally { RP.plan.world = world; }
+        let q; try { q = /^roof-/.test(kind) ? house(kind.slice(5)) : /^slab/.test(kind) ? house('concrete') : RP.thumbs.sceneOf(kind); } finally { RP.plan.world = world; }
         if (!q || !q.ids.length) return null;
         let grp = null;
         T.Object3D.prototype.add = function (...a) { if (this.isScene && a[0] && a[0].isGroup) grp = a[0]; return add.apply(this, a); };

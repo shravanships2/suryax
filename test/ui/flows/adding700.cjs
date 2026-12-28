@@ -8,7 +8,7 @@ const flow = async (T, KIT) => {
   const { p, wait } = T, { ok } = KIT;
   const ev = (f, a) => p.evaluate(f, a);
   const pad = () => p.waitForFunction(() => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); return s && !document.querySelector('.sheet.kpad:not(.in)') && !RP.ui.typing() && !document.getAnimations().some((a) => a instanceof CSSTransition && a.playState === 'running'); }, null, { timeout: 60000 });
-  const num = async (v) => { await pad(); await ev((l) => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); for (const k of l) [...s.querySelectorAll('.kp-k')].find((x) => x.dataset.key === k).click(); }, v == null ? ['skip'] : String(v).split('').concat('done')); await wait(320); };
+  const num = async (v) => { await pad(); await ev((l) => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); for (const k of l) ([...s.querySelectorAll('.kp-k')].find((x) => x.dataset.key === k) || [...s.querySelectorAll('.kp-k')].find((x) => k === 'skip' && x.dataset.key === 'done')).click(); }, v == null ? ['skip'] : String(v).split('').concat('done')); await wait(320); };
   const padOver = () => p.waitForFunction(() => !document.querySelector('.sheet.kpad') && !RP.ui.typing(), null, { timeout: 60000 });
   const title = () => ev(() => { const s = [...document.querySelectorAll('.sheet.in')].pop(), n = s && s.querySelector('h2'); return n ? n.textContent : ''; });
   const step = () => ev(() => { const b = document.querySelector('#tray [data-step].on'); return b ? b.textContent : ''; });

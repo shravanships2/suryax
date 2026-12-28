@@ -52,6 +52,8 @@
     shared: p.shared && p.shared.of === p.updated ? p.shared.at : null,
     lead: p.lead && p.lead.code ? p.lead.code : '', leadId: p.lead && p.lead.id ? p.lead.id : '',
     // 6.11: the plan's own name (several plans on one lead), its lead's name
+    // 7.0.0: when it was made, and its number among the plans of its lead (given once: by their last save "Plan 1" became "Plan 5" when it was changed)
+    created: p.created || '', no: p.site.no || 0,
     title: p.site.title || '', leadName: p.lead && p.lead.name ? p.lead.name : '',
   });
 

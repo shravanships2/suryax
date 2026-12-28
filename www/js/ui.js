@@ -218,7 +218,10 @@
        The head says its place ("3 of 23") and how the number stands now; the keys are Skip (this number stays as it
        is, the next opens), Next (kept, the next opens) and Done (kept, the run ends). Closing the pad ends the run.
      7.0.0, o.strip: the few numbers that belong together (Front, Side, Parapet, Facing) as cells in the place of the head, the one being entered marked, a tap goes to another:
-       a function giving [{ label, value, on, usual (a value nobody has typed: grey), go }]. o.fn: { label, icon, run } in the place of the key 00 (the phone's compass). */
+       a function giving [{ label, value, on, usual (a value nobody has typed: grey), go }]. o.fn: { label, icon, run } in the place of the key 00 (the phone's compass).
+     o.known (7.0.0, the second improvement round: a plan with three digits typed, all else by Next, was "Ready to send" and vouched for its measurements to the customer): false, the number shown is a
+       standard value, counted or where a finger put it; true, it was measured. A NUMBER NOBODY MEASURED STAYS ONE: Next and Done go on and leave it as it is. It is measured once it is typed, or
+       taken as it stands with the key Confirm. */
   const pads = new Set();   // the number pads that are open
   let lastUnit = 'mm', stands = null, keyAt = 0;
   const UNITS = [['mm', 'mm'], ['ft', 'ft in'], ['m', 'm']];
@@ -237,7 +240,7 @@
     if (o0.run && stands && stands.takes(o0)) return stands.load(o0);
     const isRun = !!o0.run, isStrip = !!o0.strip;
     let o = null, run = null, len = true, unit = null, raw = '', fresh = true, neg = false, artNow = null, unusualOk = null, gen = 0;
-    let api = null, kept = false, shut = false, ready = true, commit = null, timer = 0, noteT = 0, queue = [];
+    let api = null, kept = false, shut = false, ready = true, commit = null, timer = 0, noteT = 0, queue = [], moreWas = null;
     const disp = h('div', { class: 'kp-num num' }), conv = h('div', { class: 'kp-conv num' }), note = h('div', { class: 'kp-note' }), top = h('div', { class: 'kp-top' }), segEl = h('div', { class: 'seg kp-seg' });
     const above = h('div', { class: 'kp-above' }), askBox = h('div', { class: 'kp-ask', hidden: true }), keysEl = h('div', { class: 'kp' });
     const place = isRun && !isStrip ? h('div', { class: 'small' }) : null, row = place ? h('div', { class: 'kp-row2' }) : null, stripEl = isStrip ? h('div', { class: 'kp-strip', data: { ask: 'strip' } }) : null;
@@ -270,18 +273,25 @@
     /* 7.0.0 (the lead, 27 Dec: "+6,400 mm" ran under the camera button at 360 px): the number stands whole in its room, whatever its digits, its sign and its unit: made smaller by as much as it is too
        wide, once, not step by step */
     const fitNum = () => { disp.style.fontSize = ''; const room = disp.clientWidth, w = disp.scrollWidth; if (room > 0 && w > room) disp.style.fontSize = Math.floor((parseFloat(getComputedStyle(disp).fontSize) * room) / w * 2 - 0.5) / 2 + 'px'; };
+    // the number on the pad is nobody's measurement
+    const guess = () => o.known === false && fresh && !o._typed && o.value != null;
     const show = (rested) => {
+      // 7.0.0: 4000 on a pad in metres are millimetres ("At most 500 m" stood there): the pad goes over to them
+      if (len && unit === 'm' && !fresh && /^\d{3,}$/.test(raw) && o.max != null && Number(raw) * 1000 > o.max && Number(raw) <= o.max) { unit = 'mm'; drawSeg(); drawKeys(); }
       const t = raw ? raw : fresh ? startText() : '';
       const v = fresh ? o.value : parse();
       const sign = o.signed ? (neg ? '−' : v > 0 ? '+' : '') : '';
       // (a facing nobody has entered is not 0, which is north)
       const text = sign + (t ? showText(t) : o.prov && fresh ? '\u00a0' : len ? showText('0') : fresh && o.value == null ? 'Not set' : '0');
       if (disp.textContent !== text) disp.textContent = text;
-      disp.classList.toggle('dim', !raw);
+      disp.classList.toggle('dim', !raw && o.known !== true && !o._typed);
       disp.classList.toggle('lng', text.length > 9);
       if (text.length > 8) fitNum(); else disp.style.fontSize = '';   // (eight signs always fit: nothing to measure)
       const av = v != null && o.signed ? Math.abs(v) : v, as = o.signed && v < 0 ? '−' : '';
-      conv.textContent = len && v != null && isFinite(v) ? (unit === 'mm' ? '= ' + as + U.ft(av) + (av >= 1000 ? '  ·  ' + as + U.m(av) : '') : '= ' + as + U.mm(av) + ' mm') : '';
+      const not = guess(); conv.textContent = len && v != null && isFinite(v) ? (unit === 'mm' ? '= ' + as + U.ft(av) + (av >= 1000 && !not ? '  ·  ' + as + U.m(av) : '') : '= ' + as + U.mm(av) + ' mm') : '';
+      // (in the place of the metres, which say the same as the mm)
+      // (nor beside "1 of 3 · counted floors, ±500 mm")
+      if (not && !(run && run.says)) conv.appendChild(h('span', { class: 'no', text: (conv.textContent ? '  ·  ' : '') + 'not measured' }));
       let msg = o.hint || (len && unit === 'ft' ? "Feet, then ' and inches: 12'6 is 12 ft 6 in" : '');
       const bad = raw && (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max));
       // 7.0.0: a limit in the unit the number is typed in ("At most 5,00,000 mm" stood over a number in metres)
@@ -328,14 +338,15 @@
     };
     const no = () => { disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); };
     /* the number confirmed. end: Done in a run, the run ends with it */
-    const done = (end) => {
+    const done = (end, sure) => {
+      if (!sure && guess()) { leave(end); return; }
       let v = fresh ? (o.value != null ? o.value : null) : parse();
       if (!fresh && !raw && o.allowEmpty) v = null;
       else if (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max) || (!fresh && o.check && o.check(v))) { show(true); no(); return; }
       if (o.kind === 'int' && v != null) v = Math.round(v);
       // 6.15.1 (the sixth paper, G6): a number far from usual is asked about once before it is kept: Keep, or Change
       if (o.usual && v != null && !fresh && (v < o.usual[0] || v > o.usual[1]) && unusualOk !== v) { askUnusual(v, end); return; }
-      take(v, { unit, typed: !fresh || !!o._typed }, end);
+      take(v, { unit, typed: !fresh || !!o._typed || !!sure }, end);
     };
     const take = (v, meta, end) => {
       const q = o;
@@ -346,6 +357,8 @@
       api.close();
       q.onDone(v, meta);
     };
+    // the pad gone on from without a number: the one shown is still not measured
+    const leave = (end) => { const r = run; if (r && r.next && !end) { skip(); return; } if (r) { kept = true; if (end && r.stop) r.stop(); } api.close(); if (r && !end && r.skip) r.skip(); };
     // 6.17.4, in a run: Skip leaves this number as it is and opens the next; Done keeps it and ends the run
     const skip = () => { const r = run; if (r.next) { goOn(() => { if (r.skip) r.skip(); }, nextOne(null)); settle(); } else { kept = true; api.close(); if (r.skip) r.skip(); } };
     /* the number that follows, as far as it is known before this one is worked out: its name, its unit, the name after it; in a strip the next cell */
@@ -360,12 +373,12 @@
     /* the number before is worked out; what follows loads itself into this pad (load). Nothing loaded: the run went on with a sheet, or it is over */
     const settle = () => { clearTimeout(timer); const c = commit, g = gen; commit = null; if (c) c(); if (g === gen && !shut) { kept = true; api.close(); } };
     const DIGIT = /^(\d|00|del|\.|'|½|ft|pm)$/;
-    const act = (k) => { if (k === 'done') done(false); else if (k === 'skip') skip(); else if (k === 'stop') done(true); else if (k === 'clr') { const q = o; kept = true; api.close(); q.onDone(null, { unit }); } else if (k === 'own') { const q = o; kept = true; api.close(); q.fn.run(); } else if (k) press(k); };
+    const act = (k) => { if (k === 'done') done(false); else if (k === 'ok') done(false, true); else if (k === 'skip') skip(); else if (k === 'stop') done(true); else if (k === 'clr') { const q = o; kept = true; api.close(); q.onDone(null, { unit }); } else if (k === 'own') { const q = o; kept = true; api.close(); q.fn.run(); } else if (k) press(k); };
     const hit = (k) => {
       if (!k || shut) return;
       keyAt = Date.now();
       // a key while "Outside the usual range" stands: the question is over, the number begins anew
-      if (!askBox.hidden && k !== 'done' && k !== 'stop') { askBox.hidden = true; raw = ''; fresh = false; if (k === 'del') { show(); return; } }
+      if (!askBox.hidden && k !== 'done' && k !== 'stop' && k !== 'ok') { askBox.hidden = true; raw = ''; fresh = false; if (k === 'del') { show(); return; } }
       if (!ready) {
         // digits of the next number are taken at once; whatever else is pressed waits until the number before is worked out, and what is typed after that with it
         if (DIGIT.test(k) && !queue.length) { press(k); rest(); } else { queue.push(k); if (commit) settle(); }
@@ -377,8 +390,8 @@
       const fmt = (x) => (len ? U.mm(x) + ' mm' : String(x));
       askBox.innerHTML = ''; askBox.hidden = false;
       askBox.append(h('p', { text: 'Outside the usual range for ' + (o.usualName || 'this') + ': ' + fmt(o.usual[0]) + ' to ' + fmt(o.usual[1]) + '.' + (len && unit === 'mm' && v < 100 ? ' Entered in feet?' : '') }),
-        h('div', { class: 'row' }, h('button', { class: 'bt f', data: { act: 'keep' }, text: 'Keep ' + fmt(v), onclick: () => { unusualOk = v; askBox.hidden = true; done(end); } }),
-          h('button', { class: 'bt gy', data: { act: 'change' }, text: 'Re-enter', onclick: () => { askBox.hidden = true; raw = ''; fresh = false; show(); } })));
+        h('div', { class: 'row' }, h('button', { class: 'bt gy', data: { act: 'keep' }, text: 'Keep ' + fmt(v), onclick: () => { unusualOk = v; askBox.hidden = true; done(end); } }),
+          h('button', { class: 'bt f', data: { act: 'change' }, text: 'Re-enter', onclick: () => { askBox.hidden = true; raw = ''; fresh = false; show(); } })));
     };
 
     /* ---------- the keys: the same fifteen elements for as long as the pad stands ---------- */
@@ -390,7 +403,7 @@
     // (typed fast on a slow phone, the clicks of two taps come after both of them: a digit is never taken from a click of a finger, and the clicks still owed to Next are counted)
     let touched = false;
     keysEl.addEventListener('pointerdown', (e) => { const b = keyOf(e); if (!b) return; touched = true; b._p = e.pointerId; if (!(e.timeStamp - (b._up || 0) < 500)) b._owed = 0; if (DIGIT.test(b.dataset.key)) hit(b.dataset.key); });
-    keysEl.addEventListener('pointerup', (e) => { const b = keyOf(e); if (!b || b._p !== e.pointerId) return; const k = b.dataset.key; if ((k === 'done' || k === 'skip') && run && run.next) { b._up = e.timeStamp; b._owed = (b._owed || 0) + 1; hit(k); } });
+    keysEl.addEventListener('pointerup', (e) => { const b = keyOf(e); if (!b || b._p !== e.pointerId) return; const k = b.dataset.key; if ((k === 'done' || k === 'skip' || k === 'ok') && run && run.next) { b._up = e.timeStamp; b._owed = (b._owed || 0) + 1; hit(k); } });
     keysEl.addEventListener('click', (e) => { const b = keyOf(e); if (!b) return; if (e.detail && touched) { if (DIGIT.test(b.dataset.key)) return; if (b._owed > 0) { b._owed--; return; } } hit(b.dataset.key); });
     const setKey = (n, label, k, cls) => { const sig = (typeof label === 'string' ? label : label.map((x) => x.textContent || x.innerHTML).join('|')) + '#' + k + '#' + (cls || ''); if (n._sig === sig) return; n._sig = sig; n.className = 'kp-k' + (cls ? ' ' + cls : ''); if (k) n.dataset.key = k; else delete n.dataset.key; if (k === 'del') n.setAttribute('aria-label', 'Delete'); else n.removeAttribute('aria-label'); n.replaceChildren(...(typeof label === 'string' ? [document.createTextNode(label)] : label)); };
     // ft in, in a run: one key for both marks, the feet mark first and the half inch once the feet are marked
@@ -404,7 +417,9 @@
       // 7.0.0: every pad has these places, a run or not: 0 in the middle of the last row, 00, the point, the sign or the mark of the feet left of it, the green key tall at the right. (To build 209 the 0
       // stood at the left in a run and in the middle elsewhere, with 00 in its place: a number ten times too large for who types without looking)
       const fn = o.signed ? ['+/\u2212', 'pm', 'fn'] : ft ? [ftMark() === '\u00bd' ? '\u00bd' : "ft '", 'ft', 'fn'] : dec ? ['.', '.', 'fn'] : zz || off;
-      const more = isRun ? ['Skip', 'skip', 'fn sm'] : o.allowEmpty ? ['Clear', 'clr', 'fn sm'] : null, end = isRun && run.next ? ['Done', 'stop', 'fn sm'] : null;
+      // (a number nobody measured can be taken as it stands: Confirm, in the place of Skip, which Next is by then. The next number is not known yet: the key stays as it was)
+      const more = o.prov && moreWas ? moreWas : o.known === false && o.value != null ? ['Confirm', 'ok', 'fn sm'] : isRun ? ['Skip', 'skip', 'fn sm'] : o.allowEmpty ? ['Clear', 'clr', 'fn sm'] : null; moreWas = more;
+      const end = isRun && run.next ? ['Done', 'stop', 'fn sm'] : null;
       const go = [[h('b', { text: isRun ? (run.next ? 'Next' : 'Done') : o.next ? 'Next' : 'Done' }), isRun && run.next ? h('small', { text: run.next }) : null].filter(Boolean), 'done', 'go tall' + (more ? '' : ' all')];
       const zero = ['0', '0', isRun ? '' : 'wide'];
       const rows = [d('7'), d('8'), d('9'), del, d('4'), d('5'), d('6'), more || go, d('1'), d('2'), d('3'), more ? go : none, fn, zero, end || (isRun ? off : none)];

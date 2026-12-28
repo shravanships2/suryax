@@ -237,7 +237,7 @@
       if (v === 'link') { await A.openPlan(r.id); RP.arka.pickLead({ title: 'Select lead', onPick: (l) => RP.arka.link(l) }); }
       if (v === 'retry') RP.arka.retry(r.id);
       // 6.11: a copy is another plan of the same customer (and lead), named Option N
-      if (v === 'copy') { const p = await RP.store.loadPlan(r.id); const mates = (await RP.store.listPlans()).filter((x) => (r.leadId ? x.leadId === r.leadId : !x.leadId && x.customer === r.customer)); p.id = PL.newPlan(A.S).id; p.site.title = 'Option ' + (mates.length + 1); p.created = p.updated = new Date().toISOString(); await RP.store.savePlan(p); await RP.arka.saved(p); A.showHome(); }
+      if (v === 'copy') { const p = await RP.store.loadPlan(r.id); const mates = (await RP.store.listPlans()).filter((x) => (r.leadId ? x.leadId === r.leadId : !x.leadId && x.customer === r.customer)); p.id = PL.newPlan(A.S).id; p.site.title = 'Option ' + (mates.length + 1); delete p.site.no; await A.numberPlan(p); p.created = p.updated = new Date().toISOString(); await RP.store.savePlan(p); await RP.arka.saved(p); A.showHome(); }
       if (v === 'file') { const p = await RP.store.loadPlan(r.id); RP.share.planFile(p); }
       if (v === 'del') {
         const text = (await RP.arka.deleteText(r.id)) || (r.customer || 'This plan') + ' will be removed from this phone. Share its plan file first if a copy is needed.';
@@ -275,8 +275,17 @@
     }
     // 7.0.0: the company's rules of today are written down in the plan: a change in Company settings later is for the plans made after it
     PL.pin(p, A.S, true);
+    await A.numberPlan(p);
     await RP.store.savePlan(p);
     await A.openPlan(p.id);
+  };
+  /* 7.0.0 (the second improvement round): a plan of a lead has its number from the day it is made: one more than the highest there is, of those on this phone and of what Arka has counted */
+  A.numberPlan = async function (p) {
+    if (!p.lead || !(p.lead.id || p.lead.code) || p.site.no) return;
+    try {
+      const l = (await RP.store.listPlans()).filter((r) => r.id !== p.id && (p.lead.id ? r.leadId === p.lead.id : r.lead === p.lead.code)).sort((a, b) => (a.created < b.created ? -1 : 1));
+      p.site.no = Math.max(0, l.length, ...l.map((r) => r.no || 0)) + 1;
+    } catch (e) { /* without a number it is counted by its day */ }
   };
 
   /* ---------- one plan ---------- */
@@ -1063,6 +1072,7 @@
     if (!at) return;
     if (at.faces) { state.sel = null; A.setTab('build'); return RP.build.direction(); }
     if (at.around) { state.sel = null; A.setTab('build'); return RP.build.aroundAsk(); }
+    if (at.step != null) { state.sel = null; A.setTab('build'); return RP.adding.go(at.step); }
     if (at.tab && !at.block && !at.table) return A.setTab(at.tab);
     if (at.table) { A.setTab('solar'); return A.select({ kind: 'table', id: at.table }); }
     if (at.block) {

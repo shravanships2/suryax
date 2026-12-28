@@ -92,14 +92,20 @@
     const two = new Set(gaps.map(way)).size < gaps.length, cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
     const name = (q) => (two ? cap(LK.facesWord(RP.plan.bearingOf(res.W, [q.b[0] - q.a[0], q.b[1] - q.a[1]]))) : way(q));
     const order = ['Front', 'Right', 'Rear', 'Left'];
-    gaps.sort((q, r) => (two ? 0 : order.indexOf(way(q)) - order.indexOf(way(r))));
+    /* 7.0.0 (the second improvement round: "Front, Rear and Left", and nothing of the right, where the structure stood over the parapet): the side where it does, with how far */
+    const cross = new Map(); for (const t of res.ours) if (!((t.fit && t.fit.out) || []).length) for (const o of (t.fit && t.fit.walls) || []) { const n = G.edge(t.surf.poly, o.i).n, q = { a: [0, 0], b: n }, k = name(q); if (!cross.has(k) || cross.get(k).mm < o.over) cross.set(k, { k, w: way(q), mm: o.over, by: !!o.by }); }
+    const four = gaps.map((q) => ({ k: name(q), w: way(q), v: mmt(q.mm), s: feet(q.mm) })).filter((x) => !cross.has(x.k)).concat([...cross.values()].map((x) => ({ k: x.k, w: x.w, v: mmt(x.mm) + ' over', s: 'the parapet' })));
+    four.sort((q, r) => (two ? 0 : order.indexOf(q.w) - order.indexOf(r.w)));
     const area = res.ours.reduce((a, t) => a + t.Wu * t.Dv, 0), roofs = [...new Map(res.ours.filter((t) => t.surf && t.surf.inner).map((t) => [t.surf.id, t.surf])).values()], part = roofs.some((s) => s.cont), roof = roofs.reduce((a, s) => a + (s.cont ? RP.plan.measured(s).area : Math.abs(G.area(s.inner))), 0);   // (a part of a roof: the area that was measured, not the roof as it is drawn)
     // "Distance to the parapet, at the rear to the upper floor:"
     const toWhat = () => { const l = gaps.filter((q) => q.room).map((q) => ({ Front: 'at the front', Rear: 'at the rear', Left: 'on the left', Right: 'on the right' }[name(q)] || name(q).toLowerCase()) + ' to the ' + q.room); const on = roofs.length > 1 && main.surf && main.surf.parent ? ' On the ' + RP.plan.low(main.surf.label) + ', distance' : roofs.length > 1 ? ' On the main roof, distance' : ' Distance'; return on + ' to the parapet' + (l.length ? ', ' + l.join(', ').replace(/, ([^,]*)$/, ' and $1') : '') + ':'; };
     const where = res.ours.length > 1 ? res.ours.length + ' tables of panels' : 'One table of ' + res.count + ' panels';
     return long('position', 'Position on the roof',
       h('p', { text: where + ', facing ' + facing() + '.' + (over.length ? ' The panels reach past the parapet by up to ' + mmt(Math.max(...over.map((o) => o.mm))) + ' (' + feet(Math.max(...over.map((o) => o.mm))) + ').' : gaps.length ? toWhat() : '') }),
-      gaps.length ? h('dl', { class: 'four' }, gaps.map((q) => h('div', {}, h('dt', { text: name(q) }), h('dd', {}, h('span', { text: mmt(q.mm) }), h('small', { text: feet(q.mm) }))))) : null,
+      four.length ? h('dl', { class: 'four' }, four.map((q) => h('div', {}, h('dt', { text: q.k }), h('dd', {}, h('span', { text: q.v }), h('small', { text: q.s }))))) : null,
+      [...cross.values()].some((x) => x.by) ? h('p', { class: 'fine', text: 'The next house adjoins ' + list([...cross.values()].filter((x) => x.by).map((x) => ({ Front: 'at the front', Rear: 'at the rear', Left: 'on the left', Right: 'on the right' }[x.k] || 'to the ' + x.k.toLowerCase()))) + ': the structure stands above the parapet between the two roofs.' }) : null,
+      // 7.0.0: the part of his roof that carries nothing, and why the columns stand where they do
+      ...res.W.ours.filter((w) => w.k.slab).map((w) => { const e = w.b.along != null && w.poly.length === 4 ? Math.round(Math.min(...[0, 1].map((i) => G.edge(w.poly, i).len)) / 10) * 10 : 0; return h('p', { class: 'fine', text: (e ? 'At the ' + RP.plan.sideWord(res.W.house.poly, w.b.along) + ' of the roof ' + mmt(e) + ' (' + feet(e) + ') are ' : 'A part of the roof is ') + (w.k.slab === 'brick' ? 'brick' : 'stone') + ' slab: no column stands there.' }); }),
       h('p', { class: 'fine', text: 'The panels take ' + sqm(area) + ' (' + sqft(area) + ') of the ' + sqm(roof) + ' (' + sqft(roof) + ') ' + (part ? 'of the roof in use.' : 'inside the parapet.') }));
   }
   function structure() {
@@ -114,10 +120,13 @@
   function sunPart() {
     const S = u.S, y = u.year, sh = u.res.shade, line = y ? R.clientLine(u.plan, S, u.res, y) : null, hrs = R.hourText(S.checkFrom) + ' to ' + R.hourText(S.checkTo);
     const ok = line ? line.ok : !(sh && sh.decPanels), head = line ? line.short : ok ? 'No shade on the panels on 21 December, ' + hrs : sh.decPanels + ' of ' + u.res.count + ' panels in shade on 21 December, ' + hrs;
-    const by = y ? y.objects.filter((o) => !o.thin).slice(0, 3).map((o) => o.name + ': ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) + ', ' + (o.days >= 365 ? 'every day' : R.periodsText(o.periods, true).replace(/^./, (c) => c.toLowerCase()))) : [];
+    /* 7.0.0 (the second improvement round: three causes were listed by their days, and the neighbour that took the most on a summer day stood nowhere, until the slider under the list showed him): by what each
+       takes, the first three with their hours and months, the others by name in a last line */
+    const all = y ? y.objects.filter((o) => !o.thin).map((o) => ({ o, w: o.panels * o.minutes * o.days })).sort((a, b) => b.w - a.w).map((x) => x.o) : [], rest = [...new Set(all.slice(3).map((o) => RP.plan.bareName(o.name)))];
+    const by = all.slice(0, 3).map((o) => o.name + ': ' + R.hourText(o.from) + ' to ' + R.hourText(o.to) + ', ' + (o.days >= 365 ? 'every day' : R.periodsText(o.periods, true).replace(/^./, (c) => c.toLowerCase())));
     return part('sun', 'Sun and shade',
       h('p', { class: 'say ' + (ok ? 'ok' : 'some'), text: head + '.' }),
-      by.length ? h('ul', { class: 'by' }, by.map((t) => h('li', { text: t }))) : null,
+      by.length ? h('ul', { class: 'by' }, by.map((t) => h('li', { text: t })), rest.length ? h('li', { text: 'For short periods also: ' + list(rest.length > 4 ? rest.slice(0, 3).concat((rest.length - 3) + ' more') : rest) }) : null) : null,
       h('div', { class: 'sunbox', data: { sun: 'story' } }),
       ok || u.res.units == null ? null : h('p', { class: 'fine', text: 'Already counted in the units a year.' }));
   }
@@ -202,7 +211,7 @@
       knob.style.left = pos(hh) * 100 + '%';
       const s = D.steps.reduce((a, q) => (Math.abs(q.h - hh) < Math.abs(a.h - hh) ? q : a), D.steps[0]), t = R.hourText(Math.round(hh * 12) / 12);
       const by = s && s.k && s.by.length ? cap(R.shadeName(u.res.W, u.res.tables, s.by[0].id)) : '';
-      const txt = !s ? '' : s.k ? s.k + ' of ' + u.res.count + (s.k === 1 ? ' panel in shade' : ' panels in shade') : 'No panel in shade';
+      const txt = !s ? '' : s.k ? s.k + ' of ' + u.res.count + (u.res.count === 1 ? ' panel in shade' : ' panels in shade') : 'No panel in shade';
       if (say.dataset.t !== t + txt) { say.dataset.t = t + txt; say.replaceChildren(h('b', { text: t }), h('span', { class: s && s.k ? 'sh' : '', text: txt }), by ? h('small', { text: by }) : ''); track.setAttribute('aria-valuenow', Math.round(pos(hh) * 100)); track.setAttribute('aria-valuetext', t + ', ' + txt); }
     }
     let held = false;
@@ -244,7 +253,7 @@
     return h('footer', { class: 'foot' },
       h('img', { src: SY.logo(), alt: c.name || 'ST Green Energy', class: 'flogo' }),
       h('p', { class: 'fco' }, h('b', { text: c.name || 'ST Green Energy' }), ph.map((t) => h('a', { href: 'tel:' + t.replace(/[^\d+]/g, ''), text: t })), c.web ? h('a', { href: 'https://' + String(c.web).replace(/^https?:\/\//i, ''), target: '_blank', rel: 'noopener', text: String(c.web).replace(/^https?:\/\//i, '') }) : null),
-      h('p', { class: 'fine', text: 'Drawn to scale from the measurements of this site' + (u.d.by ? ' by ' + u.d.by : '') + (tol ? ', tolerance \u00b1' + mmt(tol) : '') + '.' }),
+      u.d.measured === 0 ? null : h('p', { class: 'fine', text: 'Drawn to scale from the measurements of this site' + (u.d.by ? ' by ' + u.d.by : '') + (tol ? ', tolerance \u00b1' + mmt(tol) : '') + '.' }),
       SY.live ? h('p', { class: 'fine', text: 'When this page is opened, and which parts are viewed, is shown to the ' + (c.name || 'ST Green Energy') + ' team that prepared it.' }) : null,
       // the one line of the developer, as on page 1 of the design PDF
       h('p', { class: 'dev' }, 'SuryaX Solar Roof Planner. Developed by ', h('b', { text: 'Shravan Chaudhary' })));

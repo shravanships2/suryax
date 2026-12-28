@@ -41,7 +41,7 @@ const flow = async (T, KIT) => {
   // one element for the whole run, its keys at one place, whatever a number has beside it (chips, a link, feet)
   const seen = [], look = async () => { await pad(); seen.push(await p.evaluate(() => { const s = [...document.querySelectorAll('.sheet.kpad.in')].pop(); window.__pad = window.__pad && window.__pad.isConnected ? window.__pad : s; return { same: window.__pad === s, name: s.querySelector('h2').textContent, beside: s.querySelectorAll('.kp-pre .chip, .kp-link button').length, keys: [...s.querySelectorAll('.kp-k')].map((k) => { const r = k.getBoundingClientRect(); return [r.left, r.top, r.height].map(Math.round).join(':'); }).join(' ') }; })); };
   await p.evaluate(() => { window.__pad = null; }); await p.locator('#tray .tile[data-kind="tank"]').click(); await wait(600);
-  await look(); for (let i = 0; i < 2; i++) { await p.evaluate(() => [...document.querySelectorAll('.sheet.kpad.in .kp-k')].find((k) => k.dataset.key === 'skip').click()); await wait(300); await look(); }
+  await look(); for (let i = 0; i < 2; i++) { await p.evaluate(() => { const l = [...document.querySelectorAll('.sheet.kpad.in .kp-k')]; (l.find((k) => k.dataset.key === 'skip') || l.find((k) => k.dataset.key === 'done')).click(); }); await wait(300); await look(); }
   ok('the pads of a run are one pad and its keys keep their place, with chips, with a link and with neither', seen.length === 3 && seen.every((x) => x.same && x.keys === seen[0].keys) && seen.some((x) => x.beside > 2) && seen.some((x) => x.beside === 1), seen);
   await p.evaluate(() => RoofApp.back()); await wait(500);
 

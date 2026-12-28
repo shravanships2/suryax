@@ -439,8 +439,9 @@
               h('div', { class: 'm' }, h('div', { class: 't', text: name || 'Lead' }), h('div', { class: 's', text: [r0.lead, r0.address || r0.city, rs.length + ' plans'].filter(Boolean).join(' · ') })),
               h('span', { class: 'hm-chev', html: icon('chev', 20) })));
             if (!isOpen) continue;
-            // oldest first, so Plan 1 is the first plan made for the lead
-            rs.slice().reverse().forEach((r, i) => g.appendChild(row(r, true, i + 1)));
+            // oldest first by the day it was made, so Plan 1 is the first plan of the lead and stays that
+            const made = rs.slice().sort((a, b) => (a.no && b.no && a.no !== b.no ? a.no - b.no : a.created < b.created ? -1 : a.created > b.created ? 1 : 0));
+            made.forEach((r, i) => g.appendChild(row(r, true, r.no || i + 1)));
             if (on && r0.leadId) g.appendChild(h('div', { class: 'c hm-new' }, h('button', { class: 'nb', data: { act: 'newfor' }, onclick: (e) => { e.stopPropagation(); RP.arka.newFor({ id: r0.leadId, code: r0.lead, name }); } }, ic('plus', 16), 'New plan for this lead')));
           }
         }

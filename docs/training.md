@@ -35,7 +35,7 @@ From the site measurement to the design PDF.
 **New plan**
 
 1. Home, **Today**: **Start plan** on the site visit. Any other lead: **New plan**, **Select lead**. City as in Arka, or selected.
-2. **Roof**: roof used and roof type, then front, side, parapet and facing, one after the other. **Next** keeps the value shown.
+2. **Roof**: roof used and roof type, then front, side, parapet and facing, one after the other. A grey value is a standard value: enter the measured one, or **Confirm** where it is the same. **Next** leaves it as not measured.
 3. **On the roof**: select the object, tap its position. A room or a duct: the dot in its corner. Its size and its distances follow.
 4. **Surroundings**: each side of the house: **Road**, **Open plot**, or the building beside it by its floors above this roof. Then trees, towers and lines.
 
@@ -92,7 +92,7 @@ Roof, heights and surroundings in survey order, with the tolerance of each.
 **Entering the measurements**
 
 1. **Measure now**, or the count beside the three steps: every required measurement in survey order, with its present source.
-2. **Next** keeps the value and opens the following measurement. **Skip** leaves it as it is. **Done** keeps it and ends the sequence.
+2. A value counts as measured once it is entered, or taken as shown with **Confirm**. **Next** opens the following measurement and leaves a grey value as not measured. **Done** ends the sequence.
 3. The dimension is drawn on the 3D view while it is entered.
 
 **Check**

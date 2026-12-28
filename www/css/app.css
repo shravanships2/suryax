@@ -899,6 +899,7 @@ canvas.wallv{display:block;margin:8px auto 10px;border-radius:10px;background:#F
 .kp-val{flex:1;min-width:0}
 .kpad .kp-num{font-size:30px;line-height:34px;white-space:nowrap}
 .kpad .kp-conv{font-size:13.5px;line-height:17px;min-height:17px;white-space:nowrap}
+.kp-conv .no{color:var(--ink2);white-space:pre}
 .kpad .kp-seg{margin:0;flex:none}
 .kpad .kp-seg button{height:32px;font-size:13px;padding:0 6px;min-width:44px;flex:none;position:relative}
 .kpad .kp-seg button::after{content:"";position:absolute;left:0;right:0;top:-6px;bottom:-6px}

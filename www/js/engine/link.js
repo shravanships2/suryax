@@ -117,6 +117,8 @@
     // how near the site measurements are, as the design PDF prints it (Company settings, Design PDF and video)
     const tol = L.toleranceOf(plan, S);
     if (tol) d.tolerance = tol;
+    // 7.0.0: 0, the page does not say that the design was drawn from measurements (report.js, surveyed); the word of a design sent before stays
+    d.measured = R.surveyed(plan, S0, res) ? 1 : 0;
     d.by = (plan.site && plan.site.executive) || '';
     d.company = Object.assign({ name: 'ST Green Energy' }, o.company || {});
     d.steps = (o.steps || []).filter((x) => x && x.t);

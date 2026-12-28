@@ -79,7 +79,7 @@
       const L = A.mainLine(), Y = res.year;
       t.appendChild(h('div', { class: 'g', data: { main: L ? L.state : 'wait' } }, !L || L.state === 'wait' ? RP.motion.row('sun', 'Calculating annual shade')
         : L.state === 'ok' ? kv('Panels shaded', 'None all year', hours)
-          : kv('Panels shaded', L.n + ' of ' + res.count, 'Maximum on one day · ' + R.whenText(Y) + ', ' + hours, { onclick: () => A.setDay(R.dayKey(Y.worst)) })));
+          : kv('Panels shaded', L.n + ' of ' + res.count, 'Maximum on one day · ' + L.when + ' · ' + hours, { onclick: () => A.setDay(R.dayKey(Y.worst)) })));
       const all = [...sh.panels.values()].flat(), low = Math.min(...all.map((x) => x.score)), g = R.rangeOf(p, A.S, res);
       t.appendChild(h('div', { class: 'cards yr' },
         cd('Solar access', pc(sh.score), g && pc(g.access[0]) !== pc(g.access[1]) ? pc(g.access[0]).replace('%', '') + ' to ' + pc(g.access[1]) : 'lowest panel ' + pc(low), { data: { y: 'access' } }),
@@ -137,7 +137,7 @@
     const st = A.state, res = st.res, w = R.whatIf(st.plan, A.S, res);
     if (!w) { toast('Shadow analysis in progress.'); return; }
     // 7.0.0: the shade over the whole year, as the main line says it; without units per kW the solar access
-    const none = w.now.units == null, yearOf = (y) => (y && y.days ? y.panels + ' of ' + res.count + ' panels shaded, ' + R.whenText(y) : 'shadow-free all year'), val = (x) => (none ? pc(x.access) : r10(x.units));
+    const none = w.now.units == null, yearOf = (y) => (y && y.days ? y.panels + ' of ' + res.count + ' panels shaded, ' + R.whenText(y, res.count) : 'shadow-free all year'), val = (x) => (none ? pc(x.access) : r10(x.units));
     const row = (label, sub, x, data) => { const cut = none ? 1 - x.access / w.now.access : w.now.units > 0 ? 1 - x.units / w.now.units : 0; return h('div', { class: 'kv', data }, h('span', { class: 'k' }, label, h('small', { text: sub + ' · ' + yearOf(x.year) })), h('span', { class: 'vv' + (cut > 0.05 ? ' red' : cut > 0.005 ? ' gold' : ' dark'), text: val(x) + (cut > 0.0005 ? ' (' + (cut * 100).toFixed(cut < 0.1 ? 1 : 0) + '% less)' : '') })); };
     sheet({ title: 'Neighbours one floor higher', sub: (none ? 'Solar access now ' + pc(w.now.access) : 'Generation* now ' + r10(w.now.units) + ' units a year') + ', ' + yearOf(w.now.year) + '.', tall: true, content: () => [
       h('div', { class: 'g' }, w.list.map((x) => row(x.label, 'One floor more, ' + U.mm(x.floorH) + ' mm', x, { what: x.id })), w.all ? row('All neighbours', 'One floor more each', w.all, { what: 'all' }) : null),

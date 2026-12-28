@@ -686,7 +686,8 @@
         from: Math.min(...list.map((x) => x.first)), to: Math.min(to, Math.max(...list.map((x) => x.last)) + 1 / 6),
         panels: Math.max(...list.map((x) => x.panels.size)), minutes: Math.min(most, Math.max(...list.map((x) => x.steps)) * 10), worst: e.worst ? Object.assign({ n: e.most }, e.worst) : null,
       };
-    }).sort((a, b) => a.thin - b.thin || b.days - a.days || b.panels - a.panels);
+    // 7.0.0: by what each takes (panels x minutes x days): by its days a tank that takes a little all year stood before the neighbour that takes ten times as much in summer
+    }).sort((a, b) => a.thin - b.thin || b.days * b.panels * b.minutes - a.days * a.panels * a.minutes || b.days - a.days);
     const chart = sum.map((row, m) => Array.from(row, (v, c) => (lit[m][c] < MDAYS[m] / 2 ? -1 : Math.round((v / lit[m][c]) * 1000) / 1000)));
     return {
       n: N, from, to, days: shadeDays.length, periods: shadeDays.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(shadeDays),
@@ -772,7 +773,11 @@
       // the panels in shade on that day, by their table (the main line's number, shared out)
       const on = new Map();
       if (worst != null) for (const k of days.get(worst).on) { const id = k.slice(0, k.lastIndexOf(':')); on.set(id, (on.get(id) || 0) + 1); }
-      return { n: N, on, days: list.length, periods: list.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(list), panels: worst == null ? 0 : days.get(worst).on.size, worst,
+      /* 7.0.0 (the second improvement round: "5 panels shaded, all year", where it was five from the end of August to mid April and one for the rest): the days with more than half of the most, and the
+         others with the most of theirs: [{ n, days, periods, rest (all the other days of the year) }] */
+      const most = worst == null ? 0 : days.get(worst).on.size, hi = list.filter((x) => days.get(x).on.size > most / 2), lo = list.filter((x) => days.get(x).on.size <= most / 2), runs = (l) => (l.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(l));
+      const parts = !most ? [] : [{ n: most, days: hi.length, periods: runs(hi) }].concat(lo.length ? [{ n: Math.max(...lo.map((x) => days.get(x).on.size)), days: lo.length, periods: runs(lo), rest: list.length >= 365 }] : []);
+      return { n: N, on, parts, days: list.length, periods: list.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(list), panels: worst == null ? 0 : days.get(worst).on.size, worst,
         minutes: worst == null ? 0 : Math.min(Math.round((S.checkTo - S.checkFrom) * 60), days.get(worst).steps * 10), steps, by, suns: lit };
     };
     return { n: only ? only.length : suns.n, to, end };
