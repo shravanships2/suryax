@@ -148,7 +148,13 @@ async function session(browser, fn, name) {
     // Back to leave the plan: since 6.3 the first Back with nothing open says to press it again
     leave: async (ms = 900) => { await p.evaluate(() => RoofApp.back()); await wait(250); if (await p.evaluate(() => RP.app.state.screen === 'edit' && !document.querySelector('.sheet.in'))) await p.evaluate(() => RoofApp.back()); await wait(ms); },
   };
-  try { await fn(T); } catch (e) { failed++; out.push('FAIL (stopped) line ' + ((/fingers\.cjs:(\d+)/.exec(e.stack || '') || [])[1] || '?') + ': ' + e.message.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 9).join(' | ').slice(0, 900)); }   // where, and what a click waited for
+  // where it stopped (the line of the flow's own file where it has one), what a click waited for, and what the app was doing
+  const doing = () => Promise.race([p.evaluate(() => { const A = RP.app, s = A.state, r = s.res || {}, e = document.getElementById('edit'); return { screen: s.screen, tab: s.tab, sel: s.sel && s.sel.kind, busy: s.busy, layDue: s.layDue, better: s.better, shadeDue: s.shadeDue, count: r.count, shade: !!r.shade, year: r.year !== undefined, glide: !!(RP.cam.gliding && RP.cam.gliding()), typing: RP.ui.typing(), touching: RP.edit.touching(), asking: !!e && e.classList.contains('asking'), sheets: [...document.querySelectorAll('.sheet')].map((n) => (n.classList.contains('in') ? '' : '(going) ') + ((n.querySelector('h2') || {}).textContent || '')) }; }), wait(4000).then(() => 'no answer')]).catch((x) => 'no answer: ' + x.message.split('\n')[0]);
+  try { await fn(T); } catch (e) {
+    failed++;
+    const st = e.stack || '', at = /flows[\\/][\w.]+:\d+/.exec(st) || /fingers\.cjs:\d+/.exec(st);
+    out.push('FAIL (stopped) line ' + (at ? at[0].replace(/^.*[\\/]/, '').replace('fingers.cjs:', '') : '?') + ': ' + e.message.split('\n').map((x) => x.trim()).filter(Boolean).slice(0, 9).join(' | ').slice(0, 900) + ' | the app: ' + JSON.stringify(await doing()));
+  }
   for (const e of errs) { failed++; out.push('FAIL ' + e); }
   await ctx.close();
 }
@@ -3409,7 +3415,7 @@ async function build6170(T) {
   await p.waitForFunction(() => !document.querySelector('.sheet.in .sv-sz.wait') && !RP.app.state.busy, null, { timeout: 240000 }); await wait(500);
   s = await p.evaluate(() => { const e = document.querySelector('.sheet.in'); return { title: e.querySelector('h2').textContent, head: [...e.querySelectorAll('.sv-sz.head span')].map((x) => x.textContent.replace(/\u00a0/g, ' ')), rows: [...e.querySelectorAll('.sv-sz:not(.head)')].map((x) => [...x.children].map((y) => y.textContent).join('|') + (x.classList.contains('no') ? '|no' : '')), custom: [...e.querySelectorAll('[data-custom]')].map((x) => x.textContent), lbl: [...e.querySelectorAll('.lbl')].map((x) => x.textContent) }; });
   ok('Size comparison: panels, panels shaded on 21 December, solar access and generation of each size', s.title === 'Size comparison' && s.head.join('|') === 'Size|Panels|Shaded, 21 Dec|Solar access|Generation*' && s.rows.length === 8 && /^2 kW\|4\|\d\|\d+%\|[\d,]+$/.test(s.rows[0]) && /^Maximum\|10\|\d\|\d+%\|[\d,]+$/.test(s.rows[7]), s);
-  ok('a size that does not fit says the space there is', s.rows[4] === '6 kW|Does not fit · 10 of 11 panels|no' && s.rows[5] === '8 kW|Does not fit · space for 10 of 14 panels|no' && s.rows[6] === '10 kW|Does not fit · space for 10 of 18 panels|no', s.rows);
+  ok('a size that does not fit says the space there is', s.rows[4] === '6 kW|Does not fit · 10 of 11 panels|no' && s.rows[5] === '8 kW|Does not fit · 10 of 14 panels|no' && s.rows[6] === '10 kW|Does not fit · 10 of 18 panels|no', s.rows);
   ok('Custom size, in kW or as a number of panels; the size now is a custom one', s.custom.join() === 'kW,Number of panels' && s.lbl.join() === 'Custom size · 10 panels', s);
   await p.locator('.sheet.in .sv-sz[data-size="3"]').click(); await wait(400); await calm();
   c = await now();

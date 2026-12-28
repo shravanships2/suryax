@@ -52,7 +52,7 @@ x to the right along the front, y to the rear, z up; in the 3D view metres. `A` 
 |---|---|
 | `units.js`, `geo.js` | Lengths and their words; flat geometry |
 | `plan.js` | Blocks: kinds, stacking, walls, parapets, slopes, distances, does a thing fit; `SETTINGS` |
-| `shapefit.js` | An outline from what a tape gives |
+| `shapefit.js` | An outline from what a tape gives, and back: the numbers an L or a slanted roof was measured by, one of them changed |
 | `kit.js`, `profiles.js`, `types.js` | The kit, the steel sections, structure types |
 | `solar.js`, `layout.js` | A table on its roof and its fit; auto layout |
 | `sun.js`, `shade.js`, `cities.js` | The sun, the shade, the cities |

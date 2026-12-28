@@ -32,7 +32,10 @@ the 3D view, the layout, the document, the video and the customer's page. **Meas
   "most of it after 3 pm" where more than 55% falls there.
 - **Annual shade analysis** (`yearShade`): the months by the hours, and which thing shades when, twice: **in the check hours** (`objects`: periods, hours, panels, the longest a day; the minutes are the last moment less the first, `lasts`), the one that takes the most first
   (panels × minutes × days), for the team and the document; and **over the whole day**, 7 am to 5 pm (`whole`: each cause by its share of the direct sun it takes, its days, its hours), for the customer's page and the Sun tab. Hours read "after 2:50 pm", "before 9:20 am" where they reach the
-  end of the check hours (`spanText`, `bandsText`).
+  end of the check hours (`spanText`). **Each hour stands beside the days it is true of** (`whole[].spans`, `wholeText`): "Upper floor: before 9:40 am, early January to early April; otherwise before 9 am". The first part is what reaches into the
+  check hours, on the same days as the analysis in the document. (Until 28 Dec the latest hour of any day stood beside every day with any shade, "before 9:40 am, all year", and the page itself showed no shade at 9:25 am in June.)
+- **A floor planned on an upper floor of ours** (`b.next`, `building.md`): `R.plannedOf` counts the same tables with that floor standing: on the Sun tab ("With the planned floor: solar access 83%"), in the document and among the notes of the customer's page. The scenario
+  **One floor higher** (`R.whatIf`) has our own upper floor before the neighbours.
 - **Irradiance map** (`roofMap`): the year's light on every spot of the roof at the height of the panels.
 - **Range**: units and access when every height not measured is at its worst and at its best (`rangeOf`). **What if**: each neighbour one floor higher (`whatIf`).
 

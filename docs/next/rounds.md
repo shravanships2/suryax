@@ -76,3 +76,26 @@ looked at stands grey; "Water tank 1", "Water tank 2" in place of "Water tank 1,
 strict since. **The time of a layout**: the two reasons most places are refused for are asked first, the layouts are the same: Mumbai 8 kW 15.9 s before, 4.1 s now (build 180: 12.0); Pune 5 kW 4.1 and 3.0; the twin house 3.7 and 2.3 (build 180: 2.0, with 13% fewer units).
 Held by `test/third700.test.js` (15), the finger flow `third700` (14 checks), and `tools/dev/monkey.cjs`: random taps on the 24 old plans, looking for a fault, "NaN", a cut text, work without end.
 Left from this round: whether Auto may go past the outer wall over a road is Bharat's to say (`open-points.md`).
+
+## Round 4 (28 Dec 2026): a slanted roof in Bhopal, an L-shaped one in Indore, a house with a penthouse in Hyderabad
+
+**My own houses** (Bhopal, 5 kW: four walls and a diagonal, 57 taps and 86 digits to the panels, 60 taps to the link, 9 panels, 7,300 units, 99%; Indore, 4 kW: an L, 26 taps to 7 panels, 5,640 units, 98%; 360 x 740). What they found, mended at once: the numbers a slanted or an L-shaped
+roof was measured by could not be seen again, so a wrong one meant all over again (they stand on the Roof step and on the card now, the diagonal too, and each can be corrected by itself); a dish antenna in the way of a table was not told (geometry decides: five satellites, the sun is
+not asked); a card scrolled lost its head; the bar of a new object lay on the object; on the customer's page Equipment showed a table from its closed side; the diagonal is printed in the marking plan.
+**The fresh reviewer** (Hyderabad, 8 kW: 7,700 by 13,100, a penthouse of 7,700 by 5,200 above which the family will build, a headroom with its door to the front, a tin shed, a solar water heater, neighbours of three heights): building speed 8, accuracy 5, ease of use 7, look 8, language 8,
+customer page 6.
+
+| | The five weakest, worst first | What was done | Before (build 232) | Now |
+|---|---|---|---|---|
+| 1 | **"Panels on top: No" was not obeyed**: a layout that stood stayed on that roof, up to the page the family approves | A roof set to No takes no table: "Does not fit", with the reason; Auto lays out again at once and says it in a line; the table sizes and Add table leave it out | 14 panels, 8 of them on the forbidden roof, "Auto, optimised" | "Does not fit" at once, then "8 of 14 panels, upper floor kept free" |
+| 2 | **The length of a neighbour was taken and thrown away** | A building at a side has its own length and its own beginning, From the front corner; nobody typed them: as long as our wall. A second building at the same side takes the stretch that is left. What stands on the ground is put down clear of the house | 8,000 typed, 13,400 shown again. 85% solar access where the true house has 93% | 8,000 stays; "From the front corner" beside the gap |
+| 3 | **A floor the family will build could not be told** | On the card of an upper floor: Planned floor, None or 1 floor. No panels on it, the layout is chosen for the time after it, and the Sun tab, the document and the customer's page say both numbers | 93% on the page, 83% a year later, and nobody knew | "92% of the sunlight, 83% with the planned floor" |
+| 4 | **Auto shut the door to the roof**, hidden behind "1 more" | The choice between the layouts weighs a shut door and a water heater in the shade as the search does; the door is the first point to review; each row of Layout options carries its points; Share names every one | 6 + 6 panels, door blocked, heater in the shade | 6 + 4 panels, neither; the other two options say what is wrong with them |
+| 5 | **The approval page against the document**: "before 9:40 am, all year" on one, "early August to mid April" in the other; the heater, the smaller size and the open part of the roof not said | One maker for both sentences, each hour beside its own days. **Please note**, before the approval: the size asked for and what fits, the planned floor, a water heater or old panels in the shade. The area is the roof without its upper floor | "21 m² of the 101 m² inside the parapet" | "before 9:40 am, early January to early April; otherwise before 9 am"; "21 m² of the 61 m² of open roof" |
+
+**And the smaller ones**: "3 measurements entered, 2 confirmed" in place of "5 entered"; the water heater is taken by its whole body, not between its tubes; a whole word wins in the search ("penthouse" gives Upper floor, "ladder" Keep-out area); rows cut at 360 px; "11 h 5 min"; who sets the units per kW;
+a copy of a plan is "Plan 2", not "Option 2"; the size of an upper floor inside its parapet in the document; "railing" where a railing stands; a shadow-free alternative is only offered under Auto when it brings no fault of its own.
+**Nothing else moved**: of 40 random houses 38 are laid out as in build 232, the two others lose a clearance of 0 mm; 439,592 units a year in place of 439,581, in the same time.
+Held by `test/fourth700.test.js` (12) and the finger flow `fourth700` (15 checks).
+Left from this round: a design is "sent" as soon as its message is opened (Android does not say whether it was); the floors of our own house are taken as G+1 without a question (they decide the cable's length, not the shade); the door stays out of the document (his word of 10 Dec) though the
+reviewer asks for it.

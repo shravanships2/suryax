@@ -45,10 +45,13 @@
     if (res.want !== Infinity && res.count < res.want && res.ours.length && !res.ours.some((g) => g.t.locked) && !st.busy) return res.count;
     return st.sizes && st.sizes.key === A.siteKey() && st.sizes.max != null ? st.sizes.max : null;
   }
-  /* a shadow-free option among those the layout weighed, when the layout itself has panels shaded on 21 December */
+  /* a shadow-free option among those the layout weighed, when the layout itself has panels shaded on 21 December. Only one
+     that brings no point to review of its own (7.0.0): Hyderabad was offered one that blocks the door of the headroom */
   function shadowFreeAlt() {
     const st = A.state, sh = st.res.shade, o = st.options;
-    return !!(sh && sh.decPanels > 0 && o && o.key === A.sizeKey() && o.list.some((x) => !x.chosen && x.res && x.res.fit && x.res.dec === 0));
+    if (!(sh && sh.decPanels > 0 && o && o.key === A.sizeKey())) return false;
+    const free = o.list.filter((x) => !x.chosen && x.res && x.res.fit && x.res.dec === 0);
+    return free.length > 0 && Math.min(...free.map((x) => x.res.points)) <= R.toReview(st.res).length;
   }
   /* what the Layout cell states (A2): { value, note, why, tone '' | 'att' | 'bad', lock, act { label, run }, link } */
   P.layoutState = function () {
@@ -423,7 +426,7 @@
     R.shadeOf(q, A.S, r);
     const pl = SO.partsOf(q, r), dec = new Set();
     r.shade.panels.forEach((list, id) => list.forEach((x) => { if (x.dec) dec.add(id + ':' + x.i); }));
-    return { r, decSet: dec, want: r.want, count: r.count, kwp: r.kwp, units: r.units, dec: r.shade.decPanels, access: r.shade.score, columns: r.ours.reduce((a, g) => a + g.legs.length, 0), kg: pl ? Math.round(pl.kg) : null, keys: r.ours.map((g) => g.size || g.rows + 'x' + g.cols), slots: r.ours.reduce((a, g) => a + g.panels.length, 0), fit: r.ours.length > 0 && r.ours.every((g) => g.fit.ok) };
+    return { r, decSet: dec, want: r.want, count: r.count, kwp: r.kwp, units: r.units, dec: r.shade.decPanels, access: r.shade.score, columns: r.ours.reduce((a, g) => a + g.legs.length, 0), kg: pl ? Math.round(pl.kg) : null, keys: r.ours.map((g) => g.size || g.rows + 'x' + g.cols), slots: r.ours.reduce((a, g) => a + g.panels.length, 0), fit: r.ours.length > 0 && r.ours.every((g) => g.fit.ok), points: R.toReview(r).length };
   }
   /* the roof from above, small: the tables of a layout, the panels shaded on 21 December in amber */
   function thumb(o, w, hh) {

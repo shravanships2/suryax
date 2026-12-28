@@ -27,6 +27,7 @@ brackets is the point's number in the old list (`docs/archive/handover/open-1.md
 | **The usual sizes of old panels** on Indian roofs: 540 to 580 W 2,278 × 1,134, 440 W 2,094 × 1,038, 320 to 350 W 1,985 × 1,003 | They decide how much roof is taken and what our tables may shade. From data sheets found on the web (Waaree, Vikram), not from panels he has measured | Three picks, or length and width typed; nobody picked: the size of the plan's own panel, "Standard value" |
 | **Tables that look east or west** where the roof holds more that way (28 Dec): 5 kW whole towards 250° in place of 4.6 kW towards 160° | It is about 5% less a panel and the roof looks different from the street | The size he asked for comes first; Layout options, True south, takes it back |
 | **Rows of Project details nobody typed** (inverter location, payment type, excess cable, offering type) are left out of the design PDF since 28 Dec; before, "To be confirmed" stood there | "The table like them exactly" (7 Dec) was said of the table, not of the blanks | Left out; typed, they are printed as before |
+| **A floor the family plans on the main roof itself** (28 Dec): the whole system would have to come down and go up again. What do we tell them: a structure that can be taken off, another roof, or wait? | On an upper floor "Planned floor" keeps that roof free and says what the floor will cost in sun. On the main roof there is nothing it could do but refuse | Not offered on the main roof |
 | His column spacing, typed once in Company settings, Column spacing | ASK's numbers are used until then | ASK's |
 | The page's address, typed once in Company settings, Design link [576] | No link can be sent without it | Empty |
 | The days written into the next steps of the customer page, and whether they are a promise he can keep [559] | A customer reads them as one | None since 27 Dec: four steps without days |
@@ -49,8 +50,8 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
 
 ## 3. Assumed numbers (one place each, to be changed when someone knows better)
 
-- **Roofs and building (7.0.0)**: metal sheet 10° with 300 of eave, clay tile 26° with 450; a drying, sitting or prayer area may lie under glass from 1,600 up; the roof is drawn 6 m on past a part that was mapped (nothing rests on it); a building at a side is as long as
-  our wall and 9 m deep; a taller house touches ours until its gap is typed; a roof over four times what the system needs is offered as Roof only; each corner as likely for the headroom when five ways of adding were compared.
+- **Roofs and building (7.0.0)**: metal sheet 10° with 300 of eave, clay tile 26° with 450; a drying, sitting or prayer area may lie under glass from 1,600 up; the roof is drawn 6 m on past a part that was mapped (nothing rests on it); a building at a side begins at our front corner, is as long as
+  our wall until its length is typed, and 9 m deep; a second one takes the stretch that is left; a taller house touches ours until its gap is typed; a roof over four times what the system needs is offered as Roof only; each corner as likely for the headroom when five ways of adding were compared.
 - **The time a plan takes** (1:12 for a usual house, 3:02 before) is a model: a tap 1 s, a digit 0.4 s, a number 2 s, a place where one has to look 2 s. No person was timed.
 - **What a measurement can be off by**: laser ±10, tape ±20, typed ±50, phone ±400, floors counted ±500; a usual size ±300, a height not measured ±500 [322, 335]. They decide what is Required.
 - **An outdoor unit within 1.5 m of a wall** has its back to it; one duplicate stands 300 from the other (28 Dec).
@@ -63,6 +64,9 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
   more than 112° from the south (28 Dec).
 - **A solar water heater in the shade of our panels** (7.0.0): all of 9 to 3 on the check day weighs as the year of four panels, up to 12% of those hours nothing; the checks say it from 15%. Its tubes are taken to face south.
 - **A door that a table keeps from opening** (7.0.0) weighs as the year of four panels in the automatic layout. The door is 900 wide and 2,100 high, in the longest wall of the headroom that looks onto the roof, until somebody says otherwise.
+- **A dish antenna** (28 Dec) looks at one of five satellites of the television services in India: 83.0, 88.0, 91.5, 95.0 and 108.2 degrees east (lyngsat.com, read on 28 Dec 2026); which one is not asked, so each that passes through the glass counts. Auto does not go round a dish:
+  it is moved in ten minutes.
+- **A planned floor** is one floor of the plan's own floor height with the same parapet, on an upper floor only; the layout is chosen for the time after it.
 - **What a place costs the layout beside its units** (7.0.0, 28 Dec), in panels a year: over our own parapet 0.05, over one that is shared 0.25 to its middle and 0.5 past it, steel with less than 20 mm beside a headroom, a room or a tank 0.25. The shade is said in two levels, the
   days with more than half of the most panels first.
 - **The voltage of a power line** is asked where the steel stands within 2,900 mm of it, the clearance of 132 kV; without it the line counts as one of up to 650 V.
@@ -100,6 +104,9 @@ Nothing here was ever tried by Claude on a phone: every check is a phone-size Ch
   costs no tap more, for its numbers are typed; whoever goes on with Next only gets "3 measurements required".
 - **While a table does not fit nothing goes to the customer** (28 Dec, without words of his): no link, preview, document, video or message, one key Resolve. His "Send anyway" of 27 Dec was of measurements; a table that stands in another one cannot be built. Every other fault may still be
   sent.
+- **A number confirmed as it stands counts as measured** (28 Dec): at the end one line says how many were typed and how many only confirmed. Whoever confirms without measuring is not found out by the app.
+- **The door that a table blocks is not in the document**: "don't show the opening of door thing in all of the pdf or normally viewing" (10 Dec). It is the first point to review for the team; the customer's page does not have it either.
+- A copy of a plan is "Plan 2", "Plan 3" (28 Dec; before, "Option 2" beside "Plan 1").
 - "We make the design after measuring", and yet a door nobody looked at was drawn as if it were known: it stands grey now, "not confirmed", and among the standard values (28 Dec).
 - The last page of the design PDF carries the picture and the numbers of what is approved, where there is room (28 Dec; before, two boxes on an empty page).
 - Links made with SuryaX Test do not open on the web, because the page on the web is live; the preview shows the page.

@@ -1126,8 +1126,8 @@
     // 6.3.2: the units month by month (Company settings, Design PDF and video: Monthly generation)
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
-      ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not calculated'],
-      ((F) => (F ? ['Solar access with the planned floor on the ' + F.label, Math.round(F.access * 100) + '%'] : null))(R.plannedOf(x.p, S, res)),
+      // (with a floor planned on an upper floor what is left once it is built, in the same row: the page is full)
+      ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' + ((F) => (F ? ', ' + Math.round(F.access * 100) + '% with the planned floor' : ''))(R.plannedOf(x.p, S, res)) : 'Not calculated'],
       L ? ['Panels shaded, maximum on one day, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), L.state === 'ok' ? 'None all year' : L.n + ' of ' + res.count + ', ' + L.when] : null,
       ['Panels shaded on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
     // (the days with any shade are in the main result by their dates, and head the annual analysis on the next page: no row of their own, the page is full)

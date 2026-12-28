@@ -83,13 +83,18 @@ and on the customer's page, and as a point to review where the next house adjoin
 `SO.raiseToFit` finds the least column extension that would make a table fit.
 **What the customer already has from the sun stays in the sun** (7.0.0): no table of the app's stands over a solar water heater (`fit.sunless`), and one that would shade it from 9 to 3 on 21 December counts as a
 loss (`SO.heaters`, `SO.darkOf`; `darkCost` in the layout). By hand it is allowed and said in the checks: "... is under Table 1 and needs direct sun", "Table 1 shades the solar water heater on 21 December, 9 am to 12 pm" from
-15% of those hours. The same for existing panels on our roof: "Table 1 shades 3 existing panels on 21 December" (`res.oldDark`), only those that are clear of shade without our tables.
+15% of those hours. **A dish antenna** whose lines to the satellites of the television services in India (83.0 to 108.2 degrees east, `SO.dishes`) pass through the glass of a table loses its signal: a point to review, "Dish antenna under Table 1, to be
+moved", in the document too; Auto does not go round it, for it is moved in ten minutes. The same for existing panels on our roof: "Table 1 shades 3 existing panels on 21 December" (`res.oldDark`), only those that are clear of shade without our tables.
 
-**The headroom's door opens** (7.0.0): a table whose column stands in the floor the door sweeps, or whose steel hangs lower over it than the door is high, counts as a loss in the layout (`SO.doors`, `SO.shuts`; `DOOR` in `layout.js`). Where the roof
-leaves no other place, or by hand, it is said.
+**The headroom's door opens** (7.0.0): a table whose column stands in the floor the door sweeps, or whose steel hangs lower over it than the door is high, counts as a loss in the layout (`SO.doors`, `SO.shuts`; `DOOR` in `layout.js`), in the places of a table and in the choice between the options (`worth`; until 28 Dec that choice did not
+know of the door: at 8 kW it took the one of five that shut it). Where the roof leaves no other place, or by hand, it is said.
+**So does a civil block nearer than 20 mm to a wall on a table that cannot be shifted** (`close`): two tables that stand free go before one at 0 mm that makes 2% more.
 
-**A design with such a fault says so once, where everyone looks** (`R.toReview`: the door, a solar water heater or the old panels in the shade of the new ones, a civil block that cannot be cast, steel without room beside it, steel over a shared parapet): on the mark over the 3D view, at the head of the Share
-tab ("1 point to review") and in the Checklist. It can still be sent. **A table that does not fit cannot be built: while there is one nothing goes to the customer** (`A.unfit`, `A.canSend`): no link, preview, document, video or message; Share has one key, Resolve, which leads to the table.
+**A roof the family wants free stays free**: Panels on top No, or a floor planned on it (`noPanels`, `PL.takesPanels`): a table there does not fit, by hand neither, and Add table and Sizes that fit look at the other roofs. With a planned floor Auto places the tables where
+they make the most once it stands (`PL.withPlanned`).
+
+**A design with such a fault says so once, where everyone looks** (`R.toReview`: the door, a solar water heater or the old panels in the shade of the new ones, a civil block that cannot be cast, steel without room beside it, steel over a shared parapet, a dish antenna in the way; **the door first**, then what is the customer's already): on the mark over the 3D view, at the head of the Share
+tab ("2 points to review", each by its name), on each row of **Layout options** before it is taken, and in the Checklist. It can still be sent. **A table that does not fit cannot be built: while there is one nothing goes to the customer** (`A.unfit`, `A.canSend`): no link, preview, document, video or message; Share has one key, Resolve, which leads to the table.
 
 ### Panels, inverters, arrester
 
@@ -104,7 +109,7 @@ over 72 random sites, about 25 units a year on 5 kW). In a plan made before 7.0.
 |---|---|
 | The kit's geometry, sets, joined tables, parts | `www/js/engine/kit.js` (`geom`, `members`, `sizeOf`, `tablesOf`, `options`, `bom`) |
 | Structure types, names, texts, checks | `www/js/engine/types.js`; the steel sections `profiles.js` |
-| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `refused`, `lock`, `sizeFromTables`, `carried`, `heaters`, `darkOf`, `doors`, `shuts`, `roomOf`, `endsOf`, `adjoins`, `wallCost`, `shiftable`, `theirNew`, `holdIn`) |
+| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `refused`, `lock`, `sizeFromTables`, `carried`, `noPanels`, `heaters`, `dishes`, `darkOf`, `doors`, `shuts`, `roomOf`, `endsOf`, `adjoins`, `wallCost`, `shiftable`, `theirNew`, `holdIn`) |
 | Auto layout, best place, options | `www/js/engine/layout.js` (`place`, `otherWays`, `placeKit`, `search`, `refine`, `clearDays`, `roomier`, `yearOf`, `best`, `spot`, `fitsHere`) |
 | The Solar tab, the table's card, the sheets | `www/js/solarui.js` (`RP.solarui`) |
 | Structure types, column spacing in the settings | `www/js/structui.js`, its drawings `structart.js` |
