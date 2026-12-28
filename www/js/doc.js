@@ -589,7 +589,8 @@
     if (w.body) shape(ctx, w.body.map(T.P), { stroke: C.ink3, lw: 1.2, dash: [6, 5] });
   }
   // 6.14.1: a building by its walls (what stands on the roof), not by a parapet that stands out on its chajja edge
-  const sizeText = (w) => (w.round ? '⌀ ' + mm(w.b.d || 0) : mm(G.edge(w.body || w.poly, 0).len) + ' × ' + mm(G.edge(w.body || w.poly, 1).len)) + (w.shape === 'zone' || w.shape === 'hole' || !(w.h > 0) ? '' : ' × ' + mm(w.h) + ' h');
+  // (7.0.0: an upper floor inside its parapet, as it was typed: 8,000 × 5,500 stood under "inside the parapet" for 7,700 × 5,200)
+  const sizeText = (w) => (w.round ? '⌀ ' + mm(w.b.d || 0) : ((q) => mm(G.edge(q, 0).len) + ' × ' + mm(G.edge(q, 1).len))(w.kind === 'part' && w.ins && w.inner ? w.inner : w.body || w.poly)) + (w.shape === 'zone' || w.shape === 'hole' || !(w.h > 0) ? '' : ' × ' + mm(w.h) + ' h');
   /* what stands on our roof: not a balcony or a chajja on the outside of a wall (6.3), which is below
      the roof and not part of its layout */
   // (7.0.0: an area of stone or brick slab is: no column stands on it)
@@ -1126,6 +1127,7 @@
     const months = S.pdfGen !== false && res.unitsMonth && res.units > 0;
     y = kvTable(ctx, MX, y, w, 'Sun and shade', [
       ['Solar access, whole year', sh ? Math.round(sh.score * 100) + '%' : 'Not calculated'],
+      ((F) => (F ? ['Solar access with the planned floor on the ' + F.label, Math.round(F.access * 100) + '%'] : null))(R.plannedOf(x.p, S, res)),
       L ? ['Panels shaded, maximum on one day, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), L.state === 'ok' ? 'None all year' : L.n + ' of ' + res.count + ', ' + L.when] : null,
       ['Panels shaded on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
     // (the days with any shade are in the main result by their dates, and head the annual analysis on the next page: no row of their own, the page is full)

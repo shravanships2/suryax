@@ -29,9 +29,9 @@ objects; a spelling that is one letter off is found by itself. The local words a
 |---|---|---|---|
 | **House** | The customer's building |  |  |
 | **Floor** | A full floor of the house: ground floor, first floor | storey | Hindi manzil, chaubara; Marathi majla; Gujarati maal, majlo; Bengali tola; Tamil maadi; Telugu antastu; Kannada mahadi; English full floor, storey, level |
-| **Upper floor** | A floor that covers only a part of the roof below it | part floor | Hindi manzil, chaubara, barsati, upar ki manzil; Marathi majla; Gujarati majlo; Tamil maadi; Telugu meda; Kannada mahadi; English part floor, half floor, second floor, first floor |
+| **Upper floor** | A floor that covers only a part of the roof below it | part floor | Hindi manzil, chaubara, barsati, upar ki manzil; Marathi majla; Gujarati majlo; Tamil maadi; Telugu meda; Kannada mahadi; English part floor, half floor, second floor, first floor, penthouse, terrace room |
 | **Room** | A room on the roof: store, toilet, bathroom |  | Hindi kamra, kothri; Marathi kholi; Gujarati ordo, oradi; Bengali ghor; Tamil arai; Telugu gadi; Kannada kone, kothadi; English store, toilet, bathroom, servant room, kitchen |
-| **Staircase headroom** | The room over the stairs, with the door to the roof | mumty, stair room, stair cover, stair cabin | Hindi mamti, mumti, mumpty, jeena, zeena, seedhi, barsati; Marathi jina; Gujarati dadar, sidi; Bengali chilekotha, sirir ghor, siri; Tamil padikattu; Telugu metlu; Kannada mettilu; English stairs, stair room, stair cover, stair cabin, penthouse |
+| **Staircase headroom** | The room over the stairs, with the door to the roof | mumty, stair room, stair cover, stair cabin | Hindi mamti, mumti, mumpty, jeena, zeena, seedhi, barsati; Marathi jina; Gujarati dadar, sidi; Bengali chilekotha, sirir ghor, siri; Tamil padikattu; Telugu metlu; Kannada mettilu; English stairs, stair room, stair cover, stair cabin |
 | **Lift room** | The machine room of a lift | lift machine room | English elevator, machine room, lift machine room, lmr |
 | **Sloping roof** | A part of the house under a roof of its own that slopes: clay tile or metal sheet |  | Hindi khaprail, khapra, kavelu; Marathi kaul, kaularu; Gujarati naliya; Bengali khola, tali; Tamil oodu, ottu; Telugu penku, penkulu; Kannada henchu, hanchu; English tiles, mangalore, gable, pitched roof, tile roof |
 | **Wall** | A wall that stands free on the roof |  | Hindi deewar, diwar; Marathi bhint; Gujarati diwal; Bengali deyal; Tamil suvar, chuvar; Telugu goda; Kannada gode; English partition |
@@ -88,7 +88,7 @@ objects; a spelling that is one letter off is found by itself. The local words a
 | **Drying area** | Where clothes are dried |  | Hindi kapde, kapda, rassi; Gujarati valgani; Bengali kapor; Tamil thuni; Telugu battalu; Kannada batte; English clothes, washing line, clothes line, laundry, rope |
 | **Sitting area** | Chairs, a swing |  | Hindi jhoola, jhula, baithak; Marathi jhopala; Gujarati hinchko; Bengali dolna; Tamil oonjal; Telugu ooyala; Kannada uyyale; English swing, chairs, seating |
 | **Prayer area** | A small temple, a tulsi plant, a place to pray |  | Hindi mandir, pooja, puja, tulsi; Marathi devghar; Bengali thakur ghor; Tamil kovil, thulasi; Telugu gudi, tulasi; Kannada devara mane; English temple, namaz, worship |
-| **Keep-out area** | A part of the roof without panels and without columns | keep free | Hindi khaali, khali; English open space, no panels, reserved, blocked |
+| **Keep-out area** | A part of the roof without panels and without columns | keep free | Hindi khaali, khali; English open space, no panels, reserved, blocked, ladder, walkway, access |
 | **Other object** | A block of any size, for what is not in the list | other thing | English generator, genset, battery, box |
 | **Existing panels** | Solar panels that are already on the roof | *existing plant* | Hindi purana, purane; English old panels, old system, solar plant |
 | **Proposed table** | One more table of the new system |  | English new table, new panels, solar panels, structure |

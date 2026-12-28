@@ -236,8 +236,8 @@
       if (v === 'open') A.openPlan(r.id);
       if (v === 'link') { await A.openPlan(r.id); RP.arka.pickLead({ title: 'Select lead', onPick: (l) => RP.arka.link(l) }); }
       if (v === 'retry') RP.arka.retry(r.id);
-      // 6.11: a copy is another plan of the same customer (and lead), named Option N
-      if (v === 'copy') { const p = await RP.store.loadPlan(r.id); const mates = (await RP.store.listPlans()).filter((x) => (r.leadId ? x.leadId === r.leadId : !x.leadId && x.customer === r.customer)); p.id = PL.newPlan(A.S).id; p.site.title = 'Option ' + (mates.length + 1); delete p.site.no; await A.numberPlan(p); p.created = p.updated = new Date().toISOString(); await RP.store.savePlan(p); await RP.arka.saved(p); A.showHome(); }
+      // 6.11: a copy is another plan of the same customer (and lead), named Plan N
+      if (v === 'copy') { const p = await RP.store.loadPlan(r.id); const mates = (await RP.store.listPlans()).filter((x) => (r.leadId ? x.leadId === r.leadId : !x.leadId && x.customer === r.customer)); p.id = PL.newPlan(A.S).id; p.site.title = 'Plan ' + (mates.length + 1); delete p.site.no; await A.numberPlan(p); p.created = p.updated = new Date().toISOString(); await RP.store.savePlan(p); await RP.arka.saved(p); A.showHome(); }
       if (v === 'file') { const p = await RP.store.loadPlan(r.id); RP.share.planFile(p); }
       if (v === 'del') {
         const text = (await RP.arka.deleteText(r.id)) || (r.customer || 'This plan') + ' will be removed from this phone. Share its plan file first if a copy is needed.';
@@ -425,7 +425,7 @@
     // 7.0.0: what is measured from the wall of a headroom, a room or an upper floor goes along when that gets its true size or place
     if (leaning) PL.lean(state.plan, A.S, leaning);
     // 7.0.0: a building at a wall of the house goes with that wall; its floors from the ground stand beside its height over the roof
-    PL.keepSides(state.plan, A.S); PL.syncAbove(state.plan, A.S);
+    PL.keepSides(state.plan, A.S, before); PL.syncAbove(state.plan, A.S);
     // 6.17.0: the mode kept in the plan is a copy of what its tables say (a table of ours locked: 'hand')
     RP.solar.syncMode(state.plan);
     const after = JSON.stringify(state.plan);
@@ -440,7 +440,7 @@
     else {
       A.evaluate();
       // tables the app placed that no longer fit are laid out again, round the locked ones
-      if (!o.keepPanels && state.res.ours.some((g) => !g.fit.ok && !g.t.locked)) A.placePanels({ quiet: true, noUndo: true, had: state.res.count });
+      if (!o.keepPanels && state.res.ours.some((g) => !g.fit.ok && !g.t.locked)) A.placePanels({ quiet: true, noUndo: true, had: state.res.count, note: o.note });
       // 7.0.0: while a new plan is built up the tables are laid out behind it, once the numbers of a thing are in
       else if (o.keepPanels && RP.adding.first1() && state.plan.made.r && layoutKey(state.plan) !== state.laidKey) laySoon();
       else if (!o.keepPanels) betterSoon();
@@ -584,7 +584,7 @@
     // 6.17.0: what the layout could not do is said in the Layout cell of the Solar tab, not in a message that leaves
     state.layoutNote = r.why ? { ver: state.plan.updated, text: r.why } : null;
     if (r.why && !o.quiet && state.tab !== 'solar') toast(r.why);
-    else if (o.had && state.res.count < o.had) toast('Layout updated: ' + state.res.count + (state.res.want !== Infinity ? ' of ' + state.res.want : '') + ' panels, ' + (o.had - state.res.count) + ' fewer.');
+    else if (o.had && state.res.count < o.had) toast('Layout updated: ' + state.res.count + (state.res.want !== Infinity ? ' of ' + state.res.want : '') + ' panels, ' + (o.note || (o.had - state.res.count) + ' fewer') + '.');
     A.redraw();
     A.gainLater();
   };
@@ -742,6 +742,8 @@
       await pause();
       if (off()) return;
       if (res.year === undefined) { const y = res.count ? await SH.yearCheckLater(res.W, res.tables, A.PS(), { pause, cancelled: off }) : null; if (off()) return; R.yearSet(p, A.S, res, y); if (!state.busy) A.redraw(); }
+      // 7.0.0: and what a floor planned on an upper floor of ours will take
+      if (res.planned === undefined && res.W.list.some(PL.planned)) { await pause(); if (off()) return; R.plannedOf(p, A.S, res); if (!state.busy) A.redraw(); }
       if (!res.pending) { await R.pendingLater(p, A.S, res, { pause, cancelled: off }); if (off()) return; A.redraw(); }
       // the main line and the numbers to measure are in the summary kept with the plan (Home, Arka): written once more now that they are known
       A.save();

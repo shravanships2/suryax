@@ -94,3 +94,74 @@ test('the search: where a thing has the whole word, the first letters of other w
   // every thing is still found by each of its own words
   for (const e of W.LIST) if (e.keys.length) for (const w of [e.w].concat(W.cut(e.en || ''), W.localOf(e))) if (w) assert.ok(e.keys.some((k) => has(w, k)), e.w + ': ' + w);
 });
+
+/* the reviewer's house: Hyderabad, Kukatpally, G+2, facing west. o: { kw, no (panels on top of the upper floor: No), next (a floor planned on it), side (own numbers of the right neighbour) } */
+function hyd(o) {
+  const p = PL.newPlan(S, { l: 7700, w: 13100, floors: 3, faces: 270, measured: true, target: { kw: o.kw || 8 } }), H = p.blocks[0];
+  H.id = 'b1'; RP.cities.put(p, RP.cities.get('hyderabad', S)); p.q = 2; p.used = 'whole'; p.made = { t: 1, r: 1, o: 1, a: 1 }; p.site.facesHow = 'typed';
+  H.par = { h: 1000, t: 150, hs: [1050, null, null, null], ks: ['rail', null, null, null] }; H.m = Object.assign({}, H.m, { par: 1 });
+  const home = PL.world(p, S).house, up = { id: 'b2', kind: 'part', on: 'b1', lift: 0, h: 3000, along: 2, par: { h: 600, t: 150 }, pts: PL.upperAt(home, 2, 5200, 150), m: { e0: 1, e1: 1, e2: 1, e3: 1, h: 1, pos: 1, par: 1 } }, y1 = 7750;
+  if (o.no) up.solar = false; if (o.next) up.next = 1; p.blocks.push(up);
+  const add = (id, kind, at, q, more) => { const b = Object.assign(PL.makeBlock(p, kind, at, q), { id }, more || {}); b.m = Object.assign({ e0: 1, e1: 1, e2: 1, e3: 1, d: 1, h: 1, pos: 1 }, b.m || {}); p.blocks.push(b); return b; };
+  add('b3', 'mumty', [6450, y1 - 1950], { on: 'b1', l: 2500, w: 3900, h: 2400 }, { door: { wall: 0, w: 900, h: 2100, out: true, hinge: 'l', at: null } }); add('b4', 'tank', [900, 12200], { on: 'b2' }, { d: 1350, h: 1600, litres: 2000, litresPicked: 1 });
+  add('b5', 'heater', [1400, 1500], { on: 'b1' }); add('b6', 'shed', [900, y1 - 1100], { on: 'b1', l: 1800, w: 2200, h: 2300 });
+  const n = (id, i, gap, floors, side) => { PL.setSide(p, i, 'building'); const b = add(id, 'neighbour', [0, 0], { floors }); b.side = Object.assign({ i, gap }, side || {}); b.pts = PL.besideWall(PL.world(p, S), i, gap, 9000, b.side); b.own = false; b.how = 'floors'; b.par = { h: 900, t: 115 }; };
+  PL.setSide(p, 0, 'road'); n('b7', 1, 0, 4, o.side); n('b8', 2, 1500, 5); n('b9', 3, 900, 3); PL.normalise(p, S); return p;
+}
+const lay = async (p, o) => { const x = await LY.place(p, S, Object.assign({ weigh: true }, o || {})), r = R.evaluate(p, S); R.shadeOf(p, S, r); return { x, r, n: r.count, up: r.ours.filter((g) => g.on === 'b2') }; };
+
+test('an upper floor set to "Panels on top: No" carries none: a table left there does not fit, by its reason, and the layout goes round it', async () => {
+  const p = hyd({ kw: 8 }), a = await lay(p); assert.equal(a.n, 14); assert.ok(a.up.length);
+  p.blocks.find((b) => b.id === 'b2').solar = false; const r = R.evaluate(p, S); for (const g of r.ours) if (g.on === 'b2') { assert.ok(!g.fit.ok); assert.equal(g.fit.why, 'No panels on top of the upper floor'); }
+  const b = await lay(p); assert.equal(b.up.length, 0); assert.equal(b.n, 8); assert.ok(b.r.ours.every((g) => g.fit.ok)); assert.deepEqual(LY.roofs(PL.world(p, S)).map((w) => w.id), ['b1']);
+});
+test('a floor planned on it: its roof is kept free, the tables stand where they make the most once it stands, and both numbers are told', async () => {
+  const p = hyd({ kw: 8, next: 1, side: { len: 8000, off: 5250 } }), a = await lay(p); assert.equal(a.up.length, 0); assert.equal(a.n, 8);
+  const F = R.plannedOf(p, S, a.r); assert.equal(F.label, 'upper floor'); assert.ok(F.access < a.r.shade.score - 0.05 && F.access > 0.5, [F.access, a.r.shade.score].join());
+  // the plan itself, with that floor built, says the same
+  const q = PL.withPlanned(p, S); q.blocks.find((b) => b.id === 'b2').next = 0; const r = R.evaluate(q, S); R.shadeOf(q, S, r); assert.ok(Math.abs(r.shade.score - F.access) < 0.02, [r.shade.score, F.access].join()); assert.equal(p.blocks.find((b) => b.id === 'b2').h, 3000);
+  const t = hyd({ kw: 8, no: 1, side: { len: 8000, off: 5250 } }), c = await lay(t), then = PL.clone(t); then.blocks.find((b) => b.id === 'b2').h += S.floorH; const rt = R.evaluate(then, S); R.shadeOf(then, S, rt); assert.ok(F.access >= rt.shade.score - 1e-6, 'worked out for that day it is no worse than the layout of today'); assert.ok(c.n === 8);
+  // the scenario sheet has our own upper floor first, and a plan without one has none
+  assert.equal(R.whatIf(p, S, a.r).list[0].label, 'Upper floor of the house'); assert.equal(R.plannedOf(t, S, c.r), null);
+  // for the customer: the size he asked for, the floor, his water heater
+  const N = R.customerNotes(p, S, a.r); assert.equal(N[0], 'For 8 kW 14 panels are needed. 8 fit on this roof with the upper floor kept free: 4.64 kWp.'); assert.match(N[1], /^With the floor planned above the upper floor the panels receive \d\d% of the sunlight of an open roof, \d\d% until it is built\.$/);
+  assert.ok(N.slice(2).every((x) => /solar water heater/.test(x) && !/Move the table/.test(x)));
+});
+test('a neighbour along a part of our side: its own length and where it begins, typed, dragged and moved', () => {
+  const p = hyd({ side: { len: 8000, off: 5250 } }), b = p.blocks.find((x) => x.id === 'b7'), H = PL.world(p, S).house, along = () => b.pts.map((q) => q[1]), y = H.poly[0][1];
+  assert.deepEqual([Math.min(...along()), Math.max(...along())], [y + 5250, y + 13250]);
+  // our side corrected: it keeps its numbers from our front corner; as long as the wall it goes with it
+  const left = p.blocks.find((x) => x.id === 'b9'), L0 = len(G.ccw(left.pts), 0); PL.wallTo(p.blocks[0], 1, 13500); PL.keepSides(p, S); assert.deepEqual([Math.min(...along()), Math.max(...along())], [y + 5250, y + 13250]); assert.equal(Math.round(len(G.ccw(left.pts), 0) - L0), 400);
+  // a hand on it: stretched, then moved, its numbers are those it stands at
+  let was = JSON.stringify(p); b.pts = G.ccw(b.pts).map((q) => [q[0], q[1] > y + 10000 ? q[1] + 700 : q[1]]); PL.keepSides(p, S, was); assert.deepEqual([b.side.len, b.side.off, b.side.gap], [8700, 5250, 0]);
+  was = JSON.stringify(p); PL.moveBy(p, ['b7'], 1200, -250); PL.keepSides(p, S, was); assert.deepEqual([b.side.len, b.side.off, b.side.gap], [8700, 5000, 1200]);
+  // turned a little it stands on its own, as it was put
+  was = JSON.stringify(p); const c = G.centroid(b.pts); b.pts = G.round(b.pts.map((q) => G.rot(q, c, 0.1))); const put = JSON.stringify(b.pts); PL.keepSides(p, S, was); assert.equal(b.side, undefined); assert.equal(JSON.stringify(b.pts), put);
+  // from our front corner on either side; at the front and the rear from our left one; before that corner by a minus
+  const W = PL.world(p, S); for (const [i, k, lo] of [[1, 1, W.house.poly[0][1] + 1000], [3, 1, W.house.poly[0][1] + 1000], [0, 0, W.house.poly[0][0] + 1000], [2, 0, W.house.poly[0][0] + 1000]]) assert.equal(Math.min(...PL.besideWall(W, i, 0, 9000, { len: 3000, off: 1000 }).map((q) => q[k])), lo, 'wall ' + (i + 1));
+  assert.equal(Math.min(...PL.besideWall(W, 1, 0, 9000, { len: 9000, off: -2000 }).map((q) => q[1])), W.house.poly[0][1] - 2000);
+});
+test('the door weighs in the choice between the options, stands first among the points to review, and nothing is worth less than nothing', async () => {
+  for (const kw of [5, 6, 8, 10]) {
+    const p = hyd({ kw }), { x, r } = await lay(p), shut = (t) => { const q = PL.clone(p); q.tables = t; return R.toReview(R.evaluate(q, S)).some((i) => i.ref.door); };
+    if (R.toReview(r).some((i) => i.ref.door)) assert.ok((x.options || []).every((o) => shut(o.tables)), kw + ' kW: an option leaves the door free');
+  }
+  // by hand before the door: the door first, whatever else there is to review
+  const p = hyd({ kw: 5, no: 1 }), { r } = await lay(p), D = SO.doors(r.W)[0], q = PL.clone(p); assert.ok(D);
+  const t = q.tables[0], at = D.D.swing ? G.centroid(D.D.swing) : null; if (at) { t.cx = Math.round(at[0]); t.cy = Math.round(at[1] - 900); const l = R.toReview(R.evaluate(q, S)); if (l.some((i) => i.ref.door)) assert.ok(l[0].ref.door); }
+  // the smallest system, every place before the door: a choice is made all the same
+  const s = hyd({ kw: 2, no: 1 }); assert.ok((await lay(s)).n >= 0);
+});
+test('the hours of a shade stand beside the days they are true of, the same as in the analysis of the document', async () => {
+  const p = hyd({ kw: 8, no: 1 }), { r } = await lay(p), S2 = PL.mergeDeep(S, RP.cities.settings(p, S)), y = await RP.shade.yearShade(r.W, r.tables, S2, {});
+  const up = y.whole.find((o) => o.id === 'b2'), chk = y.objects.find((o) => o.id === 'b2'), T = R.wholeText(up, true);
+  // "before 9:40 am, all year" was wrong: at 9:25 am on 21 June nothing is in shade
+  const first = T.split('; ')[0]; assert.equal(first, R.spanText(chk, y) + ', ' + R.periodsText(chk.periods, true).replace(/^./, (c) => c.toLowerCase())); assert.match(T, /; otherwise before \d/);
+  for (const o of y.whole) for (const x of o.spans) { assert.ok(x.from < x.to && x.days > 0 && x.periods.length); if (x.k === 'am') assert.ok(R.hourText(x.to)); }
+  const day = (doy, h) => { const t = R.dayKey(doy); return RP.shade.dayShade(r.W, r.tables, S2, t, h, h, 1).steps[0]; };
+  // tried on the days themselves: inside a part some panel is in its shade at some time of those hours, after them none is
+  const am = up.spans.filter((x) => x.k === 'am'); assert.equal(am.length, 2); const inside = (x, d) => x.periods.some((q) => q.all || (q.wrap ? d >= q.a || d <= q.b : d >= q.a && d <= q.b));
+  for (let d = 0; d < 365; d += 13) { const lim = Math.max(...am.filter((x) => inside(x, d)).map((x) => x.to), 0); if (!lim) continue; const s = day(d, lim + 0.2); assert.ok(!s || !s.by.some((q) => q.id === 'b2'), R.dayKey(d) + ' after ' + R.hourText(lim)); }
+  // it goes with the design link, and a design sent before it is read as it was
+  const D = RP.link.pack(p, S, r, { year: Object.assign({}, y, { whole: y.whole.map((o) => Object.assign({ name: 'x' }, o)), objects: y.objects.map((o) => Object.assign({ name: 'x' }, o)) }) }), w = D.year.whole.find((o) => o.id === 'b2'); assert.equal(R.wholeText(w, true), T); delete w.spans; assert.match(R.wholeText(w, true), /^before /);
+});

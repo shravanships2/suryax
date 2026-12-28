@@ -572,7 +572,7 @@
       if (K[kind] && K[kind].slab) { const q0 = inner(P), d0 = PL.gapTo(W, { poly: [at.c], parent: P.id }, at.side); b.pts = PL.upperAt({ poly: q0 }, at.side, Math.max(1500, Math.round((d0 ? d0.d : 3000) / 100) * 100 || 3000), 0) || PL.upperAt({ poly: q0 }, at.side, 3000, 0) || b.pts; b.along = at.side; walls = []; b.m = Object.assign({}, b.m, { pos: 1, ['e' + acrossOf(b, P, at.side)]: 1 }); return; }
       if (kind === 'part') { const t = P.par ? P.par.t : 0, d0 = PL.gapTo(W, { poly: [G.centroid(inner(P))], parent: P.id }, at.side), clear = (d) => { const q = PL.upperAt(P, at.side, d, t); return !q || !PL.clash(W, q, P.id, [id], { room: true }); }; let depth = Math.round((d0 ? d0.d : 3000) / 10) * 10; for (let d = depth; d >= 1500; d -= 50) if (clear(d)) { depth = d; break; } b.pts = PL.upperAt(P, at.side, depth, t) || b.pts; b.floors = 1; delete b.h; if (P.b.par) b.par = { h: P.b.par.h, t: P.b.par.t }; b.along = at.side; walls = []; b.m = Object.assign({}, b.m, { pos: 1, ['e' + acrossOf(b, P, at.side)]: 1 }); return; }
       if (kind === 'floor') { b.pts = G.round(P.inner.map((v) => v.slice())); return; }
-      if (!P) { if (real === 'powerline') lineAt(p, W, b, at.c); else if (real === 'neighbour') { b.how = 'floors'; b.above = 1; delete b.floors; b.par = { h: A.S.parapetH, t: A.S.parapetT }; } if (b.pts && real !== 'powerline') square(b, W.house, at.c); return; }
+      if (!P) { if (real === 'powerline') lineAt(p, W, b, at.c); else if (real === 'neighbour') { b.how = 'floors'; b.above = 1; delete b.floors; b.par = { h: A.S.parapetH, t: A.S.parapetT }; } if (b.pts && real !== 'powerline') square(b, W.house, at.c); if (real === 'neighbour') outside(b, W, at.c); return; }
       const q = inner(P), a = wallAng(P, at.c) + (moving ? 0 : turnFor(kind, P, W, at.c));
       let [l, d] = b.pts ? [G.edge(G.ccw(b.pts), 0).len, G.edge(G.ccw(b.pts), 1).len] : [b.d, b.d];
       if (!moving && b.pts) { const bb = G.bbox(q.map((v) => G.rot(v, [0, 0], -a))), s = Math.min(1, ((bb[2] - bb[0]) * 0.7) / l, ((bb[3] - bb[1]) * 0.7) / d); l = Math.round((l * s) / 10) * 10; d = Math.round((d * s) / 10) * 10; }
@@ -628,6 +628,20 @@
   }
   // a thing on the ground: its long side along the wall of the house next to it
   function square(b, H, c) { if (!H) return; const e = PL.onWall(H.poly, c).e, q = G.ccw(b.pts); b.pts = G.round(G.rect(c[0], c[1], G.edge(q, 0).len, G.edge(q, 1).len, Math.atan2(e.d[1], e.d[0]))); }
+  /* 7.0.0 (the fourth improvement round: a second building at a side, put down by a tap, stood 4 m inside our own house): it is set at the wall of ours that is nearest to the tap, its near side where it does not
+     reach into our house, and has the numbers of a building at a side: its gap, its length, from our corner */
+  function outside(b, W, c) {
+    const H = W.home; if (!H) return;
+    const at = PL.onWall(H.poly, c), q = G.ccw(b.pts), L = Math.round(G.edge(q, 0).len), D = Math.round(G.edge(q, 1).len), t = (c[0] - at.e.a[0]) * at.e.n[0] + (c[1] - at.e.a[1]) * at.e.n[1], s = (c[0] - at.e.a[0]) * at.e.d[0] + (c[1] - at.e.a[1]) * at.e.d[1];
+    const r = (v) => Math.round(v / 10) * 10, end = Math.round(at.e.len), gap = Math.max(0, r(t - D / 2));
+    // beside another one at that side it takes the stretch that is left between it and our corner; alone it begins or ends at our corner where it comes near it
+    const line = W.roots.filter((x) => !x.own && x.b.side && x.b.side.i === at.i && x.poly).map((x) => { const q2 = x.poly.map((v) => (v[0] - at.e.a[0]) * at.e.d[0] + (v[1] - at.e.a[1]) * at.e.d[1]); return [Math.min(...q2), Math.max(...q2)]; });
+    const lo = Math.max(...line.filter((x) => x[1] <= s).map((x) => x[1]), -Infinity), hi = Math.min(...line.filter((x) => x[0] >= s).map((x) => x[0]), Infinity);
+    let s0 = r(s - L / 2), s1 = s0 + L;
+    if (isFinite(lo) || isFinite(hi)) { s0 = isFinite(lo) ? Math.round(lo) : Math.min(0, r(hi - 3000)); s1 = isFinite(hi) ? Math.round(hi) : Math.max(end, r(lo + 3000)); }
+    else if (Math.abs(s0) < 1500) { s0 = 0; s1 = L; } else if (Math.abs(s1 - end) < 1500) { s1 = end; s0 = end - L; }
+    b.side = { i: at.i, gap, deep: D, len: s1 - s0, off: PL.toCorner(H.poly, at.i) ? end - s1 : s0 }; b.pts = PL.besideWall(W, at.i, gap, D, b.side) || b.pts;
+  }
   function lineAt(p, W, b, c) { const H = W.house, e = H ? PL.onWall(H.poly, c).e : { d: [1, 0], len: 8000 }; b.pts = G.round(G.rect(c[0], c[1], Math.max(K.powerline.l, Math.round(e.len + 4000)), K.powerline.w, Math.atan2(e.d[1], e.d[0]))); }
   /* existing panels: a plain raised table where it was tapped; its rows, columns and distances follow */
   function putPanels(at) {
@@ -674,7 +688,7 @@
       else if (['mumty', 'room', 'liftroom', 'slope', 'shed', 'tattar', 'box', 'mtank', 'wall', 'cooler', 'stub'].includes(w.kind)) { size(); tall(); if (w.kind === 'slope') add('Ridge', (x, run) => risePad(x, run)); }
       else if (w.kind === 'duct' || w.shape === 'zone' || w.kind === 'pots' || w.kind === 'piperun') size();
       else if (['dish', 'mast', 'vent', 'tree', 'tower', 'pole', 'ohtank', 'hoarding'].includes(w.kind)) { tall(); if (w.kind === 'tree') add('Crown width', (x, run) => P.dia(x, run)); }
-      else if (w.kind === 'neighbour' && !w.parent) tall();
+      else if (w.kind === 'neighbour' && !w.parent) { tall(); if (b.side && home()) { add('Length', (x, run) => P.side(x, 0, null, run), null, null, 'along ' + PL.theWall(home(), b.side.i)); add('From the ' + PL.cornerWord(home().poly, b.side.i) + ' corner', (x, run) => P.corner(x, run), P.cornerName(w)); } }
     }
     if (w.parent && !b.att && w.kind !== 'part' && !w.k.slab) { if (w.own || w.shape === 'tower') walls.forEach((i, n) => dist(i, n > 0 || walls.length === 1)); }
     else if (w.kind === 'neighbour') { const d = PL.wallDists(world(), w)[0]; if (d) add('Gap to ' + PL.wallName(home(), d.i, d.line), (x, run) => { const y = PL.wallDists(world(), x)[0]; return y ? P.dist(x, y, run) : false; }, PL.distName(d, home(), w.label)); }

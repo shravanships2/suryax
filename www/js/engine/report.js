@@ -217,15 +217,26 @@
      neighbour one floor taller than it is now, then all of them: { now: { units, dec }, list: [{ id, label, floorH, units,
      dec }], all: { units, dec } | null }. Nothing in the plan changes.
      7.0.0: with the whole year (year: yearCheck's answer), so a building on the north or the east says what it takes too */
+  // (7.0.0: and an upper floor of ours, which its owner is as likely to build on; what stands on it is lifted with it)
+  const floorsUp = (list, fh) => (w) => { const r = list.find((x) => x.id === w.id || (x.own ? x.id === w.parent : x.id === w.root)); return r ? fh(r) : 0; };
+  /* the design once the floor stands that is planned on an upper floor of ours (PL.planned): { label, access, units, dec, year } or null, kept with the result */
+  function plannedOf(plan, S0, res) {
+    if (!res || !res.shade || !res.count) return null;
+    if (res.planned !== undefined) return res.planned;
+    const l = res.W.list.filter(PL.planned);
+    if (!l.length) return (res.planned = null);
+    const S = own(plan, S0), boost = floorsUp(l, (w) => w.b.floorH || plan.floorH || S.floorH), sh = SH.panelsShade(res.W, res.tables, plan, S, { boost });
+    return (res.planned = { label: l.length > 1 ? 'upper floors' : PL.low(l[0].label), access: sh.score, units: unitsOf(plan, S, res, sh).units, dec: sh.decPanels, year: SH.yearCheck(res.W, res.tables, S, { boost }) });
+  }
   function whatIf(plan, S0, res) {
     if (!res || !res.shade || !res.count) return null;
-    const S = own(plan, S0), W = res.W, homes = W.roots.filter((w) => !w.own && w.kind === 'neighbour'), fh = (w) => w.b.floorH || plan.floorH || S.floorH;
+    const S = own(plan, S0), W = res.W, ours = W.list.filter((w) => w.own && w.kind === 'part'), homes = W.roots.filter((w) => !w.own && w.kind === 'neighbour'), fh = (w) => w.b.floorH || plan.floorH || S.floorH;
     const run = (ids) => {
-      const boost = (w) => { const r = ids.find((x) => x.id === w.id || x.id === w.root); return r ? fh(r) : 0; };
+      const boost = floorsUp(ids, fh);
       const sh = SH.panelsShade(W, res.tables, plan, S, { boost });
       return { units: unitsOf(plan, S, res, sh).units, dec: sh.decPanels, access: sh.score, year: SH.yearCheck(W, res.tables, S, { boost }) };
     };
-    const list = homes.map((w) => Object.assign({ id: w.id, label: w.label, floorH: fh(w), floors: w.b.floors || null }, run([w])));
+    const list = ours.concat(homes).map((w) => Object.assign({ id: w.id, label: w.own ? w.label + ' of the house' : w.label, own: !!w.own, floorH: fh(w), floors: w.b.floors || null }, run([w])));
     return { now: { units: res.units, dec: res.shade.decPanels, access: res.shade.score, year: yearOf(plan, S, res) }, list, all: homes.length > 1 ? run(homes) : null };
   }
 
@@ -323,7 +334,22 @@
 
   /* 7.0.0: the faults of a design that can be built all the same, but that the family would live with: a door that does not open, a solar water heater or the old panels in the shade of the new ones, a
      civil block that cannot be cast. They stood at the end of the Checklist only, and the Share tab said "Ready to send" (28 Dec 2026). Said once, in a few words (short), where everyone looks */
-  const toReview = (res) => ((res && res.issues) || []).filter((i) => i.level === 'warn' && i.short && i.ref && (i.ref.door || i.ref.dark || i.ref.dish || i.ref.team));
+  // (the fourth improvement round: a table shut the only door to the roof, and it stood behind "1 more" after a shaded water heater: the door comes first, then what the customer has already)
+  const toReview = (res) => { const at = (i) => (i.ref.door ? 0 : i.ref.dark || i.ref.dish ? 1 : 2); return ((res && res.issues) || []).filter((i) => i.level === 'warn' && i.short && i.ref && (i.ref.door || i.ref.dark || i.ref.dish || i.ref.team)).sort((a, b) => at(a) - at(b)); };
+  /* 7.0.0 (the fourth improvement round: they asked for 8 kW and read 4.64 without a word why; their solar water heater stands in the shade of a table from noon to 2 in December, in the document and not on the page):
+     what a customer has to know before he approves, in whole sentences: the size he asked for where the roof takes less, a floor that is planned, what of his own our panels shade or stand over. For the design page */
+  function customerNotes(plan, S, res) {
+    const out = [], free = res.W.list.filter((w) => w.own && w.kind === 'part' && w.poly && (PL.planned(w) || w.b.solar === false) && PL.ROOFS[PL.roofOf(w.b)].panels), names = free.map((w) => PL.theName(w.label)).join(' and ');
+    if (res.want !== Infinity && res.count && res.count < res.want) out.push('For ' + targetText(plan) + ' ' + res.want + ' panels are needed. ' + res.count + (res.count === 1 ? ' fits' : ' fit') + ' on this roof' + (free.length ? ' with ' + names + ' kept free' : '') + ': ' + kwText(res.kwp) + 'p.');
+    const F = plannedOf(plan, S, res), now = res.shade ? Math.round(res.shade.score * 100) : 0;
+    if (F && Math.round(F.access * 100) < now) out.push('With the floor planned above the ' + F.label + ' the panels receive ' + Math.round(F.access * 100) + '% of the sunlight of an open roof, ' + now + '% until it is built.');
+    for (const i of toReview(res)) {
+      const g = res.ours.find((x) => x.id === i.ref.table), w = i.ref.dish ? res.W.by.get(i.ref.dish) : null;
+      if (i.ref.dark) out.push(i.text.replace(/ Move the table or the heater\.$/, ''));
+      else if (w && g) out.push('The ' + PL.low(w.label) + ' loses its signal behind ' + g.name + ' and has to be moved before the installation.');
+    }
+    return out;
+  }
   /* 6.10: what stands where the door D of the mumty w sweeps when it opens out: the parapet or the edge of the roof,
      a column of a table, a table too low over the swing for the door, a thing on the roof, the pillar of a lightning
      arrester. Each as a short clause. */
@@ -354,8 +380,15 @@
   const spanText = (o, y) => { const a = !!y && o.from <= y.from + 1e-6, b = !!y && o.to >= y.to - 1e-6; return a && !b ? 'before ' + hourText(o.to) : b && !a ? 'after ' + hourText(o.from) : hourText(o.from) + ' to ' + hourText(o.to); };
   // the hours of what throws shade over the whole day (shade.js, whole: worked out from 7 am to 5 pm, and the sun is up before and after that)
   const bandsText = (o) => o.bands.map(([a, b]) => (a <= 7.5 ? (b > 16.99 ? 'all day' : 'before ' + hourText(b)) : b > 16.99 ? 'after ' + hourText(a) : hourText(a) + ' to ' + hourText(b))).join(' and ');
-  // that and its months: "after 2:50 pm, all year"
-  const wholeText = (o, rough) => bandsText(o) + ', ' + (o.days >= 350 ? 'all year' : periodsText(o.periods, rough).replace(/^./, (c) => c.toLowerCase()));
+  /* that with its months, each hour beside the days it is true of (shade.js, spans): "before 9:40 am, early August to mid April; otherwise before 8:50 am" (otherwise: on all the other days). What holds for less than
+     ten days beside a longer part is left out. A design sent before has its hours and its months apart (bands, periods) */
+  const lowFirst = (t) => t.charAt(0).toLowerCase() + t.slice(1);
+  function wholeText(o, rough) {
+    const when = (x) => (x.days >= 350 ? 'all year' : lowFirst(periodsText(x.periods, rough))), l = o.spans || [];
+    if (!l.length) return bandsText(o) + ', ' + when(o);
+    const most = Math.max(...l.map((x) => x.days)), hours = (x) => (x.k === 'day' ? 'during the day' : x.k === 'am' ? 'before ' + hourText(x.to) : x.k === 'pm' ? 'after ' + hourText(x.from) : 'between ' + hourText(x.from) + ' and ' + hourText(x.to));
+    return l.filter((x) => x.days >= Math.min(10, most)).map((x, i, q) => { const y = q[i - 1]; return y && y.k === x.k && y.days + x.days >= 350 ? 'otherwise ' + hours(x) : hours(x) + ', ' + when(x); }).join('; ');
+  }
 
   /* ---------- 6.6: the annual shade analysis in words ---------- */
   const MON = MONTHS.map((m) => m.slice(0, 3));
@@ -934,6 +967,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { surveyed, doorWalls, toReview, placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, lossOf, cutOf, lossParts, mostText, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, spanText, bandsText, wholeText, facesText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { surveyed, doorWalls, customerNotes, toReview, placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, lossOf, cutOf, lossParts, mostText, whenText, unitsOf, rangeOf, whatIf, plannedOf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, spanText, bandsText, wholeText, facesText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

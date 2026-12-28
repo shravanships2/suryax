@@ -94,12 +94,14 @@
     const order = ['Front', 'Right', 'Rear', 'Left'];
     /* 7.0.0 (the second improvement round: "Front, Rear and Left", and nothing of the right, where the structure stood over the parapet): the side where it does, with how far */
     const cross = new Map(); for (const t of res.ours) if (!((t.fit && t.fit.out) || []).length) for (const o of (t.fit && t.fit.walls) || []) { const n = G.edge(t.surf.poly, o.i).n, q = { a: [0, 0], b: n }, k = name(q); if (!cross.has(k) || cross.get(k).mm < o.over) cross.set(k, { k, w: way(q), mm: o.over, by: !!o.by }); }
-    const four = gaps.map((q) => ({ k: name(q), w: way(q), v: q.at ? 'At the' : mmt(q.mm), s: q.at ? (q.room ? RP.plan.low(q.room) : 'parapet') : feet(q.mm) })).filter((x) => !cross.has(x.k)).concat([...cross.values()].map((x) => ({ k: x.k, w: x.w, v: mmt(x.mm), s: 'over the parapet' })));
+    const four = gaps.map((q) => ({ k: name(q), w: way(q), v: q.at ? 'At the' : mmt(q.mm), s: q.at ? (q.room ? RP.plan.low(q.room) : q.edge || 'parapet') : feet(q.mm) })).filter((x) => !cross.has(x.k)).concat([...cross.values()].map((x) => ({ k: x.k, w: x.w, v: mmt(x.mm), s: 'over the parapet' })));
     // (the third improvement round: half of a twin house: how far the structure stays from the line to the other owner)
     const ends = new Map(); if (g.surf && g.surf.use) for (const t of res.ours.filter((x) => x.on === g.on)) for (const o of RP.solar.endsOf(t)) { const q = { a: [0, 0], b: o.n }, k = name(q); if (o.d < 3000 && (!ends.has(k) || ends.get(k).d > o.d)) ends.set(k, { k, w: way(q), d: Math.max(0, o.d) }); }
     for (const x of ends.values()) if (!four.some((q) => q.k === x.k)) four.push({ k: x.k, w: x.w, v: mmt(Math.round(x.d / 10) * 10), s: 'to the ' + (u.plan.used === 'shared' ? 'dividing line' : 'end of the area'), two: 1 });
     four.sort((q, r) => (two ? 0 : order.indexOf(q.w) - order.indexOf(r.w)));
-    const area = res.ours.reduce((a, t) => a + t.Wu * t.Dv, 0), roofs = [...new Map(res.ours.filter((t) => t.surf && t.surf.inner).map((t) => [t.surf.id, t.surf])).values()], part = roofs.some((s) => s.cont), roof = roofs.reduce((a, s) => a + (s.cont ? RP.plan.measured(s).area : Math.abs(G.area(s.inner))), 0);   // (a part of a roof: the area that was measured, not the roof as it is drawn)
+    const area = res.ours.reduce((a, t) => a + t.Wu * t.Dv, 0), roofs = [...new Map(res.ours.filter((t) => t.surf && t.surf.inner).map((t) => [t.surf.id, t.surf])).values()], part = roofs.some((s) => s.cont);
+    // (a part of a roof: the area that was measured, not the roof as it is drawn. The fourth improvement round: "21 of the 101 m\u00b2 inside the parapet", and 41 of those lay under the upper floor: without the rooms on it)
+    const built = part ? [] : res.W.list.filter((w) => w.own && w.k.room && !w.b.att && w.poly && roofs.some((s) => s.id === w.parent)), roof = Math.max(area, roofs.reduce((a, s) => a + (s.cont ? RP.plan.measured(s).area : Math.abs(G.area(s.inner))), 0) - built.reduce((a, w) => a + Math.abs(G.area(RP.plan.wallsOf(w))), 0));
     // "Distance from the structure to the parapet, at the rear to the upper floor:"
     const toWhat = () => { const l = gaps.filter((q) => q.room).map((q) => ({ Front: 'at the front', Rear: 'at the rear', Left: 'on the left', Right: 'on the right' }[name(q)] || name(q).toLowerCase()) + ' to the ' + q.room); const on = roofs.length > 1 && main.surf && main.surf.parent ? ' On the ' + RP.plan.low(main.surf.label) + ', distance' : roofs.length > 1 ? ' On the main roof, distance' : ' Distance'; return on + ' from the structure to the parapet' + (l.length ? ', ' + l.join(', ').replace(/, ([^,]*)$/, ' and $1') : '') + ':'; };
     const where = res.ours.length > 1 ? res.ours.length + ' tables of panels' : 'One table of ' + res.count + ' panels';
@@ -109,7 +111,7 @@
       [...cross.values()].some((x) => x.by) ? h('p', { class: 'fine', text: 'The next house adjoins ' + list([...cross.values()].filter((x) => x.by).map((x) => ({ Front: 'at the front', Rear: 'at the rear', Left: 'on the left', Right: 'on the right' }[x.k] || 'to the ' + x.k.toLowerCase()))) + ': the structure stands above the parapet between the two roofs.' }) : null,
       // 7.0.0: the part of his roof that carries nothing, and why the columns stand where they do
       ...res.W.ours.filter((w) => w.k.slab).map((w) => { const e = w.b.along != null && w.poly.length === 4 ? Math.round(Math.min(...[0, 1].map((i) => G.edge(w.poly, i).len)) / 10) * 10 : 0; return h('p', { class: 'fine', text: (e ? 'At the ' + RP.plan.sideWord(res.W.house.poly, w.b.along) + ' of the roof ' + mmt(e) + ' (' + feet(e) + ') are ' : 'A part of the roof is ') + (w.k.slab === 'brick' ? 'brick' : 'stone') + ' slab: no column stands there.' }); }),
-      h('p', { class: 'fine', text: 'The panels take ' + sqm(area) + ' (' + sqft(area) + ') of the ' + sqm(roof) + ' (' + sqft(roof) + ') ' + (part ? 'of the roof in use.' : 'inside the parapet.') }));
+      h('p', { class: 'fine', text: 'The panels take ' + sqm(area) + ' (' + sqft(area) + ') of the ' + sqm(roof) + ' (' + sqft(roof) + ') ' + (part ? 'of the roof in use.' : built.length ? 'of open roof.' : 'inside the parapet.') }));
   }
   function structure() {
     const [lo, hi] = heights(), free = RP.types.ofPlan(u.plan, u.S).group === 'elevated', person = 1727;
@@ -241,6 +243,11 @@
     line = h('ol', { class: 'steps' }, s.map((x, i) => h('li', {}, i < s.length - 1 ? h('i', { class: 'way', 'aria-hidden': 'true' }) : null, h('span', { text: x.t }), x.d ? h('small', { text: x.d }) : null)));
     return h('section', { class: 'block', data: { part: 'next' }, 'aria-label': 'Next steps' }, h('h2', { text: 'Next steps' }), line);
   }
+  /* 7.0.0 (the fourth improvement round): what he has to know before he approves (R.customerNotes), right above the approval */
+  function notes() {
+    const l = R.customerNotes(u.plan, u.S, u.res);
+    return l.length ? h('section', { class: 'block', data: { part: 'notes' }, 'aria-label': 'Please note' }, h('h2', { text: 'Please note' }), h('ul', { class: 'by' }, l.map((t) => h('li', { text: t })))) : null;
+  }
   /* 7.0.0: the line that joins the steps fills with the scroll, and a number lights when the line reaches it; back up, it goes back. y: the height of the
      screen (px) the line follows, a little under its middle. How far it is, in steps: 0 the first number, 1.5 half the way from the second to the third */
   SY.stepsTo = function (y) {
@@ -272,7 +279,7 @@
     into.replaceChildren(...ST.parts.map((k) => fn[k]()));
     const box = into.querySelector('[data-sun]');
     if (box) { const c = SY.sunControl(); box.append(c.el); c.draw(); }
-    rest.replaceChildren(...[next(), RP.answer.block(u), foot()].filter(Boolean));
+    rest.replaceChildren(...[next(), notes(), RP.answer.block(u), foot()].filter(Boolean));
   };
   SY.panelText = panelText;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

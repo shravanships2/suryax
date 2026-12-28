@@ -377,7 +377,9 @@
     const Sf = g.surf, legs = (g.fit && g.fit.legs && g.fit.legs.list) || (g.kg ? kitLegs(g).list : []), pts = legs.reduce((a, l) => a.concat(l.sq || []), (g.steelFoot || g.foot).slice());
     return useEnds(Sf).map(({ i, e }) => ({ i, d: Math.min(...pts.map((q) => inward(q, e))), n: e.n })).sort((a, b) => a.d - b.d);
   }
-  const noPanels = (Sf) => RP.plan.roofLine(RP.plan.roofOf(Sf.b));
+  /* why a roof takes no table, or '': its type, or the person's No to panels on it. 7.0.0 (the fourth improvement round: an upper floor was set to "Panels on top: No", its 8 panels stayed on it, "Auto,
+     optimised", and the family was asked to approve them) */
+  const noPanels = (Sf) => RP.plan.roofLine(RP.plan.roofOf(Sf.b)) || (RP.plan.planned(Sf) ? 'A floor is planned on top of ' + theName(Sf.label) : Sf.b.solar === false ? 'No panels on top of ' + theName(Sf.label) : '');
   /* is the table fit to build where it is: { ok, why, mm, dz, over, legs } */
   function check(plan, g, W, S, ourOthers) {
     const res = { ok: false, why: '', mm: 0, dz: 0, over: [], legs: null };

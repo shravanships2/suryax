@@ -599,7 +599,8 @@
       if (!pick || (sf.cont && sf.cont[pick.i])) continue;
       // (at: it ends at the parapet itself: said on the page, no line on the picture)
       const at = pick.t < 60, t = at ? 100 : pick.t, a = g.at(pick.o[0], pick.o[1]), b = g.at(pick.o[0] + d[0] * t, pick.o[1] + d[1] * t);
-      out.push({ side, a, b, at, mm: at ? 0 : Math.round(pick.t / 10) * 10, z: sf.top + 60, room: pick.room || null });
+      const E = pick.room || !sf.par || !(pick.i >= 0) ? null : sf.par.edges[pick.i];
+      out.push({ side, a, b, at, mm: at ? 0 : Math.round(pick.t / 10) * 10, z: sf.top + 60, edge: !E ? 'edge of the roof' : E.rail ? 'railing' : E.h > 0 ? 'parapet' : 'edge of the roof', room: pick.room || null });
     }
     return out;
   };

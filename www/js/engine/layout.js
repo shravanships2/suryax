@@ -137,6 +137,9 @@
   async function place(plan, S0, opts) {
     const S = own(plan, S0);
     const o = opts || {};
+    // 7.0.0: with a floor planned on an upper floor of ours the tables stand where they make the most once it stands (RP.plan.withPlanned)
+    const later = o.later ? null : PL.withPlanned(plan, S);
+    if (later) { const r = await place(later, S0, Object.assign({}, o, { later: true })); if (r) { plan.tables = later.tables; plan.solar.mode = later.solar.mode; } return r; }
     const pause = o.pause || null, cancelled = o.cancelled || (() => false);
     // 6.17.0: a table the person locked stays where it is; the rest is laid out round it, for the panels still wanted.
     // o.all: every table of ours is laid out again (Layout options, Auto)
@@ -181,10 +184,10 @@
     // and where the size stands, but in more shade than a turn costs: the other walls make more on some roofs (that house in Pune: 780 units a panel towards the south, 797 towards the west)
     else if (!short() && r.cand && !r.early && !o.azs && plan.solar.facing !== 'south') {
       const { ways } = otherWays(plan, surfs, W), y = r.cand.y, g = r.list[0].g, f = (az) => SH.directionFactor(Math.round(g.tiltDeg * 10) / 10, G.norm360(W.faces - az), S.location), at = ways.length ? ways[0](r.list[0].t.on === surfs[0].id ? surfs[0] : surfs.find((s) => s.id === r.list[0].t.on)) : [];
-      // (or where the tables stand over a wall that is shared with the house next door)
-      if (at.length && (y.shared || y.tight || Math.max(...at.map(f)) * y.full > made(y) * f(g.t.az || 0) * (1 + GAIN))) {
+      // (or where the tables stand over a wall that is shared with the house next door, or before the door to the roof)
+      if (at.length && (y.shared || y.tight || y.shut || Math.max(...at.map(f)) * y.full > made(y) * f(g.t.az || 0) * (1 + GAIN))) {
         // first the option that won, in wide steps; the others only where that makes more
-        const better = (x) => x.cand && x.n >= r.n && worth(x.cand) > worth(r.cand) * (1 + GAIN);
+        const better = (x) => x.cand && x.n >= r.n && above(worth(x.cand), worth(r.cand), GAIN);
         let x = await lay(ways[0], [], want, true, r.cand.mix);
         if (x && better(x)) x = await lay(ways[0], [], want);
         if (!x) return null;
@@ -343,7 +346,7 @@
     const halfFull = (mix) => { const k = mix.sizes[mix.sizes.length - 1]; return (cap(k) - mix.spare) * 2 >= cap(k); };
     const rule = (cands) => {
       const top = Math.max(...cands.map(worth));
-      return cands.filter((c) => worth(c) >= top * (1 - NEAR)).sort(order)[0];
+      return cands.filter((c) => worth(c) >= top - Math.abs(top) * NEAR).sort(order)[0];
     };
     const cands = [];
     let early = false;
@@ -397,7 +400,11 @@
   // the units of the house: ours and what the customer's old panels keep
   const made = (y) => y.sum + y.kept;
   // an empty slot counts as SLOT of a panel's year (about 40 units): a bigger table is not put up for a few units
-  const worth = (c) => made(c.y) - SLOT * c.mix.spare - (c.y.over || 0) - (c.y.tight || 0) * TIGHT;
+  // 7.0.0 (the fourth improvement round: at 8 kW the option that was taken hung a table before the door to the roof, four others left it free): and what each place of a table is weighed by: the door it shuts, the
+  // water heater it shades
+  const worth = (c) => made(c.y) - SLOT * c.mix.spare - (c.y.over || 0) - (c.y.tight || 0) * TIGHT - (c.y.dark || 0) - (c.y.shut || 0) * DOOR;
+  // more than b by the share k of it (what is weighed can be under nothing: four panels before the only door)
+  const above = (a, b, k) => a > b + Math.abs(b) * k;
   const order = (a, b) => (a.y.dec ? 1 : 0) - (b.y.dec ? 1 : 0) || a.mix.spare - b.mix.spare || a.mix.sizes.length - b.mix.sizes.length || a.at - b.at;
 
   const sig = (placed) => placed.map((g) => (g.size || g.rows + 'x' + g.cols) + '@' + g.t.on + ',' + g.t.cx + ',' + g.t.cy + ',' + g.t.az).join(';');

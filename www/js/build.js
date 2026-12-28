@@ -216,10 +216,10 @@
   function runOf(steps, o) {
     o = o || {};
     const N = steps.length;
-    let stopped = false, entered = 0, skipped = 0, endT = null;
+    let stopped = false, entered = 0, sure = 0, skipped = 0, endT = null;
     // whole: every number of the run was gone through (not ended on the way by Done or by closing a pad)
     let whole = false;
-    const end = () => { clearTimeout(endT); endT = null; if (o.end) { const e = o.end; o.end = null; e({ entered, skipped, of: N, whole }); } };
+    const end = () => { clearTimeout(endT); endT = null; if (o.end) { const e = o.end; o.end = null; e({ entered, confirmed: sure, skipped, of: N, whole }); } };
     const go = (i) => {
       if (stopped) return;
       if (i >= N) { stopped = true; whole = true; return end(); }
@@ -227,7 +227,7 @@
       // 7.0.0: what the pad can say of the next number before this one is worked out (ui.js, pad)
       const nx = (k) => (steps[k] ? steps[k].short || steps[k].name : null), peek = steps[i + 1] ? { name: steps[i + 1].name, next: nx(i + 2), keys: steps[i + 1].keys || null } : null;
       const run = { at: i + 1, of: N, name: s.name, how: s.how || '', says: !!s.says, link: i ? null : o.link || null, next: nx(i + 1), peek,
-        then: () => { entered++; if (stopped) end(); else RP.ui.later(() => go(i + 1), 60); },
+        then: () => { entered++; if (RP.ui.confirmed()) sure++; if (stopped) end(); else RP.ui.later(() => go(i + 1), 60); },
         skip: () => { skipped++; if (!stopped) RP.ui.later(() => go(i + 1), 60); },
         // Done on the pad keeps the number first (then is called after it); a pad closed keeps nothing
         stop: () => { if (stopped) return; stopped = true; endT = setTimeout(end, 500); } };
@@ -240,7 +240,7 @@
   B.dims = { side: (w, i) => dimSide(w, i), height: (w) => dimHeight(w), ridge: (w) => dimRidge(w), dia: (w) => dimDia(w), dist: (w, d) => dimDist(w, d), gap: (w) => dimGap(w),
     // a table: its outline on the roof as a thing
     table: (g, d) => dimDist({ poly: g.foot, base: g.base, h: 600, parent: 1 }, d) };
-  B.pads = { side: (...a) => typeSide(...a), height: (...a) => typeHeight(...a), dist: (...a) => typeDist(...a), dia: (...a) => typeDia(...a), parapet: (...a) => typeParapet(...a), distance: (...a) => distancePad(...a), direction: (...a) => directionSheet(...a), voltage: (...a) => voltage(...a) };
+  B.pads = { corner: (w, run) => typeCorner(w, run), cornerName: (w) => cornerName(w), side: (...a) => typeSide(...a), height: (...a) => typeHeight(...a), dist: (...a) => typeDist(...a), dia: (...a) => typeDia(...a), parapet: (...a) => typeParapet(...a), distance: (...a) => distancePad(...a), direction: (...a) => directionSheet(...a), voltage: (...a) => voltage(...a) };
   B.roofEdge = (w, done) => roofEdge(w, done); B.copy = (w) => copy(w); B.del = (w) => del(w);
   const runWord = (run) => [run.of > 1 ? run.at + ' of ' + run.of : '', run.how || ''].filter(Boolean).join(' · ');
   /* To measure, Start: every pending number of the plan in the order of the list (the order of a survey, what can
@@ -295,7 +295,9 @@
       // 7.0.0 (the lead, 27 Dec): and the app goes back to the tab the run was started from: from Share the person sends at once
       if (r.whole) { A.select(null); if (from !== A.state.tab) A.setTab(from); RP.views.go(); }
       // (what is still required stands on the count of the tray and of the Share tab, once it is worked out again; a run closed at its first number says nothing)
-      if (r.entered || r.skipped) toast(r.entered ? r.entered + (r.entered === 1 ? ' measurement' : ' measurements') + ' entered' + (r.skipped ? ', ' + r.skipped + ' not measured' : '') + '.' : r.skipped + ' not measured.');
+      // (the fourth improvement round: seven numbers confirmed as they stood, not a digit typed, and "7 measurements entered": what was typed and what was confirmed are two things)
+      const typed = r.entered - r.confirmed, n = (k) => k + (k === 1 ? ' measurement' : ' measurements');
+      if (r.entered || r.skipped) toast((typed ? n(typed) + ' entered' + (r.confirmed ? ', ' + r.confirmed + ' confirmed' : '') : r.confirmed ? n(r.confirmed) + ' confirmed' : '') + (r.entered && r.skipped ? ', ' : '') + (r.skipped ? r.skipped + ' not measured' : '') + '.');
     } });
   };
   /* 7.0.0: is that number of a thing measured (ui.js, pad: o.known)? e0, e1 its sides, h, d (across), par, fd (how far from the house), or the wall a distance is taken from */
@@ -450,7 +452,7 @@
       const sp = head.querySelector('.m span');
       sp.classList.add('red');
       sp.textContent = bad.wall ? (bad.i != null ? U.mm(bad.by) + (bad.below ? ' mm onto the sunshade of ' + PL.theWall(bad.wall, bad.i) + ', beyond the wall below' : ' mm beyond ' + PL.theWall(bad.wall, bad.i) + ' of ' + PL.theName(bad.wall.label)) : 'Beyond the edge of ' + PL.theName(bad.wall.label)) : 'Overlaps ' + PL.theName(bad.block.label);
-      t.appendChild(h('div', { class: 'acts pad', data: { fix: 'inside' } }, h('button', { class: 'bt f bl', onclick: () => moveInside(w) }, 'Move inside')));
+      t.appendChild(h('div', { class: 'acts pad', data: { fix: 'inside' } }, h('button', { class: 'bt f bl', onclick: () => moveInside(w) }, w.parent ? 'Move inside' : 'Move clear')));
     }
     if (st.mode === 'shape') { shapeTray(t, w); return; }
     if (wo && w.kind === 'gate') { gateCard(t, w, host, wo); return; }
@@ -805,7 +807,9 @@
       cell('Sunshade', b.ch && b.ch.out > 0 ? h('span', { class: 'ln' }, h('b', { class: 'num', text: U.mm(b.ch.out) }), h('small', { text: Array.isArray(b.ch.es) && b.ch.es.length === b.pts.length ? PL.wallsCell(w, b.ch.es.map((x, i) => (x ? i : -1)).filter((i) => i >= 0)) : 'all walls' })) : 'Off', () => chajja(w)),
       cell('Roof type', PL.ROOFS[PL.roofOf(b)].label, () => RP.adding.roofType(w)),
       house ? cell('Adjoining road', roadText(w), () => roadSheet(w)) : null,
-      w.own && PL.ROOFS[PL.roofOf(b)].panels ? cell('Panels on top', (b.solar != null ? b.solar : k.solar) ? 'Yes' : 'No', () => setBlock(b.id, (x) => { x.solar = !(x.solar != null ? x.solar : k.solar); })) : null);
+      // 7.0.0: a floor the family plans on it: its roof is kept free, and the shade of that floor is told (PL.planned)
+      w.own && w.kind === 'part' ? cell('Planned floor', b.next ? '1 floor' : 'None', () => setBlock(b.id, (x) => { if (x.next) delete x.next; else x.next = 1; }, b.next ? undefined : { note: PL.low(w.label) + ' kept free' }), '', 'next') : null,
+      w.own && PL.ROOFS[PL.roofOf(b)].panels && !PL.planned(w) ? cell('Panels on top', (b.solar != null ? b.solar : k.solar) ? 'Yes' : 'No', () => { const no = b.solar != null ? b.solar : k.solar; setBlock(b.id, (x) => { x.solar = !no; }, no ? { note: PL.low(w.label) + ' kept free' } : undefined); }) : null);
     frame(t, w, { size, pos, options: own, more: [outlineRow(w)],
       height: [k.lift || b.lift ? lenCell('Height above base', b.lift || 0, true, () => pad({ title: 'Height above base', value: b.lift || 0, min: 0, max: 30000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; }) })) : null],
       // 7.0.0: how a building looks is one row (js/appear.js)
@@ -1239,7 +1243,7 @@
   /* length (edge 1) or width (edge 2) of a rectangle; both walls that way get the number */
   function typeSide(w, i, title, run) {
     const pts = G.ccw(w.b.pts), e = G.edge(pts, i), house = w.kind === 'house';
-    pad({ run, known: known(w, 'e' + i), dim: () => dimSide(A.block(w.id) || w, i), usual: house ? [2000, 40000] : w.k.room ? [1000, 30000] : null, usualName: house ? 'a wall of the house' : 'a wall of a room or a staircase headroom', title: title ? title + ' of ' + PL.theName(w.label) : PL.sizeOf(w, i), sub: (w.ins ? 'Inside the parapet, along the ' : 'Along the ') + PL.wallsName(w, [i, i + 2]).replace(/walls$/, w.k.room ? 'walls' : 'sides') + '.', value: Math.round(e.len), min: 50, max: 300000,
+    pad({ run, known: known(w, 'e' + i), dim: () => dimSide(A.block(w.id) || w, i), usual: house ? [2000, 40000] : w.k.room ? [1000, 30000] : null, usualName: house ? 'a wall of the house' : 'a wall of a room or a staircase headroom', title: title ? title + ' of ' + PL.theName(w.label) : PL.sizeOf(w, i), sub: w.b.side && !w.parent && A.state.res.W.home ? (i % 2 ? 'Away from the house.' : 'Along ' + PL.theWall(A.state.res.W.home, w.b.side.i) + ' of the house.') : (w.ins ? 'Inside the parapet, along the ' : 'Along the ') + PL.wallsName(w, [i, i + 2]).replace(/walls$/, w.k.room ? 'walls' : 'sides') + '.', value: Math.round(e.len), min: 50, max: 300000,
       link: () => restLink(w, i, run),
       check: fitCheck(w, Math.round(e.len), (x, p, v) => sized(w, x, p, i, v)),
       onDone: (v) => setBlock(w.id, (x, p) => {
@@ -1264,6 +1268,8 @@
   /* 7.0.0: side i of a rectangle at its new length. A thing on a roof grows away from the two walls it is measured from (a headroom in a corner stays in it, its true size is never
      refused there); 6.11: what stands on it keeps its distances from its walls */
   function sized(w, x, p, i, v) {
+    // (the fourth improvement round: a building at a side of the house has its length along our wall and its depth away from it as numbers of its own: typed, they were laid as long as our wall again)
+    if (x.side && !x.on) { x.side = Object.assign({}, x.side, i % 2 ? { deep: v } : { len: v }); PL.keepSides(p, A.S); return; }
     const old = x.pts.map((q) => q.slice()), held = (w.kind === 'part' || w.k.slab) && x.along != null ? alongHeld(w, x) : PL.heldBy(A.state.res.W, w);
     PL.wallTo(x, i, v);
     if (w.k.room) PL.followWalls(p, x.id, old);
@@ -1386,6 +1392,16 @@
       return;
     }
     for (const d of PL.onCard(PL.wallDists(W, w), W.house)) cells.push(lenCell(PL.sideCell(d, PL.refOf(W, w)), Math.max(0, d.d), !!m.pos || (m.at || []).includes(d.i), () => typeDist(w, d)));
+    if (w.b.side && !w.parent && W.home) { const v = w.b.side.off || 0; cells.push(cell('From the ' + PL.cornerWord(W.home.poly, w.b.side.i) + ' corner', v < 0 ? h('b', { class: 'num', text: '\u2212' + U.mm(-v) }) : A.len(v), () => typeCorner(w), known(w, 'off') ? '' : 'ask')); }
+  }
+  /* 7.0.0 (the fourth improvement round: a neighbour that adjoins along a part of our side only: no number said where it begins): from our front corner, at the front and the rear from our left one. Where its length was
+     never typed it goes on to the end of our wall */
+  const cornerName = (w) => cap(PL.cornerWord(A.state.res.W.home.poly, w.b.side.i)) + ' corner to ' + PL.theName(w.label);
+  function typeCorner(w, run) {
+    const s = w.b.side, H = A.state.res.W.home, e = G.edge(H.poly, s.i), rev = PL.toCorner(H.poly, s.i), at = (k) => { const d = rev ? e.len - k : k; return [e.a[0] + e.d[0] * d, e.a[1] + e.d[1] * d]; };
+    pad({ run, signed: true, known: known(w, 'off'), title: cornerName(w), sub: 'Along ' + PL.theWall(H, s.i) + ' of the house. Before that corner: minus.', value: s.off || 0, min: -50000, max: 100000,
+      dim: () => { const y = A.block(w.id) || w, v = (y.b.side && y.b.side.off) || 0, z = Math.min(H.top, y.base + (y.h || 0)), a = at(0), b = at(v || 1); return { a: [a[0], a[1], z], b: [b[0], b[1], z], wall: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z], n: s.i + 1 }, frame: frameOf(y).concat([[a[0], a[1], z]]), body: frameOf(y) }; },
+      onDone: (v) => setBlock(w.id, (x, p) => { const len = x.m && x.m.e0 && x.side.len ? x.side.len : Math.max(1000, Math.round(e.len - v)); x.side = Object.assign({}, x.side, { off: v, len }); x.m = Object.assign({}, x.m, { off: 1 }); PL.keepSides(p, A.S); }, run && run.then ? { after: run.then } : undefined) });
   }
   /* 6.5: a big distance in metres, with the feet under it */
   const lenM = (mm) => h('span', { class: 'ln' }, h('b', { class: 'num', text: U.m(mm, 1) }), A.S.feet !== 'pad' ? h('small', { class: 'num', text: U.ft(mm) }) : null);

@@ -457,7 +457,7 @@ ul.gd-steps li:before{content:'';width:8px;height:8px;border-radius:4px;top:15px
 #ttSub.temp{color:var(--goldink);font-weight:600}
 /* the number pad: short chips side by side on one line (G to G+5), and one quiet line with a link */
 .kp-pre.grid{display:grid;gap:6px;overflow:visible}
-.kp-pre.grid .chip{padding:0 2px;justify-content:center;min-width:0;font-size:14px;letter-spacing:-.01em}
+.kp-pre.grid .chip{padding:0 4px;justify-content:center;min-width:0;font-size:14px;letter-spacing:-.01em}
 .kp-link{display:flex;align-items:center;justify-content:center;gap:4px;padding:4px 16px 0;font-size:13.5px;line-height:18px;color:var(--ink2)}
 .kp-link button{background:none;border:none;color:var(--tint);font-weight:600;font-size:13.5px;padding:8px 6px}
 /* the Generation sheet: the units of each month as bars, the value on each */

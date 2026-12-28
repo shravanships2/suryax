@@ -417,7 +417,9 @@
     if (state === 'wait') return h('div', { class: 'bshare wait', data: { state } }, RP.motion.row('sun', 'Checking the measurements'));
     const stdText = std ? 'Standard value used for ' + std + (std === 1 ? ' other' : ' others') : '';
     const head = faults.length ? faults.length + (faults.length === 1 ? ' issue to resolve' : ' issues to resolve') : P.n ? P.n + (P.n === 1 ? ' measurement required' : ' measurements required') : rev.length ? rev.length + (rev.length === 1 ? ' point to review' : ' points to review') : 'Ready to send';
-    const sub = faults.length ? faults[0].text : rev.length ? (P.n ? 'To review: ' : '') + rev[0].short : P.n ? stdText : std ? stdText.replace(/ others?$/, std === 1 ? ' measurement' : ' measurements') : 'All measurements complete';
+    // (the fourth improvement round: every point by its name, not the first alone)
+    const names = rev.map((i) => i.short), two = names.length > 3 ? names.slice(0, 2).concat(names.length - 2 + ' more') : names;
+    const sub = faults.length ? faults[0].text : rev.length ? (P.n ? 'To review: ' : '') + two.join('. ') : P.n ? stdText : std ? stdText.replace(/ others?$/, std === 1 ? ' measurement' : ' measurements') : 'All measurements complete';
     const line = h('button', { class: 'bshare ' + (state === 'review' ? 'todo' : state), data: { state }, onclick: () => (faults.length || state === 'review' ? H.checks() : std ? H.toMeasure() : H.checks()) },
       h('span', { class: 'it', html: icon(state === 'ok' ? 'check' : state === 'todo' ? 'ruler' : 'alert', 18, state === 'ok' ? 3 : 2) }),
       h('span', { class: 'm' }, h('b', { text: head }), sub ? h('span', { class: 's', text: sub }) : null),
@@ -638,7 +640,7 @@
     p.id = PL.newPlan(A.S).id;
     // 6.11: a copy is another plan of the same customer (and lead): the customer's name stays, the copy is named
     const mates = (await RP.store.listPlans()).filter((r) => (p0.lead && p0.lead.id ? r.leadId === p0.lead.id : !r.leadId && r.customer === p0.site.customer));
-    p.site.title = 'Option ' + (mates.length + 1);
+    p.site.title = 'Plan ' + (mates.length + 1);   // (as Home numbers them: "Plan 1" and "Option 2" of one customer were two words for one thing)
     p.created = p.updated = new Date().toISOString();
     await RP.store.savePlan(p);
     await RP.arka.saved(p);

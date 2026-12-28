@@ -2178,7 +2178,7 @@
     world.traverse((x) => { if (x.isMesh && x.userData && x.userData.kind) pickables.push(x); });
     // 6.9: nothing taken away by Inside view is picked (a hidden mesh is still hit by a ray)
     pickables = pickables.filter((x) => { for (let q = x; q; q = q.parent) if (q.userData && q.userData.cut) return false; return true; });
-    thin = res.W.list.map(thinOf).filter(Boolean);
+    thin = res.W.list.map(thinOf).filter(Boolean); bodies = res.W.list.map(bodyOf).filter(Boolean);
     lastW = res.W;
     fitShadow(res.W);
     if (WD()) WD().site(res, plan, K);
@@ -2222,7 +2222,7 @@
     world.add(grp);
     pickables = pickables.filter((x) => !(x.userData.kind === 'block' && x.userData.id === w.id));
     grp.traverse((x) => { if (x.isMesh) pickables.push(x); });
-    thin = thin.filter((t) => t.id !== w.id);
+    thin = thin.filter((t) => t.id !== w.id); bodies = bodies.filter((t) => t.id !== w.id); if (bodyOf(w)) bodies.push(bodyOf(w));
     const tw = thinOf(w);
     if (tw) thin.push(tw);
     if (WD() && WD().move) WD().move([key], 0, 0, w);
@@ -2927,6 +2927,24 @@
      finger. A touch within a few pixels of one picks it, unless something solid stands in front of it
      there. Each: its foot and its top (mm). */
   let thin = [];
+  /* 7.0.0 (the fourth improvement round: 6 of 18 tries on a solar water heater went between its tubes and took the house): a thing one can see through is taken by its whole body, the box over its outline */
+  let bodies = [];
+  const bodyOf = (w) => (w.kind === 'heater' && w.poly && w.poly.length === 4 ? { id: w.id, q: w.poly, z0: w.z0, z1: w.z1 } : null);
+  function bodyAt(o, first) {
+    let best = null;
+    const O = ray.ray.origin, D = ray.ray.direction, p = [O.x, -O.z, O.y].map((v) => v * 1000), d = [D.x, -D.z, D.y];
+    for (const b of bodies) {
+      if (o.skip && o.skip({ kind: 'block', id: b.id })) continue;
+      let t0 = 0, t1 = Infinity;
+      const slab = (s, v, lo, hi) => { if (Math.abs(v) < 1e-9) { if (s < lo || s > hi) t1 = -1; return; } const a = (lo - s) / v, c = (hi - s) / v; t0 = Math.max(t0, Math.min(a, c)); t1 = Math.min(t1, Math.max(a, c)); };
+      for (const k of [1, 3]) { const u = [b.q[k][0] - b.q[0][0], b.q[k][1] - b.q[0][1]], L = Math.hypot(u[0], u[1]) || 1, n = [u[0] / L, u[1] / L]; slab((p[0] - b.q[0][0]) * n[0] + (p[1] - b.q[0][1]) * n[1], d[0] * n[0] + d[1] * n[1], 0, L); }
+      slab(p[2], d[2], b.z0, b.z1);
+      if (t1 < t0) continue;
+      const dist = t0 / 1000;
+      if ((!first || dist < first.dist) && (!best || dist < best.dist)) best = { kind: 'block', id: b.id, p: [p[0] + d[0] * t0, p[1] + d[1] * t0, p[2] + d[2] * t0], up: true, dist };
+    }
+    return best;
+  }
   const NEAR_PX = 22;
   function thinOf(w) {
     if (w.shape === 'round' && (w.b.d || 1000) < 800) return { id: w.id, x: w.c[0], y: w.c[1], z0: w.z0, z1: w.z1 };
@@ -2971,6 +2989,8 @@
     }
     const near = thin.length && !o.exact ? thinNear(x, y, o, first) : null;
     if (near) return near;
+    const body = bodies.length && !o.exact ? bodyAt(o, first) : null;
+    if (body) return body;
     if (first) return first;
     const g = SC.planeAt(x, y, 0);
     return g ? { kind: 'ground', p: [g[0], g[1], 0], up: true } : null;

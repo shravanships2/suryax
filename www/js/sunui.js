@@ -41,7 +41,7 @@
     t.appendChild(sliderBox);
     // the day's facts
     const D = SH.daylight(A.PS().location, day), top = SH.noon(A.PS().location, day), len = Math.round((D.sunset - D.sunrise) * 60);
-    t.appendChild(h('div', { class: 'wg four facts' }, [['Sunrise', R.hourText(Math.round(D.sunrise * 60) / 60)], ['Solar noon', R.hourText(Math.round(top.h * 60) / 60)], ['Sunset', R.hourText(Math.round(D.sunset * 60) / 60)], ['Daylight', Math.floor(len / 60) + ' h ' + (len % 60 ? len % 60 : '')]].map(([l, v]) => h('div', { class: 'w', data: { fact: l } }, h('span', { text: l }), h('b', { class: 'num', text: v.trim() })))));
+    t.appendChild(h('div', { class: 'wg four facts' }, [['Sunrise', R.hourText(Math.round(D.sunrise * 60) / 60)], ['Solar noon', R.hourText(Math.round(top.h * 60) / 60)], ['Sunset', R.hourText(Math.round(D.sunset * 60) / 60)], ['Daylight', Math.floor(len / 60) + ' h' + (len % 60 ? ' ' + (len % 60) + ' min' : '')]].map(([l, v]) => h('div', { class: 'w', data: { fact: l } }, h('span', { text: l }), h('b', { class: 'num', text: v.trim() })))));
     // what the sun shows on the view
     t.appendChild(lbl('View layers'));
     const chip = (on, label, data, fn) => h('button', { class: 'chip' + (on ? ' on' : ''), data: { view: data }, 'aria-pressed': on ? 'true' : 'false', text: label, onclick: fn });
@@ -95,8 +95,11 @@
     if (!y) { t.appendChild(h('div', { class: 'g', data: { objects: 'wait' } }, RP.motion.row('sun', 'Calculating annual shade'))); watch(); }
     else if (!y.objects.length) t.appendChild(h('div', { class: 'g', data: { objects: 0 } }, kv('No shading', 'All year')));
     else t.appendChild(h('div', { class: 'g', data: { objects: y.objects.length } }, y.objects.map((o) => kv(o.name, (o.thin ? '' : o.panels + (o.panels === 1 ? ' panel' : ' panels') + ' · up to ' + R.minText(o.minutes)) || o.panels + (o.panels === 1 ? ' panel' : ' panels'), (o.thin ? 'Thin shadow line · ' : '') + R.periodsText(o.periods) + ' · ' + R.spanText(o, y), { data: { obj: o.id }, onclick: () => N.showYear(o) }))));
-    // what a neighbour may build
-    if (sh && res.W.roots.some((w) => !w.own && w.kind === 'neighbour')) t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } }, h('button', { class: 'kv', data: { act: 'whatif' }, onclick: () => N.whatIf() }, h('span', { class: 'k' }, 'Neighbours one floor higher', h('small', { text: 'Scenario: shading and generation' })), h('span', { class: 'vv', html: icon('chev', 18) }))));
+    // 7.0.0: with the floor that is planned on an upper floor of ours
+    const F = res.planned, own1 = res.W.list.some((w) => w.own && w.kind === 'part');
+    if (sh && F) t.appendChild(h('div', { class: 'g', data: { planned: 1 }, style: { marginTop: '8px' } }, kv('With the planned floor', F.units == null ? pc(F.access) : r10(F.units), (F.units == null ? 'Solar access' : 'Generation*, solar access ' + pc(F.access)) + ', floor built above the ' + F.label)));
+    // what a neighbour may build, or we ourselves
+    if (sh && (own1 || res.W.roots.some((w) => !w.own && w.kind === 'neighbour'))) t.appendChild(h('div', { class: 'g', style: { marginTop: '8px' } }, h('button', { class: 'kv', data: { act: 'whatif' }, onclick: () => N.whatIf() }, h('span', { class: 'k' }, own1 ? 'One floor higher' : 'Neighbours one floor higher', h('small', { text: own1 ? 'Scenario: upper floor and neighbours' : 'Scenario: shading and generation' })), h('span', { class: 'vv', html: icon('chev', 18) }))));
     // the months
     if (months && res.units > 0) {
       t.appendChild(lbl('Monthly generation*', 'Generation', () => RP.solarui.generation(), { gen: 'sheet' }));
@@ -139,7 +142,7 @@
     // 7.0.0: the shade over the whole year, as the main line says it; without units per kW the solar access
     const none = w.now.units == null, yearOf = (y) => (y && y.days ? y.panels + ' of ' + res.count + ' panels shaded, ' + R.whenText(y, res.count) : 'shadow-free all year'), val = (x) => (none ? pc(x.access) : r10(x.units));
     const row = (label, sub, x, data) => { const cut = none ? 1 - x.access / w.now.access : w.now.units > 0 ? 1 - x.units / w.now.units : 0; return h('div', { class: 'kv', data }, h('span', { class: 'k' }, label, h('small', { text: sub + ' · ' + yearOf(x.year) })), h('span', { class: 'vv' + (cut > 0.05 ? ' red' : cut > 0.005 ? ' gold' : ' dark'), text: val(x) + (cut > 0.0005 ? ' (' + (cut * 100).toFixed(cut < 0.1 ? 1 : 0) + '% less)' : '') })); };
-    sheet({ title: 'Neighbours one floor higher', sub: (none ? 'Solar access now ' + pc(w.now.access) : 'Generation* now ' + r10(w.now.units) + ' units a year') + ', ' + yearOf(w.now.year) + '.', tall: true, content: () => [
+    sheet({ title: w.list.some((x) => x.own) ? 'One floor higher' : 'Neighbours one floor higher', sub: (none ? 'Solar access now ' + pc(w.now.access) : 'Generation* now ' + r10(w.now.units) + ' units a year') + ', ' + yearOf(w.now.year) + '.', tall: true, content: () => [
       h('div', { class: 'g' }, w.list.map((x) => row(x.label, 'One floor more, ' + U.mm(x.floorH) + ' mm', x, { what: x.id })), w.all ? row('All neighbours', 'One floor more each', w.all, { what: 'all' }) : null),
       h('p', { class: 'hint', text: 'The plan is unchanged. Its generation is for the surroundings as they are.' }),
       h('p', { class: 'hint', text: RP.doc.estimate(A.PS()) }),

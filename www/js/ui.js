@@ -234,6 +234,7 @@
      typing(): a key was pressed a moment ago, or a number waits: whatever is worked out in the background stands back.
      later(fn, ms): what a run does next: at once while its pad stands, else after ms (a sheet slides out first). */
   const REST = 250;
+  let asStood = false;   // the last number kept was confirmed as it stood
   const typing = () => Date.now() - keyAt < REST || !!(stands && stands.waits());
   const later = (fn, ms) => { if (stands) fn(); else setTimeout(fn, ms); };
   function pad(o0) {
@@ -346,6 +347,7 @@
       if (o.kind === 'int' && v != null) v = Math.round(v);
       // 6.15.1 (the sixth paper, G6): a number far from usual is asked about once before it is kept: Keep, or Change
       if (o.usual && v != null && !fresh && (v < o.usual[0] || v > o.usual[1]) && unusualOk !== v) { askUnusual(v, end); return; }
+      asStood = !!sure && fresh;   // (confirmed as it stood, not a digit typed: the end of a run says so)
       take(v, { unit, typed: !fresh || !!o._typed || !!sure }, end);
     };
     const take = (v, meta, end) => {
@@ -477,7 +479,7 @@
       // chips side by side (o.grid) take the link as their last cell, in its short form: one line less (board 6)
       const inRow = !!(lk && o.grid && list.length && lk.short);
       const linkEl = inRow ? h('button', { class: 'kp-lk', data: { act: 'link' }, onclick: () => lk.run(facade()) }, h('small', { text: lk.short.split(' ')[0] }), ' ', h('span', { class: 'num', text: lk.short.split(' ').slice(1).join(' ') })) : null;
-      const presets = list.length ? h('div', { class: 'kp-pre' + (o.grid ? ' grid' : ''), style: o.grid ? { gridTemplateColumns: 'repeat(' + list.length + ', minmax(0, 1fr))' + (inRow ? ' auto' : '') } : null }, list.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { keyAt = Date.now(); take(p.value, { unit, preset: true }); } })), linkEl) : null;
+      const presets = list.length ? h('div', { class: 'kp-pre' + (o.grid ? ' grid' : ''), style: o.grid ? { gridTemplateColumns: 'repeat(' + list.length + ', minmax(min-content, 1fr))' + (inRow ? ' auto' : '') } : null }, list.map((p) => h('button', { class: 'chip gy' + (p.on ? ' sel' : ''), text: p.label, onclick: () => { keyAt = Date.now(); take(p.value, { unit, preset: true }); } })), linkEl) : null;
       const line = lk && !inRow ? h('div', { class: 'kp-link' }, lk.text ? h('span', { text: lk.text }) : null, h('button', { data: { act: 'link' }, text: lk.label, onclick: () => lk.run(facade()) })) : null;
       // the number and its conversion at the left; at the right Measure with the phone (o.extra) and the units
       // 7.0.0: Measure with the phone stands in the head beside the cross, so the number has the whole line; a strip has no head
@@ -599,5 +601,5 @@
     return el;
   }
 
-  RP.ui = { row, swRow, backRow, more, monthBars, h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, padUp: () => pads.size > 0, typing, later, fitLabels, lastUnit: 'mm' };
+  RP.ui = { row, swRow, backRow, more, monthBars, h, add, icon, ic, tabIcon, iconMiss: MISS, sheet, back, sheetOpen, toast, confirm, pick, pad, keypad, padUp: () => pads.size > 0, typing, later, confirmed: () => asStood, fitLabels, lastUnit: 'mm' };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

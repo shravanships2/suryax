@@ -684,8 +684,8 @@
         if (id == null) continue;
         if (!thin) k++;
         if (!thin && !only) {
-          let e = day2.get(id); if (!e) day2.set(id, (e = { w: 0, days: new Set(), at: new Uint16Array(Y_STEPS + 1), q: -1 }));
-          e.w += beam(t) * (pn.n[0] * s[0] + pn.n[1] * s[1] + pn.n[2] * s[2]); e.days.add(t.doy); if (e.q !== q) { e.q = q; e.at[t.i]++; }
+          let e = day2.get(id); if (!e) day2.set(id, (e = { w: 0, days: new Set(), at: new Uint16Array(Y_STEPS + 1), q: -1, on: new Uint8Array(365 * (Y_STEPS + 1)) }));
+          e.w += beam(t) * (pn.n[0] * s[0] + pn.n[1] * s[1] + pn.n[2] * s[2]); e.days.add(t.doy); if (e.q !== q) { e.q = q; e.at[t.i]++; e.on[t.doy * (Y_STEPS + 1) + t.i] = 1; }
         }
         if (!check) continue;
         if (!thin) daySet.add(pn.key);
@@ -719,11 +719,21 @@
     }).sort((a, b) => a.thin - b.thin || b.days * b.panels * b.minutes - a.days * a.panels * a.minutes || b.days - a.days);
     /* 7.0.0 (the third improvement round: "Left neighbour: 2:50 pm to 3 pm" beside "7% of the year's units", and at 3:45 pm the page itself showed two panels in his shade): what throws shade over the whole day, 7 am to
        5 pm, by what it takes of the direct sun: [{ id, w (its share of it, 0 to 1), days, periods, bands: [[from, to], ...] in hours }]. A band: the steps of the day with its shade on five days of the year or more,
-       a gap of half an hour closed; the two that hold the most */
+       a gap of half an hour closed; the two that hold the most.
+       spans (the fourth improvement round: "Upper floor: before 9:40 am, all year", and at 9:25 am on 21 June the page itself had no panel in shade: the latest hour of any day stood beside every day with any shade): each
+       band in its two parts, each with the days it is true of: what reaches into the check hours (the same days and hours as the analysis of the document gives), and what stays outside them */
+    const span = (e, a, b) => {
+      const am = a <= 3, pm = b >= Y_STEPS, L = [], N1 = Y_STEPS + 1, h1 = (i) => Y_H0 + i / 6, all1 = (x, gap) => (x.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(x, gap));
+      for (let d = 0; d < 365; d++) { let f = -1, l = -1; for (let i = a; i <= b; i++) if (e.on[d * N1 + i]) { if (f < 0) f = i; l = i; } if (f >= 0) L.push({ d, f: h1(f), l: h1(l + 1) }); }
+      const part = (x, gap) => (x.length ? { k: am && pm ? 'day' : am ? 'am' : pm ? 'pm' : 'mid', from: Math.min(...x.map((q) => q.f)), to: Math.max(...x.map((q) => q.l)), days: x.length, periods: all1(x.map((q) => q.d), gap) } : null);
+      if (am === pm) return [part(L, 25)].filter(Boolean);
+      const inn = L.filter((q) => (am ? q.l > from + 1e-6 : q.f <= to + 1e-6));
+      return [part(inn), part(L.filter((q) => !inn.includes(q)), 25)].filter(Boolean);
+    };
     const all2 = [...day2.values()].reduce((a, e) => a + e.w, 0), whole = [...day2.entries()].map(([id, e]) => {
       const bands = [], ds = [...e.days].sort((a, b) => a - b), least = Math.min(5, ds.length);
       for (let i = 0; i <= Y_STEPS; i++) if (e.at[i] >= least) { const b = bands[bands.length - 1]; if (b && i - b[1] <= 3) { b[1] = i; b[2] += e.at[i]; } else bands.push([i, i, e.at[i]]); }
-      return { id, w: all2 > 0 ? e.w / all2 : 0, days: ds.length, periods: ds.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(ds, 25), bands: bands.sort((a, b) => b[2] - a[2]).slice(0, 2).sort((a, b) => a[0] - b[0]).map(([a, b]) => [Y_H0 + a / 6, Math.min(Y_H0 + Y_STEPS / 6, Y_H0 + (b + 1) / 6)]) };
+      return { id, w: all2 > 0 ? e.w / all2 : 0, days: ds.length, periods: ds.length >= 365 ? [{ a: 0, b: 364, all: true }] : runsOf(ds, 25), spans: bands.slice().sort((a, b) => b[2] - a[2]).slice(0, 2).sort((a, b) => a[0] - b[0]).flatMap(([a, b]) => span(e, a, b)), bands: bands.sort((a, b) => b[2] - a[2]).slice(0, 2).sort((a, b) => a[0] - b[0]).map(([a, b]) => [Y_H0 + a / 6, Math.min(Y_H0 + Y_STEPS / 6, Y_H0 + (b + 1) / 6)]) };
     }).sort((a, b) => b.w - a.w);
     const chart = sum.map((row, m) => Array.from(row, (v, c) => (lit[m][c] < MDAYS[m] / 2 ? -1 : Math.round((v / lit[m][c]) * 1000) / 1000)));
     return {

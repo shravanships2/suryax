@@ -252,7 +252,7 @@
     if (noUnits(res)) {
       const c = RP.cities.of(p, A.S), name = (c && c.name) || p.site.city || 'this city';
       const may = RP.company.may();
-      sheet({ title: 'Generation', content: (api) => [h('div', { class: 'g' }, RP.ui.row('Units per kW a year', name, 'Not set', null, { key: 'units', vc: 'gold' })), h('p', { class: 'cap', text: 'No generation estimate for this plan.' }),
+      sheet({ title: 'Generation', content: (api) => [h('div', { class: 'g' }, RP.ui.row('Units per kW a year', name, 'Not set', null, { key: 'units', vc: 'gold' })), h('p', { class: 'cap', text: 'No generation estimate for this plan.' + (may ? '' : ' Set by the Owner in Company settings, Cities.') }),
         may ? h('div', { class: 'acts pad' }, h('button', { class: 'bt f bl', data: { act: 'cities' }, onclick: () => { api.close(); RP.settings.part('cities'); } }, 'Open Cities')) : null] });
       return;
     }
@@ -516,12 +516,14 @@
     };
     const takePast = () => { const own = M.past.res.r.ours.map((g) => Object.assign(PL.clone(g.t), { locked: 'pos' })); M.api.close(); A.change((p) => { p.tables = p.tables.filter((t) => t.ours === false).concat(own); delete p.solar.sets; SO.syncMode(p); }, { keepPanels: true }); };
     const apply = (fn) => { M.api.close(); A.change((p) => { SO.unlock(p, null); fn(p); }, { placeAgain: true }); };
+    // 7.0.0 (the fourth improvement round): what a person would have to live with stands on the option itself, before it is taken
+    const points = (o) => R.toReview(o.r).slice(0, 2).map((i) => i.short);
     const row = (o, name, sub, cur, run, key) => {
       // 7.0.0: without units per kW the options are compared by their solar access
       const none = o.units == null || M.cur.units == null, val = (x) => (none ? Math.round(x.access * 100) : Math.round(x.units / 10) * 10), d = cur ? null : val(o) - val(M.cur);
       return h('button', { class: 'sv-opt' + (cur ? ' cur' : ''), data: { opt: key }, disabled: cur && !run ? true : null, onclick: run || null },
         thumb(o, 76, 76),
-        h('span', { class: 'm' }, h('b', { text: name }), h('span', { class: o.dec ? 'amb' : 'ok', text: shadeShort(o.dec) }), h('small', { text: sub })),
+        h('span', { class: 'm' }, h('b', { text: name }), h('span', { class: o.dec ? 'amb' : 'ok', text: shadeShort(o.dec) }), points(o).map((x) => h('span', { class: 'amb', data: { point: 1 }, text: x })), h('small', { text: sub })),
         h('span', { class: 'val' }, h('b', { class: 'num', text: none ? val(o) + '%' : r10(o.units) }), h('small', { text: none ? 'solar access' : 'units a year*' }), cur ? h('i', { class: 'cur', text: 'Current' }) : h('i', { class: d > 0 ? 'up' : d < 0 ? 'dn' : '', text: d ? (d > 0 ? '+' : '\u2212') + U.num(Math.abs(d)) + (none ? '%' : '') : '0' })));
     };
     // the empty slots, the columns and the steel of an option; each stays whole where the line wraps
@@ -602,7 +604,7 @@
         const x = C.rows[kw], name = kw ? kw + ' kW' : 'Maximum';
         // 6.19.1: the size being worked out has the loader, the ones after it their places
         if (!x) { const now = order.find((k) => !C.rows[k]) === kw; return h('div', { class: 'sv-sz wait', data: { size: String(kw || 'max'), now: now ? '1' : '' } }, h('b', { text: name }), now ? h('span', { class: 'why' }, RP.motion.mark('roof', 'Calculating', 18)) : [1.3, 0.9, 2, 2.6].map((w) => h('span', { class: 'num' }, RP.motion.blank(w)))); }
-        if (x.short) return h('button', { class: 'sv-sz no' + (cur(kw) ? ' cur' : ''), data: { size: String(kw), fits: 'no' }, onclick: () => take(kw) }, h('b', { text: name }), h('span', { class: 'why', text: 'Does not fit · space for ' + x.count + ' of ' + x.want + ' panels' }));
+        if (x.short) return h('button', { class: 'sv-sz no' + (cur(kw) ? ' cur' : ''), data: { size: String(kw), fits: 'no' }, onclick: () => take(kw) }, h('b', { text: name }), h('span', { class: 'why', text: 'Does not fit · ' + x.count + ' of ' + x.want + ' panels' }));
         return h('button', { class: 'sv-sz' + (cur(kw) ? ' cur' : ''), data: { size: String(kw || 'max'), fits: 'yes' }, onclick: () => take(x.from || kw) },
           h('b', { text: name }), h('span', { class: 'num', text: String(x.count) }), h('span', { class: 'num' + (x.dec ? ' amb' : ''), text: String(x.dec) }), h('span', { class: 'num', text: Math.round(x.access * 100) + '%' }), x.units == null ? null : h('span', { class: 'num', text: r10(x.units) }));
       });
@@ -746,12 +748,12 @@
   // the building a place of the view belongs to: a tank, a gate or a parapet counts for the roof it stands on
   const roofOf = (W, hit) => { let w = hit && hit.kind === 'block' ? W.by.get(hit.id) : null; while (w && (w.shape !== 'prism' || w.k.item)) w = w.parent ? W.by.get(w.parent) : null; return w; };
   /* 6.21.0: our roof that is looked at: the one that most of nine places round the middle of the view belong to, the middle counted twice (the middle
-     alone can lie on a stair room, whose roof takes no table) */
+     alone can lie on a stair room, whose roof takes no table). 7.0.0: only one that takes panels */
   function roofSeen(W) {
     const s = SC.size(), seen = new Map();
     for (const x of [0.34, 0.5, 0.66]) for (const y of [0.34, 0.5, 0.66]) {
       const w = roofOf(W, SC.pick(s[0] * x, s[1] * y, { skip: (u) => u.kind === 'table' }));
-      if (w && w.own) seen.set(w, (seen.get(w) || 0) + (x === 0.5 && y === 0.5 ? 2 : 1));
+      if (w && w.own && PL.takesPanels(w)) seen.set(w, (seen.get(w) || 0) + (x === 0.5 && y === 0.5 ? 2 : 1));
     }
     const top = [...seen].sort((a, b) => b[1] - a[1] || b[0].area - a[0].area)[0];
     return top ? top[0] : null;
@@ -761,7 +763,7 @@
      middle of the view, red, with the reason */
   P.addTable = function (theirs) {
     const st = A.state, W = st.res.W, s = SC.size();
-    const hit = SC.pick(s[0] / 2, s[1] / 2, { skip: (u) => u.kind === 'table' }), surf = theirs ? roofOf(W, hit) : roofSeen(W) || W.house;
+    const hit = SC.pick(s[0] / 2, s[1] / 2, { skip: (u) => u.kind === 'table' }), surf = theirs ? roofOf(W, hit) : roofSeen(W) || RP.layout.roofs(W)[0] || W.house;
     if (!surf) { toast('No roof in the middle of the view.'); return; }
     let at = hit && hit.p && G.inPoly(surf.inner, hit.p[0], hit.p[1]) ? hit.p.slice(0, 2) : surf.c.slice();
     let id = null;
@@ -1105,7 +1107,7 @@
      there, and the question is what this roof takes) or beside the tables that stand on it */
   P.fitsHere = function (azPick, besidePick) {
     const st = A.state, p = st.plan, W = st.res.W, kit = kitOf(p);
-    const surf = roofSeen(W) || W.house;
+    const surf = roofSeen(W) || RP.layout.roofs(W)[0] || W.house;
     if (!surf) { toast('Add the house first.'); return; }
     const dirs = RP.layout.directions(p, surf, W), south = G.norm360(W.faces - 180);
     // the ways the walls allow, exact south, and a quarter turn each way (east and west)
