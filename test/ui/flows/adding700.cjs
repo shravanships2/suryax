@@ -211,7 +211,7 @@ const flow = async (T, KIT) => {
   ok('from the part to the whole roof: two numbers, the panels stay', /oof edge/.test(past.join()) && whole.scope === 'full' && whole.l === 10500 && whole.w === 11200 && whole.n === part.n, [past, whole, part]);
 
   // ---------- a stone slab roof ----------
-  await begin('stone');
+  await begin('stone'); await p.locator('.sheet.in .c', { hasText: 'Whole roof' }).first().click(); await wait(500);
   const said = await ev(() => { const n = document.querySelector('#tray [data-note="roof"]'); return n ? n.textContent : ''; });
   await look('stone slab roof');
   await ev(() => RP.app.setTab('solar')); await wait(700);

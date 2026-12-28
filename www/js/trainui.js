@@ -353,7 +353,8 @@
       ] },
   ];
   T.GUIDES = GUIDES;
-  T.guide = function (id) {
+  // over: the list it was opened from; it stays under the guide, and Back leads to it (to build 223 Back led Home)
+  T.guide = function (id, over) {
     const g = GUIDES.find((x) => x.id === id);
     if (!g) return;
     const figs = (g.figs || []).map((f) => { if (!f) return null; try { return { src: png(f[0]()), alt: f[1] }; } catch (err) { console.log('ROOFAPP error guide ' + id + ' ' + (err && err.stack)); return null; } });
@@ -365,7 +366,7 @@
       // a part may carry a drawing of its own under its head (its third item: the number of the drawing)
       g.parts.map(([head, list, at], i) => [h('div', { class: 'lbl', data: { part: i }, text: head }), at ? fig(at) : null, h('ol', { class: 'gd-steps' }, list.map((x) => h('li', { html: bold(x) })))]),
       g.parts.some((q) => q[1].some((x) => /units a year\*/.test(x))) ? h('p', { class: 'hint', text: note() }) : null,
-      h('div', { class: 'acts pad' }, (g.acts || []).map(([label, fn]) => h('button', { class: 'bt f bl', data: { act: 'guideact' }, onclick: () => { api.close(); fn(); } }, label)), h('button', { class: 'bt tn bl', data: { act: 'training' }, onclick: () => { api.close(); T.open('guides'); } }, 'All guides')),
+      h('div', { class: 'acts pad' }, (g.acts || []).map(([label, fn]) => h('button', { class: 'bt f bl', data: { act: 'guideact' }, onclick: () => { api.close(); if (over) over.close(); fn(); } }, label)), h('button', { class: 'bt tn bl', data: { act: 'training' }, onclick: () => { api.close(); if (!over) T.open('guides'); } }, 'All guides')),
     ] });
     // a drawing the engine calculates now: the annual chart of a sample plan
     if (g.work) (async () => {
@@ -464,7 +465,7 @@
               h('span', { class: 'tr-shows' }, x.shows.map((s) => h('i', { text: s })))));
         })),
         h('p', { class: 'hint', text: note(D.unitsPerKwp) + ' A sample plan opens unsaved; Duplicate as a new plan keeps a copy.' }),
-      ] : h('div', { class: 'g tr-guides', data: { tr: 'guides' } }, GUIDES.map((g) => h('button', { class: 'kv', data: { guide: g.id }, onclick: () => { api.close(); T.guide(g.id); } }, h('span', { class: 'k' }, g.title, h('small', { text: g.about })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) })))),
+      ] : h('div', { class: 'g tr-guides', data: { tr: 'guides' } }, GUIDES.map((g) => h('button', { class: 'kv', data: { guide: g.id }, onclick: () => T.guide(g.id, api) }, h('span', { class: 'k' }, g.title, h('small', { text: g.about })), h('span', { class: 'vv', html: RP.ui.icon('chev', 18) })))),
       h('div', { class: 'gap' }),
     ] });
   };

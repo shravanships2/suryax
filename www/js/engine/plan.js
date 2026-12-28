@@ -174,8 +174,8 @@
     132: { label: '132 kV', short: '132 kV', kv: 132, v: 3700 + more33(132), h: 2000 + more33(132), reg: 63 },
   };
   const LINE_KEYS = ['lt', '11', '33', '66', '132'];   // in the order they are offered
-  /* a power line block: { key, label, v, h, reg } of its voltage (the low voltage line where none is set) */
-  const lineOf = (b) => { const key = b && LINES[b.kv] ? String(b.kv) : 'lt'; return Object.assign({ key }, LINES[key]); };
+  /* a power line block: { key, label, v, h, reg, known } of its voltage (the low voltage line where none is set; known, 7.0.0: somebody has selected it) */
+  const lineOf = (b) => { const key = b && LINES[b.kv] ? String(b.kv) : 'lt'; return Object.assign({ key, known: key !== 'lt' || !!(b && b.m && b.m.kv) }, LINES[key]); };
   const LITRES = { 500: [820, 1050], 1000: [1100, 1250], 1500: [1250, 1450], 2000: [1400, 1550] };
 
   /* Trees. The crown runs from the top of the trunk to the top of the tree. r(t): its half width at t

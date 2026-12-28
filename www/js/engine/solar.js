@@ -452,7 +452,7 @@
   function roomOf(g, W, most) {
     const Sf = g.surf, legs = g.kg && ((g.fit && g.fit.legs) || kitLegs(g)), q = Sf && Sf.inner, lim = most == null ? ROOM : most;
     if (!legs || !q || Sf.shape !== 'prism') return null;
-    let best = null;
+    let best = null, steel = false;   // steel: its steel stands within that room of something too
     const take = (d, leg, to) => { if (d < lim && (!best || d < best.d - 0.01)) best = { d: Math.max(0, d), leg: leg.name, to }; }, same = q.length === Sf.poly.length;
     const walls = q.map((_, i) => (Sf.cont && Sf.cont[i] ? null : { i, e: G.edge(q, i) })).filter(Boolean);
     let things = null;
@@ -469,9 +469,10 @@
       if (!w.poly || w.shape === 'zone' || w.shape === 'hole' || w.shape === 'tree' || (w.b && (w.b.att || w.b.mount === 'par'))) continue;
       const lv = w.poly.map((q) => g.local(q)[1]), a = inV(Math.min(...lv)), b = inV(Math.max(...lv));
       if (w.z1 + (w.par ? w.par.h : 0) <= lowOver(g, a, b) || w.z0 >= glassTop(g, b, 0) || G.overlap(w.poly, foot)) continue;
-      take(G.polyDist(w.poly, foot), { name: 'steel' }, { id: w.id, label: w.label });
+      const d = G.polyDist(w.poly, foot); if (d < lim) steel = true;
+      take(d, { name: 'steel' }, { id: w.id, label: w.label });
     }
-    return best;
+    return best && Object.assign(best, { steel });
   }
   /* 7.0.0 (the same review: Auto put the steel 150 mm over the parapet between two row houses, "Fits", "Overhang: None"): the building that stands against wall i of a roof, as high as it or higher: { id, label }
      or null. A table over that parapet is a matter between two owners: Auto takes such a place last, and it is told on the card, at Share, in the document and on the customer's page */

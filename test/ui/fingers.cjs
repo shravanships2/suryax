@@ -3211,7 +3211,7 @@ async function build6160(T) {
   ok('and off again', await p.evaluate(() => !RP.scene.hasSunPath()));
   await p.locator('#tray [data-act="whatif"]').click(); await wait(1200);
   s = await p.evaluate(() => ({ rows: [...document.querySelectorAll('.sheet.in [data-what]')].map((x) => x.innerText.replace(/\s+/g, ' ')), floors: RP.app.state.plan.blocks.filter((b) => b.kind === 'neighbour').map((b) => b.floors).join() }));
-  ok('Scenario, a neighbouring building one floor higher: each, then all; nothing in the plan changes', s.rows.length === 3 && /^Left neighbour One floor more, 3,200 mm · (\d+ of 6 panels shaded, .+|Shadow-free all year) 3,6\d0 \(1\d% less\)$/.test(s.rows[0]) && /^All neighbours/.test(s.rows[2]) && s.floors === '2,3', s);
+  ok('Scenario, a neighbouring building one floor higher: each, then all; nothing in the plan changes', s.rows.length === 3 && /^Left neighbour One floor more, 3,200 mm · (Up to \d+ of 6 panels shaded, .+|\d+ of 6 panels shaded, .+|Shadow-free all year) 3,6\d0 \(1\d% less\)$/.test(s.rows[0]) && /^All neighbours/.test(s.rows[2]) && s.floors === '2,3', s);
   await shut();
   await p.locator('#tray .chip', { hasText: /^Date$/ }).click(); await wait(500);
   await p.locator('.sheet.in [data-month="2"]').click(); await wait(300); await p.locator('.sheet.in [data-act="date"]').click(); await wait(500); await calm();
@@ -4072,7 +4072,7 @@ async function build6174(T) {
   await keyTap('stop'); await wait(1300);
   await p.evaluate(() => { RP.ui.lastUnit = 'mm'; });
   s = await p.evaluate(() => ({ pad: !!document.querySelector('.sheet.in.kpad'), toast: (document.querySelector('.toast') || {}).textContent, sel: RP.app.state.sel, par: RP.app.state.res.W.house.b.par ? RP.app.state.res.W.house.b.par.h : null, m: !!(RP.app.state.res.W.house.b.m && RP.app.state.res.W.house.b.m.par) }));
-  ok('Done keeps the number on the pad (3 ft 6 in, 1,067 mm) and ends the run, with what was entered and skipped', !s.pad && s.toast === '2 measurements entered, 1 skipped.' && s.par === 1067 && s.m && s.sel && s.sel.kind === 'block', s);
+  ok('Done keeps the number on the pad (3 ft 6 in, 1,067 mm) and ends the run, with what was entered and what is still not measured', !s.pad && s.toast === '2 measurements entered, 1 not measured.' && s.par === 1067 && s.m && s.sel && s.sel.kind === 'block', s);
 
   // closing a pad ends the run and keeps nothing; a chip of the pad goes on to the next number
   await wait(2600);
@@ -4091,7 +4091,7 @@ async function build6174(T) {
   for (const k of ['9', '9']) await keyTap(k);
   await p.locator('.sheet.in.kpad .cb').click(); await wait(1200);
   s = await p.evaluate(() => ({ pad: !!document.querySelector('.sheet.in.kpad'), toast: (document.querySelector('.toast') || {}).textContent }));
-  ok('the cross ends the run and keeps nothing of the number on the pad', !s.pad && /^1 measurement entered(, \d+ skipped)?\.$/.test(s.toast || '') && (await pending()).n === p1.n, { s, n: (await pending()).n, was: p1.n });
+  ok('the cross ends the run and keeps nothing of the number on the pad', !s.pad && /^1 measurement entered(, \d+ not measured)?\.$/.test(s.toast || '') && (await pending()).n === p1.n, { s, n: (await pending()).n, was: p1.n });
   await wait(700);
 
   // ---- the whole run, on a plan with few numbers: to its end nothing stays selected, the view back on the roof
@@ -4843,9 +4843,9 @@ async function build6190(T) {
   // (7.0.0: the main line of the year: the most panels in shade on any one day)
   await p.waitForFunction(() => { const L = RP.app.mainLine(); return L && L.state !== 'wait'; }, null, { timeout: 60000 }); await folded(); s = await pill();
   const n0 = await p.evaluate(() => RP.app.mainLine().n);
-  ok('with the tray raised the shading line is a mark with the number of panels shaded', s.mini && s.text === String(n0) && n0 > 0 && s.w <= 74 && s.h >= 44 && s.said === await p.evaluate(() => RP.app.mainLine().text) && /^\d+ panels shaded, /.test(s.said), s);
+  ok('with the tray raised the shading line is a mark with the number of panels shaded', s.mini && s.text === String(n0) && n0 > 0 && s.w <= 74 && s.h >= 44 && s.said === await p.evaluate(() => RP.app.mainLine().text) && /^Up to \d+ of \d+ panels shaded, shading loss (below 1|\d+)%$/.test(s.said), s);
   await p.locator('#statePill').click(); await wait(250); s = await pill();
-  const line = !s.mini && /panels shaded, (all year|\d+ [A-Z][a-z]{2} to|on \d+ days)/.test(s.text) && s.w > 120;
+  const line = !s.mini && /^Up to \d+ of \d+ panels shaded, shading loss (below 1|\d+)%$/.test(s.text) && s.w > 120;
   await folded(); z0 = await pill();
   ok('a tap opens the line; it folds by itself', line && z0.mini, [s, z0]);
   await p.locator('#statePill').click(); await wait(200); await p.locator('#statePill').click(); await wait(500);

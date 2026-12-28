@@ -79,7 +79,7 @@ async function run(P, x, tr, who, o) {
       if (/^House facing/.test(s)) { await P.tap('.sheet button', '^Enter degrees'); await P.num(x.roof.faces); await P.still(400); continue; }
       return;
     }
-    const id = await sel(P), t = who(id), b = t && tr[t.id], wall = (/wall (\d+)/i.exec(at.title) || [])[1], R = x.roof, skip = () => P.tap('.kp-k[data-key="skip"]');
+    const id = await sel(P), t = who(id), b = t && tr[t.id], wall = (/wall (\d+)/i.exec(at.title) || [])[1], R = x.roof, skip = () => P.leave();
     if (!t) {
       if (/^Parapet/.test(at.title)) await P.num(R.par); else if (/length/i.test(at.title)) await P.num(R.l); else if (/width/i.test(at.title)) await P.num(R.w); else await skip();
     } else if (t.nb) { if (/^Gap/.test(at.title)) { if (t.nb.gap) await P.num(t.nb.gap); else await skip(); } else await skip(); }
@@ -87,7 +87,7 @@ async function run(P, x, tr, who, o) {
       const d = b.from[wall], own = t.at[wall] != null;
       if (!own && o.paper) { P.c.stops++; P.c.mistakes++; P.note('the form has no distance from wall ' + wall + ': worked out', true); }
       if (o.skipFar && !own) await skip();
-      else { const r = await P.num(Math.max(0, d), { refuse: true }); if (r.bad) { await P.tap('.kp-k[data-key="skip"]'); } }
+      else { const r = await P.num(Math.max(0, d), { refuse: true }); if (r.bad) { await P.leave(); } }
     } else if (/^(Inside )?length/i.test(at.title) && t.l) { const r = await P.num(t.l, { refuse: true }); if (r.bad) await skip(); }
     else if (/^(Inside )?width/i.test(at.title) && t.w) { const r = await P.num(t.w, { refuse: true }); if (r.bad) await skip(); }
     else if (/^Height/.test(at.title) && t.h) await P.num(t.h);
@@ -351,7 +351,7 @@ const WAYS = {
           const at = await P.padOpen(); if (!at) break;
           const t = x.things.find((q) => (q.kind === 'mumty' && /headroom/.test(at.title)) || (q.kind === 'tank' && /tank/.test(at.title))), wall = wallOf(at.title);
           const v = !t ? null : /^Length/.test(at.title) ? t.l : /^Width/.test(at.title) ? t.w : /^Height/.test(at.title) ? t.h : wall && !t.on ? tr[t.id].from[wall] : null;
-          if (v == null) await P.tap('.kp-k[data-key="skip"]'); else await P.num(v);
+          if (v == null) await P.leave(); else await P.num(v);
         }
         await P.idle();
       }

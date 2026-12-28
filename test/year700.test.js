@@ -48,11 +48,17 @@ test('7.0.0: the main line: shadow-free all year; the most panels on one day and
   R.shadeOf(p, S, res); assert.equal(R.mainLine(p, S, res).state, 'wait');
   const put = (y) => { res.year = y; return R.mainLine(p, S, res); };
   assert.equal(put({ days: 0, panels: 0, periods: [] }).text, 'Shadow-free all year, 9 am to 3 pm');
-  assert.equal(put({ days: 80, panels: 3, periods: [{ a: 315, b: 29, wrap: true }] }).text, '3 panels shaded, 12 Nov to 30 Jan');
-  assert.equal(put({ days: 1, panels: 1, periods: [{ a: 354, b: 354 }] }).text, '1 panel shaded, 21 Dec');
-  assert.equal(put({ days: 135, panels: 11, periods: [{ a: 72, b: 138 }, { a: 204, b: 271 }] }).text, '11 panels shaded, 14 Mar to 19 May and 24 Jul to 29 Sep');
-  assert.equal(put({ days: 61, panels: 2, periods: [{ a: 10, b: 20 }, { a: 90, b: 120 }, { a: 200, b: 220 }] }).text, '2 panels shaded, on 61 days a year');
-  assert.equal(put({ days: 365, panels: 6, periods: [{ a: 0, b: 364, all: true }] }).text, '6 panels shaded, all year');
+  // what it says of the shade: how many at the most and what it takes of the year; its days are for where they are read (when)
+  const n = res.count, loss = R.lossOf(res), pc = loss < 0.01 ? 'below 1%' : Math.round(loss * 100) + '%', say = (y) => { const L = put(y); return [L.text, L.when]; };
+  assert.deepEqual(say({ days: 80, panels: 3, periods: [{ a: 315, b: 29, wrap: true }] }), ['Up to 3 of ' + n + ' panels shaded, shading loss ' + pc, '12 Nov to 30 Jan']);
+  assert.equal(put({ days: 1, panels: 1, periods: [{ a: 354, b: 354 }] }).when, '21 Dec');
+  assert.equal(put({ days: 135, panels: 11, periods: [{ a: 72, b: 138 }, { a: 204, b: 271 }] }).when, '14 Mar to 19 May and 24 Jul to 29 Sep');
+  assert.equal(put({ days: 61, panels: 2, periods: [{ a: 10, b: 20 }, { a: 90, b: 120 }, { a: 200, b: 220 }] }).when, 'on 61 days a year');
+  assert.equal(put({ days: 365, panels: 6, periods: [{ a: 0, b: 364, all: true }] }).when, 'all year');
+  // in two levels where the most stands on a part of the days only ("5 panels shaded, all year" was five in winter and one for the rest)
+  const two = { days: 365, panels: 5, periods: [{ a: 0, b: 364, all: true }], parts: [{ n: 5, days: 231, periods: [{ a: 238, b: 103, wrap: true }] }, { n: 1, days: 134, periods: [{ a: 104, b: 237 }], rest: true }] };
+  assert.equal(put(two).when, '27 Aug to 14 Apr; 1 of ' + n + ', the rest of the year');
+  assert.equal(put(Object.assign({}, two, { days: 300, parts: [two.parts[0], { n: 1, days: 69, periods: [{ a: 104, b: 172 }] }] })).when, '27 Aug to 14 Apr; 1 of ' + n + ', 15 Apr to 22 Jun');
   assert.equal(put({ days: 365, panels: 6, periods: [{ a: 0, b: 364, all: true }] }).n, 6);
 });
 test('7.0.0: the year reaches the checks and the scenario; it goes with a new result', () => {
@@ -60,8 +66,10 @@ test('7.0.0: the year reaches the checks and the scenario; it goes with a new re
   const p = RP.training.build('a1', S0); PL.normalise(p, S0); const res = R.evaluate(p, S0); R.shadeOf(p, S0, res);
   assert.equal(res.shade.decPanels, 0); assert.ok(!res.issues.some((i) => i.ref && i.ref.shade));
   const y = R.yearOf(p, S0, res); assert.equal(y.panels, 11); assert.equal(y.days, 135); assert.equal(R.yearOf(p, S0, res), y);
-  assert.equal(R.mainLine(p, S0, res).text, '11 panels shaded, 14 Mar to 19 May and 24 Jul to 29 Sep');
-  const i = res.issues.find((x) => x.ref && x.ref.shade === 'year'); assert.ok(i && /^11 panels shaded, 14 Mar to 19 May/.test(i.text), i && i.text);
+  // the levels are of the same days: together all of them, the first with more than half of the most
+  assert.equal(y.parts.reduce((k, x) => k + x.days, 0), y.days); assert.equal(y.parts[0].n, 11); assert.ok(y.parts.length === 1 || y.parts[1].n <= 5);
+  const L = R.mainLine(p, S0, res); assert.match(L.text, /^Up to 11 of 11 panels shaded, shading loss \d+%$/); assert.match(L.when, /^\d+ Mar to \d+ (Apr|May) and \d+ (Jul|Aug) to \d+ Sep/);
+  const i = res.issues.find((x) => x.ref && x.ref.shade === 'year'); assert.ok(i && i.text.indexOf('Up to 11 of 11 panels shaded, ' + L.when) === 0, i && i.text);
   const w = R.whatIf(p, S0, res); assert.equal(w.now.year.days, 135);
   R.shadeOf(p, S0, res); assert.equal(res.year, undefined);
 });

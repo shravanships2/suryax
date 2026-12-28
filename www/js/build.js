@@ -240,7 +240,7 @@
   B.dims = { side: (w, i) => dimSide(w, i), height: (w) => dimHeight(w), ridge: (w) => dimRidge(w), dia: (w) => dimDia(w), dist: (w, d) => dimDist(w, d), gap: (w) => dimGap(w),
     // a table: its outline on the roof as a thing
     table: (g, d) => dimDist({ poly: g.foot, base: g.base, h: 600, parent: 1 }, d) };
-  B.pads = { side: (...a) => typeSide(...a), height: (...a) => typeHeight(...a), dist: (...a) => typeDist(...a), dia: (...a) => typeDia(...a), parapet: (...a) => typeParapet(...a), distance: (...a) => distancePad(...a), direction: (...a) => directionSheet(...a) };
+  B.pads = { side: (...a) => typeSide(...a), height: (...a) => typeHeight(...a), dist: (...a) => typeDist(...a), dia: (...a) => typeDia(...a), parapet: (...a) => typeParapet(...a), distance: (...a) => distancePad(...a), direction: (...a) => directionSheet(...a), voltage: (...a) => voltage(...a) };
   B.roofEdge = (w, done) => roofEdge(w, done); B.copy = (w) => copy(w); B.del = (w) => del(w);
   const runWord = (run) => [run.of > 1 ? run.at + ' of ' + run.of : '', run.how || ''].filter(Boolean).join(' · ');
   /* To measure, Start: every pending number of the plan in the order of the list (the order of a survey, what can
@@ -265,6 +265,7 @@
         else for (const i of [0, 1]) if (!m['e' + i]) add((i === 0 ? 'Length' : 'Width') + ' of ' + PL.theName(w.label), (b, run) => typeSide(b, i, null, run));
       } else if (x.what === 'height') add('Height of ' + PL.theName(w.label), (b, run) => typeHeight(b, run));
       else if (x.what === 'rise') add('Ridge height of ' + PL.theName(w.label), (b, run) => RP.adding.risePad(b, run));
+      else if (x.what === 'kv') add('Voltage of ' + PL.theName(w.label), (b, run) => voltage(b, run));
       else if (x.what === 'door') add('Door of ' + PL.theName(w.label), (b, run) => doorSide(b, run));
       else if (x.what === 'parapet') { if (!(w.b.par && (w.b.par.hs || w.b.par.ks || (Array.isArray(w.b.par.secs) && w.b.par.secs.length)))) add('Parapet height of ' + PL.theName(w.label), (b, run) => typeParapet(b, run)); }
       else if (x.what === 'pos' && w.parent) {
@@ -576,10 +577,20 @@
   }
   /* a power line: its voltage, the height of its lowest conductor (for the drawing), and the clearance the regulations
      ask of a structure beside it */
+  // 7.0.0: the voltage is asked with the distance, and is nobody's choice until it is (a plan of an earlier version keeps the word it had)
+  const voltSet = (b) => PL.lineOf(b).known || (A.state.plan.q || 0) < 2;
+  function voltage(w, run) {
+    const id = w.id, L = PL.lineOf(w.b);
+    let done = false;
+    pick({ title: 'Voltage of ' + PL.theName(w.label), sub: ['As marked on the pole or stated by the DISCOM', run ? runWord(run) : ''].filter(Boolean).join(' · '),
+      options: PL.LINE_KEYS.map((k) => ({ label: PL.LINES[k].label, sub: 'Horizontal clearance ' + U.mm(PL.LINES[k].h) + ' mm', value: k, on: voltSet(w.b) && k === L.key })).concat(run ? [{ label: 'Not known', value: null }] : []),
+      onPick: (v) => { done = true; if (v == null) { if (run) run.skip(); return; } setBlock(id, (x) => { if (v === 'lt') delete x.kv; else x.kv = Number(v); x.m = Object.assign({}, x.m, { kv: 1 }); }, run && run.then ? { after: run.then } : undefined); },
+      onClose: () => setTimeout(() => { if (!done && run && run.stop) run.stop(); }, 0) });
+  }
   function lineCells(w) {
     const b = w.b, L = PL.lineOf(b);
     return [
-      cell('Voltage', L.label, () => pick({ title: 'Line voltage', sub: 'As marked on the pole or stated by the DISCOM.', options: PL.LINE_KEYS.map((kk) => ({ label: PL.LINES[kk].label, sub: 'Horizontal clearance ' + U.mm(PL.LINES[kk].h) + ' mm', value: kk, on: kk === L.key })), onPick: (v) => setBlock(b.id, (x) => { if (v === 'lt') delete x.kv; else x.kv = Number(v); }) })),
+      cell('Voltage', voltSet(b) ? L.label : 'Select', () => voltage(w), voltSet(b) ? '' : 'ask'),
       lenCell('Conductor height', b.lift || 0, !!(b.m && b.m.lift), () => pad({ title: 'Height of the lowest conductor', sub: 'Ground to the lowest point of the span beside the house.', value: b.lift || 0, min: 2000, max: 40000, onDone: (v) => setBlock(b.id, (x) => { x.lift = v; x.m = Object.assign({}, x.m, { lift: 1 }); }) })),
       h('div', { class: 'cd wide', data: { row: 'clearance' } }, rowHead('Statutory clearance', U.mm(L.h) + ' mm horizontal'),
         // (the rule in full, and how it is measured: docs/now/building.md. 7.0.0: two lines in place of eight)

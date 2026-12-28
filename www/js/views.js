@@ -291,6 +291,12 @@
     return [...out];
   };
 
+  /* 7.0.0: the buildings of others (with what stands on them) that hide more than `least` of the panels and the roof from a camera at this pose: those the customer's page draws clear */
+  VW.hiding = function (res, pose, least) {
+    const p = pose.pos, W = res.W, roots = new Set();
+    for (const [id, share] of VW.inWay(res)([p.x * 1000, -p.z * 1000, p.y * 1000])) { const w = W.by.get(id); if (w && share > least) roots.add(w.root || w.id); }
+    return W.list.filter((w) => roots.has(w.root || w.id)).map((w) => w.id);
+  };
   /* 6.17.4: what VW.best shows, in the direction given (keep: { yaw, pitch }): the pose for a window that changed
      its size (the tray lowered or raised). The view keeps its direction; only how near it stands changes. */
   VW.kept = function (res, o, keep) {

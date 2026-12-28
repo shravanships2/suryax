@@ -147,6 +147,8 @@
     if (o.step && w + 12 > L) { const sn = Math.sin(-ang), cs = Math.cos(-ang), k = Math.sign(off) * o.step; ctx.translate((n[0] * cs - n[1] * sn) * k, (n[0] * sn + n[1] * cs) * k); }
     ctx.fillStyle = '#FFFFFF'; ctx.fillRect(-w / 2 - 5, -px * 0.72, w + 10, px * 1.36);
     ctx.fillStyle = o.tc || C.ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(label, 0, 1);
+    // (o.said: a list that takes the box of each number on the page, so that a name can keep clear of it)
+    if (o.said) { const m = ctx.getTransform(), k = o.said.k, c = [(m.e - o.said.e) / k, (m.f - o.said.f) / k], cs = Math.abs(Math.cos(ang)), sn = Math.abs(Math.sin(ang)), hw = w / 2 + 5, hh = px * 0.68; o.said.push([c[0] - hw * cs - hh * sn, c[1] - hw * sn - hh * cs, c[0] + hw * cs + hh * sn, c[1] + hw * sn + hh * cs]); }
     ctx.restore();
   }
   /* a round mark with a letter or number */
@@ -358,7 +360,10 @@
     const cam = CAM.state();
     SC.shotMode(true); SC.build(res, p, {});
     try {
-      const c = snap(w, hh, () => VW.best(res, RP.look.frame.COVER), 10.6);
+      // (7.0.0: as the page opens: without the building of others that hides a part of the panels)
+      const pose = VW.best(res, RP.look.frame.COVER), back = SC.unseen(pose ? VW.hiding(res, pose, 0.05) : []);
+      let c = null;
+      try { c = snap(w, hh, () => pose, 10.6); } finally { back(); }
       if (!c) return '';
       const u = c.toDataURL('image/webp', 0.66);
       return /^data:image\/webp/.test(u) ? u : c.toDataURL('image/jpeg', 0.62);
@@ -367,7 +372,8 @@
 
   function cover(ctx, x) {
     const { p, res, S } = x, sh = res.shade;
-    picture(ctx, snap(1100, 700, bestPose(res)), { x: MX, y: TOP, w: PW - 2 * MX, h: 700 });
+    x.hero = snap(1100, 700, bestPose(res));
+    picture(ctx, x.hero, { x: MX, y: TOP, w: PW - 2 * MX, h: 700 });
     let y = TOP + 700 + 70;
     text(ctx, 'Rooftop solar design', MX, y, { w: 700, px: 52, c: C.greenD });
     const lk = linkOf(p);
@@ -694,11 +700,13 @@
     if (M.part) { shape(ctx, M.poly.map(T.P), { fill: C.mint }); ourRoof(ctx, W, T, box, { beyond: false, stroke: C.green, lw: 3 }); for (const s of M.sides) if (s.goes) { ctx.strokeStyle = USE; ctx.lineWidth = 2; ctx.setLineDash([7, 6]); seg(ctx, T.P(s.e.a), T.P(s.e.b)); ctx.setLineDash([]); } } else shape(ctx, H.poly.map(T.P), { fill: C.mint, stroke: C.green, lw: 3 });
     const hc = T.P(M.part ? G.centroid(M.poly) : H.c); // (a part that is small beside what stands far from it has its name under it)
     const pb = G.bbox(M.poly.map(T.P)), slim = M.part && pb[2] - pb[0] < 130;
-    text(ctx, M.part ? 'Area in use' : 'Project roof', slim ? Math.max(box.x + 60, Math.min(box.x + box.w - 60, hc[0])) : hc[0], slim ? Math.min(box.y + box.h - 14, pb[3] + 20) : hc[1], { px: 18, w: 600, c: C.greenD, al: 'center', bl: 'middle', halo: slim });
     for (const w of low) drawBlock(ctx, T, w, { fill: '#F3F3F5', stroke: C.ink3, lw: 1.5 });
     things.forEach((w) => drawBlock(ctx, T, w, { fill: '#E3E4E8' }));
     const at = placeTags(T, things, 15);
     things.forEach((w, i) => { const q = at.get(w.id); if (q.lead) { ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.5; seg(ctx, q.lead, q.at); } tag(ctx, q.at, String.fromCharCode(65 + i), { r: 15, fill: C.ink2 }); });
+    // (after the buildings beside it: on a narrow house they lay over its ends, "roject roo". Narrower than its name it has it in two lines)
+    if (slim) text(ctx, 'Area in use', Math.max(box.x + 60, Math.min(box.x + box.w - 60, hc[0])), Math.min(box.y + box.h - 14, pb[3] + 20), { px: 18, w: 600, c: C.greenD, al: 'center', bl: 'middle', halo: true });
+    else (pb[2] - pb[0] < 128 ? (M.part ? ['Area', 'in use'] : ['Project', 'roof']) : [M.part ? 'Area in use' : 'Project roof']).forEach((s, k, l) => text(ctx, s, hc[0], hc[1] + (k - (l.length - 1) / 2) * 22, { px: 18, w: 600, c: C.greenD, al: 'center', bl: 'middle', halo: l.length > 1 }));
     northArrow(ctx, W, box.x + box.w - 60, box.y + 70);
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 22);
     let y = box.y + box.h + 34;
@@ -810,7 +818,7 @@
         text(ctx, name, q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle' });
       }
     }
-    const keep = [];
+    const keep = [], m0 = ctx.getTransform(), said = Object.assign([], { k: m0.a || 1, e: m0.e, f: m0.f }), names = [];
     for (const { g, legs, dims } of plans) {
       shape(ctx, (g.foot || []).map(T.P), { stroke: C.ink3, lw: 1.5, dash: [8, 6] });
       const at = (q) => T.P(g.at(q[0], q[1]));
@@ -823,22 +831,36 @@
         const c = T.P([l.x, l.y]);
         keep.push(c);
         ctx.beginPath(); ctx.arc(c[0], c[1], 5, 0, 7); ctx.fillStyle = SC.CODE.column; ctx.fill();
-        if (l.name) text(ctx, l.name, c[0] + 12, c[1] - 12, { px: 17, w: 700, halo: true });
+        if (l.name) names.push([l.name, c]);
       }
       // the nearest block to each of the two walls, drawn as a dimension
+      const lines = [];
       for (const { l, d, dist } of dims) {
         const a = T.P([l.x, l.y]), b = T.P([l.x + d.e.n[0] * dist, l.y + d.e.n[1] * dist]);
         keep.push(b);
         // on the side away from the table, clear of its own dimensions (6.16.0)
-        const n = T.N(d.e.d), mid = T.P([g.t.cx, g.t.cy]), away = n[0] * (a[0] - mid[0]) + n[1] * (a[1] - mid[1]) < 0 ? -26 : 26;
-        dim(ctx, a, b, n, away, mm(dist), { px: 18, tc: C.blue, c: C.blue });
+        const n = T.N(d.e.d), mid = T.P([g.t.cx, g.t.cy]);
+        let away = n[0] * (a[0] - mid[0]) + n[1] * (a[1] - mid[1]) < 0 ? -26 : 26;
+        // (7.0.0: not across the one before it, whose line ran through the number of the shorter one)
+        const run = (k) => [[a[0] + n[0] * k, a[1] + n[1] * k], [b[0] + n[0] * k, b[1] + n[1] * k]], cuts = (k) => { const [p, q] = run(k), o = (u, v, w) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]); return lines.some(([r, s]) => o(p, q, r) * o(p, q, s) < 0 && o(r, s, p) * o(r, s, q) < 0); };
+        if (cuts(away) && !cuts(-away)) away = -away;
+        const L = run(away), m = Math.ceil(Math.hypot(L[1][0] - L[0][0], L[1][1] - L[0][1]) / 10);
+        lines.push(L);
+        for (let k = 0; k <= m; k++) { const x = L[0][0] + ((L[1][0] - L[0][0]) * k) / m, y = L[0][1] + ((L[1][1] - L[0][1]) * k) / m; said.push([x - 3, y - 3, x + 3, y + 3]); }
+        dim(ctx, a, b, n, away, mm(dist), { px: 18, tc: C.blue, c: C.blue, said });
       }
       if (g.kg && legs.length >= 4) {
         const F = legs.filter((l) => l.front), Bk = legs.filter((l) => !l.front), n = T.N([-g.v[0], -g.v[1]]);
-        for (let i = 0; i + 1 < F.length; i++) dim(ctx, T.P([F[i].x, F[i].y]), T.P([F[i + 1].x, F[i + 1].y]), n, 54, mm(Math.hypot(F[i + 1].x - F[i].x, F[i + 1].y - F[i].y)), { px: 18, step: 25 });
-        dim(ctx, T.P([F[F.length - 1].x, F[F.length - 1].y]), T.P([Bk[Bk.length - 1].x, Bk[Bk.length - 1].y]), T.N(g.u), 54, mm(g.kg.kit.frame.A), { px: 18 });
+        for (let i = 0; i + 1 < F.length; i++) dim(ctx, T.P([F[i].x, F[i].y]), T.P([F[i + 1].x, F[i + 1].y]), n, 54, mm(Math.hypot(F[i + 1].x - F[i].x, F[i + 1].y - F[i].y)), { px: 18, step: 25, said });
+        dim(ctx, T.P([F[F.length - 1].x, F[F.length - 1].y]), T.P([Bk[Bk.length - 1].x, Bk[Bk.length - 1].y]), T.N(g.u), 54, mm(g.kg.kit.frame.A), { px: 18, said });
         ctx.strokeStyle = C.ink3; ctx.lineWidth = 1.5; ctx.setLineDash([4, 5]); seg(ctx, T.P([F[0].x, F[0].y]), T.P([Bk[1].x, Bk[1].y])); ctx.setLineDash([]);
       }
+    }
+    // 7.0.0 (the second improvement round: F1, where the marking starts, lay under the number of its distance): the names of the columns last, each at the corner of its block that no number takes
+    ctx.font = font(700, 17);
+    for (const [name, c] of names) {
+      const w = ctx.measureText(name).width, spots = [[12, -12], [12, 26], [-12 - w, -12], [-12 - w, 26], [12, -36], [-12 - w, -36]], hit = ([x, y]) => said.some((b) => c[0] + x - 3 < b[2] && c[0] + x + w + 3 > b[0] && c[1] + y - 15 < b[3] && c[1] + y + 3 > b[1]), q = spots.find((s) => !hit(s)) || spots[0];
+      text(ctx, name, c[0] + q[0], c[1] + q[1], { px: 17, w: 700, halo: true });
     }
     northArrow(ctx, W, box.x + box.w - 70, box.y + 80);
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 24);
@@ -960,7 +982,7 @@
     const y0 = yawTo(g.v), ys = yawTo(g.u), yb = yawTo([-g.u[0], -g.u[1]]);
     // the worker stands under the panels here: the room below them shows
     SC.setPerson(VW.personSpot(res, 'under') || x.person);
-    const name = (yaw) => { const d = Math.abs(Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0))); return d < 0.45 ? 'Front view' : d < 1.15 ? 'Front view, oblique' : d < 2.0 ? 'Side view' : 'Rear view'; };
+    const name = (yaw) => { const d = Math.abs(Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0))); return '3D view from the ' + (d < 1.15 ? 'front' : d < 2.0 ? 'side' : 'rear'); };   // (7.0.0: "Front view" and "Side view" are drawings to scale; the one of this page stands under them)
     const views = [{ yaws: [y0, y0 + 0.4, y0 - 0.4, y0 + 0.8, y0 - 0.8] }, { yaws: [ys, yb, ys - 0.4, yb + 0.4, ys + 0.4, yb - 0.4, y0 + 0.9, y0 - 0.9] }];
     try {
       views.forEach((v, i) => {
@@ -1207,6 +1229,19 @@
       ['Peak months · minimum months', bm ? bm.best.join(', ') + ' · ' + bm.low.join(', ') : ''],
     ], { split: 0.6 });
   }
+  /* the design in the words of its own pages, for the sheet that is signed */
+  function approvedRows(x) {
+    const { p, res } = x, g0 = res.ours[0], many = res.ours.length > 1;
+    const at = columnPlans(res).map((q) => (q.dims.length ? (many ? q.g.name + ': ' : '') + q.dims.map(({ d, dist }) => mm(dist) + ' mm from ' + (typeof d.i === 'string' ? PL.wallName(q.g.surf, d.i) : wallAt(q.g.surf, d.i, d.line))).join(', ') : '')).filter(Boolean);
+    return [
+      ['Customer', [p.site.customer, R.placeText(p)].filter(Boolean).join(', ')],
+      ['System size', kwText(res.kwp) + ' kWp, ' + res.count + ' panels of ' + p.solar.watt + ' W'],
+      ['Structure', structureText(p, res)],
+      ['Panel height above roof', g0 ? mm(Math.min(...res.ours.map((g) => g.front))) + ' to ' + mm(Math.max(...res.ours.map((g) => g.back))) + ' mm' : ''],
+      ['Nearest civil block', at.join('; ')],
+      ['Overhang', overhangText(res)],
+    ].filter(([, v]) => v);
+  }
   function notesPage(ctx, x) {
     const { p } = x, d = docOf(p), w = PW - 2 * MX;
     let y = TOP + 40;
@@ -1221,8 +1256,17 @@
       marks.checks = c.n;
       y = c.y + 36;
     }
+    /* 7.0.0 (the second improvement round: a whole page for two boxes): what is approved stands over the approval where there is room, so that the signed sheet carries the design: its numbers, and the
+       picture of page 1 */
+    const rows = x.res.count ? approvedRows(x) : [], tall = 42 + rows.reduce((a, [, v]) => { ctx.font = font(600, 21); return a + Math.max(50, 14 + Math.min(3, linesOf(ctx, v, w * 0.7 - 20).length) * 28); }, 0) + 60, free = () => BOT - 430 - y - tall;
+    if (rows.length && free() > 0) {
+      const top = y > TOP + 40 ? y : TOP, room = BOT - 430 - top - tall - 40;
+      if (x.hero && room > 380) { const ph = Math.min(620, room), sh = (x.hero.width * ph) / w; ctx.drawImage(x.hero, 0, (x.hero.height - sh) / 2, x.hero.width, sh, MX, top, w, ph); ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.strokeRect(MX, top, w, ph); y = top + ph + 40; }
+      y = kvTable(ctx, MX, y, w, 'Design', rows, { split: 0.3 });
+      marks.design = rows.length;
+    }
     // (nothing above it: at the head of the page)
-    if (y > TOP + 40) y = Math.max(y + 40, BOT - 430);
+    if (y > TOP + 40) y = Math.max(y + 60, BOT - 430);
     text(ctx, 'Approval', MX, y, { w: 700, px: 24, c: C.greenD });
     // the words of the approval are one with those of the design page (engine/link.js)
     y = wrap(ctx, RP.link.TERMS[RP.link.TERMS.length - 1].yes, MX, y + 42, w, 32, { px: 22 }) + 22;

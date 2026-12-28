@@ -187,6 +187,8 @@ class Person {
   }
   padOpen() { return this.p.evaluate(() => { const s = [...document.querySelectorAll('.sheet.in')].pop(); return s && s.classList.contains('kpad') ? { title: s.querySelector('h2') ? s.querySelector('h2').textContent : '', sub: (s.querySelector('.small') || {}).textContent || '', run: s.classList.contains('run'), chips: [...s.querySelectorAll('.kp-pre button')].map((n) => n.textContent) } : null; }); }
   /* the number on the pad that is open: a chip that says it, else its digits and Next (or Done). key: 'done' Next or Done, 'stop' ends the run */
+  /* on without a number: the key Skip, or Next where the value shown stays not measured */
+  async leave() { const k = await this.p.evaluate(() => { const n = [...document.querySelectorAll('.sheet.kpad.in')].pop(); return n && n.querySelector('.kp-k[data-key="skip"]') ? 'skip' : 'done'; }); await this.tap('.kp-k[data-key="' + k + '"]'); }
   async num(v, o) {
     o = o || {};
     await this.still(40);   // the pad stands before a key is touched
@@ -211,7 +213,9 @@ class Person {
       const bad = await this.p.evaluate(() => { const n = [...document.querySelectorAll('.sheet.kpad.in .kp-note.bad')].pop(); return n ? n.textContent : ''; });
       if (bad) { this.c.mistakes++; this.note('the pad refuses ' + v + ': ' + bad, true); if (!o.refuse) { await this.shot('refused'); throw new Error(at.title + ' refuses ' + v + ': ' + bad); } return Object.assign(at, { bad }); }
     } else this.note('keeps ' + v + ' (' + at.title + ')');
-    await this.tap('.kp-k[data-key="' + (o.key || 'done') + '"]');
+    // (7.0.0: a standard value that is the measured one is taken by Confirm; Next would leave it not measured)
+    const sure = !o.key && now === v && (await this.p.evaluate(() => { const n = [...document.querySelectorAll('.sheet.kpad.in')].pop(); return !!(n && n.querySelector('.kp-k[data-key="ok"]')); }));
+    await this.tap('.kp-k[data-key="' + (o.key || (sure ? 'ok' : 'done')) + '"]');
     if (await this.p.evaluate(() => { const n = [...document.querySelectorAll('.sheet.kpad.in .kp-ask')].pop(); return !!(n && !n.hidden); })) { this.note('the pad asks whether ' + v + ' is right', true); this.c.stops++; await this.tap('.kp-ask [data-act="keep"]', null, { asked: true }); }
     return at;
   }

@@ -132,10 +132,10 @@
   function yearSet(plan, S0, res, y) { res.year = y || null; if (res.shade) res.issues = issues(plan, own(plan, S0), res); return res.year; }
   /* when: '12 Nov to 30 Jan', '13 Mar to 19 May and 24 Jul to 29 Sep', 'on 61 days a year' (more than two periods), 'all year' */
   const daysText = (y) => (y.days >= 365 || (y.periods[0] && y.periods[0].all) ? 'all year' : y.periods.length <= 2 ? y.periods.map((r) => periodText(r)).join(' and ') : 'on ' + y.days + ' days a year');
-  // 7.0.0: the days of the main number, and what is left for the others: '27 Aug to 14 Apr, 1 the rest of the year' (shade.js, yearRun: parts). of: with "of 6" beside each number
+  // 7.0.0: the days of the main number, and what is left for the others: '27 Aug to 14 Apr; 1 the rest of the year' (shade.js, yearRun: parts). of: with "of 6" beside each number ('27 Aug to 14 Apr; 1 of 6, the rest of the year')
   function whenText(y, of) {
     const P = y.parts && y.parts.length ? y.parts : [y], b = P[1];
-    return daysText(P[0]) + (!b ? '' : (of ? '; ' + b.n + ' of ' + of : ', ' + b.n) + (b.rest ? ' the rest of the year' : b.periods.length <= 2 ? ' ' + b.periods.map((r) => periodText(r)).join(' and ') : ' on ' + b.days + ' other days'));
+    return daysText(P[0]) + (!b ? '' : (of ? '; ' + b.n + ' of ' + of + ',' : '; ' + b.n) + (b.rest ? ' the rest of the year' : b.periods.length <= 2 ? ' ' + b.periods.map((r) => periodText(r)).join(' and ') : ' on ' + b.days + ' other days'));
   }
   /* The main line of a plan. 7.0.0 (the second improvement round): with shade its text is how many at the most and what it takes of the year ("Up to 5 of 6 panels shaded, shading loss 10%"); its days, by whenText, stand where they
      are read (the Sun tab, the document, the checks): { state: 'wait' (the year is not worked out yet), 'ok', 'shade'; n (the panels, the most on any one day), days, text, short (without the
@@ -695,6 +695,13 @@
     return res.W.list.filter((w) => w.own && w.kind === 'mumty' && w.b && !(w.b.door && w.b.door.wall != null)).filter((w) => { const l = doorWalls(res, w); return l.length > 1 && l.some((x) => x.by); })
       .map((w) => ({ key: 'door:' + w.id, id: w.id, what: 'door', label: 'Door of ' + PL.theName(w.label), how: 'not confirmed', n: 1, why: 'fit' }));
   }
+  /* 7.0.0 (the second improvement round: "Up to 650 V" stood on a line as if somebody had chosen it, and beside 33 kV the clearance is 2,000 mm in place of 1,200): the voltage is asked where the steel
+     stands nearer to the line than the clearance of the highest voltage. A plan of an earlier version keeps what it has */
+  function linesToAsk(plan, res) {
+    const most = Math.max(...PL.LINE_KEYS.map((k) => PL.LINES[k].h));
+    return (plan.q || 0) < 2 ? [] : res.W.list.filter((w) => w.kind === 'powerline' && !PL.lineOf(w.b).known && res.ours.some((g) => G.polyDist(g.steelFoot || g.foot, w.poly) < most))
+      .map((w) => ({ key: 'kv:' + w.id, id: w.id, what: 'kv', label: 'Voltage of ' + PL.theName(w.label), how: 'not selected', n: 1, why: 'fit' }));
+  }
   function pendingRun(plan, S0, res) {
     const S = own(plan, S0), list = toMeasure(plan, S, res), out = { required: [], standard: [], n: 0 }, fits = res.ours.filter((g) => g.fit && g.fit.ok).map((g) => g.id), H = res.W.house;
     const why = new Map();                       // number of the list: 'always', 'shade' or 'fit'
@@ -766,7 +773,7 @@
     let at = 0;
     return { left: () => at < todo.length, one: () => todo[at++](), end: () => {
       list.forEach((x, i) => { if (why.has(i)) { out.required.push(Object.assign({}, x, { why: why.get(i) })); out.n += x.n || 1; } else out.standard.push(x); });
-      for (const x of doorsToAsk(res)) { out.required.push(x); out.n += 1; }
+      for (const x of doorsToAsk(res).concat(linesToAsk(plan, res))) { out.required.push(x); out.n += 1; }
       return (res.pending = out);
     } };
   }

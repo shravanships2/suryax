@@ -521,7 +521,8 @@
   const HEATER = 4, FREE = 0.12, darkCost = (share) => (share <= FREE ? 0 : (HEATER * (Math.min(1, share) - FREE)) / (1 - FREE));
   // 7.0.0: a door of the staircase headroom that a table keeps from opening weighs as much: the family would stoop under the steel each time it goes up (an assumption, open points)
   const DOOR = 4;
-  // 7.0.0: a table whose steel or whose block has less than 20 mm of room beside it (SO.roomOf) goes in only where the tape was right to the mm: a quarter of a panel (Claude's number, open points)
+  // 7.0.0: a table whose steel has less than 20 mm of room beside a headroom, a room or a tank (SO.roomOf) goes in only where the tape was right to the mm: a quarter of a panel (Claude's number, open
+  // points). A civil block that near to something costs nothing here: the finished layout goes aside for it where it can (roomier)
   const TIGHT = 0.25;
   async function search(plan, S, W, surfs, spec, count, placed, maps, ctx) {
     const found = [], like = spec.like || null, gd = ctx.any ? null : guard(W, S, placed, oldOn(W, ctx.theirs)), hs = SO.heaters(W, S), ds = ctx.any ? [] : SO.doors(W);
@@ -720,7 +721,7 @@
     // 7.0.0: what our glass takes from a solar water heater of the customer
     let dark = 0;
     for (const h of SO.heaters(W, S)) dark += darkCost(gs.reduce((a, g) => a + SO.darkOf(h, g.panels).share, 0));
-    const shut = SO.doors(W).filter((x) => gs.some((g) => SO.shuts(g, x))).length, over = gs.reduce((a, g) => a + SO.wallCost(g.fit), 0), tight = gs.filter((g) => SO.roomOf(g, W, SO.TAPE - 0.5)).length;
+    const shut = SO.doors(W).filter((x) => gs.some((g) => SO.shuts(g, x))).length, over = gs.reduce((a, g) => a + SO.wallCost(g.fit), 0), tight = gs.filter((g) => (SO.roomOf(g, W, SO.TAPE - 0.5) || {}).steel).length;
     return { sum, dec, kept, old: all, full: full + all, dark, shut, over, tight, worth: sum + kept - Math.min(dec * DEC, full * DEC_MOST) - dark - shut * DOOR - over - tight * TIGHT };
   }
 

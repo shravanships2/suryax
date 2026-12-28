@@ -222,7 +222,8 @@
   function inTheWay(pos) {
     const hid = way([pos.x * 1000, -pos.z * 1000, pos.y * 1000]), sum = new Map();
     for (const [id, share] of hid) { const w = u.res.W.by.get(id), r = w ? w.root || w.id : id; sum.set(r, Math.max(sum.get(r) || 0, share)); }
-    for (const [id, o] of others) { const s = sum.get(id) || 0; o.to = s > 0.1 ? 0.12 : s < 0.04 ? 1 : o.to; }
+    // (7.0.0: from a twentieth of it on, to 6.21 a tenth: the wall of the rear neighbour stood before two of six panels in the first picture the customer sees)
+    for (const [id, o] of others) { const s = sum.get(id) || 0; o.to = s > 0.05 ? 0.12 : s < 0.02 ? 1 : o.to; }
     const own = mode === 'story' && before && OPEN[(CH[Math.round(at)] || {}).key] ? before([pos.x * 1000, -pos.z * 1000, pos.y * 1000]) : null;
     for (const [id, o] of mine) { const s = (own && own.get(id)) || 0; o.to = s > 0.06 ? 0.12 : s < 0.02 ? 1 : o.to; }
   }
@@ -537,7 +538,7 @@
     clearMarks('plan');
     const res = u.res, g = main, dim = (ch, a, b, v, o) => mark(Object.assign({ set: 'plan', kind: 'dim', ch, a, b, text: mmft(v)[0], sub: mmft(v)[1] }, o || {}));
     // the position: how far our tables stand from the parapet, on each side of them
-    for (const q of ST.gaps()) dim('position', [q.a[0], q.a[1], q.z], [q.b[0], q.b[1], q.z], q.mm, { sub: '' });
+    for (const q of ST.gaps()) if (!q.at) dim('position', [q.a[0], q.a[1], q.z], [q.b[0], q.b[1], q.z], q.mm, { sub: '' });
     // the structure: the height of the panels over the roof, at the low edge and at the high one
     const side = seatSide, e = -side * (Math.max(g.Wu, g.kg ? g.kg.line : 0) / 2 + 150), lo = g.at(e, -g.Dv / 2), hi = g.at(e, g.Dv / 2);
     dim('structure', [lo[0], lo[1], g.base], [lo[0], lo[1], g.base + g.front], g.front, { out: true });
@@ -546,11 +547,12 @@
     if (g.kg) {
       const side = partSide, k = g.kg, list = K.members(k), P = (m, t) => { const q = g.at(mix(m.a[0], m.b[0], t), mix(m.a[1], m.b[1], t)); return [q[0], q[1], g.base + mix(m.a[2], m.b[2], t)]; };
       const fr = side > 0 ? 0 : k.us.length - 1, one = (type, f) => list.find((m) => m.type === type && (!f || f(m)));
-      const col = one('column', (m) => m.frame === fr && m.front), raf2 = one('rafter', (m) => m.frame === fr), pur = one('purlin', (m) => m.line === 1);
+      const col = one('column', (m) => m.frame === fr && m.front), raf2 = one('rafter', (m) => m.frame === fr), pur = one('purlin', (m) => m.line === 0);
       const tag = (at3, text) => at3 && mark({ set: 'plan', kind: 'part', ch: 'equipment', a: at3, text });
       const pn = g.panels.filter((p) => !p.skip).sort((a, b) => { const l = (p) => { const q = g.local(p.mid); return q[0] * side + q[1]; }; return l(a) - l(b); })[0];
       if (pn) tag([pn.mid[0], pn.mid[1], pn.mid[2] - 40], 'Solar panel');
-      if (pur) tag(P(pur, side > 0 ? 0.02 : 0.98), 'Purlin');
+      // (the front one, before the frame: the end of the second one lay behind the rafter, and its name stood on that)
+      if (pur) tag(P(pur, side > 0 ? 0.1 : 0.9), 'Purlin');
       if (raf2) tag(P(raf2, 0.5), 'Rafter');
       if (col) tag(P(col, 0.5), 'Column');
     }
@@ -561,6 +563,8 @@
   /* The room round our tables on their roof: from the middle of each side of the whole group, straight out to the inner
      face of the parapet: [{ side, a, b, mm, z }]. A side that passes the parapet has no line. 7.0.0: nor one toward a side
      where the roof goes on past the part in use (surf.cont): there is no parapet, and how far the roof goes was not measured */
+  // the side of the outline that a point beyond it lies within 60 mm of, or -1
+  const touching = (q, o) => { let best = -1, m = 60; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length], x = b[0] - a[0], y = b[1] - a[1], k = clamp(((o[0] - a[0]) * x + (o[1] - a[1]) * y) / (x * x + y * y || 1), 0, 1), d = Math.hypot(o[0] - a[0] - k * x, o[1] - a[1] - k * y); if (d < m) { m = d; best = i; } } return best; };
   ST.gaps = function () {
     const g = main, sf = g.surf;
     if (!sf || !sf.inner) return [];
@@ -572,16 +576,20 @@
     for (const [side, d, line] of [['front', [0, -1], (k) => [mix(a0, a1, k), b0]], ['rear', [0, 1], (k) => [mix(a0, a1, k), b1]], ['left', [-1, 0], (k) => [a0, mix(b0, b1, k)]], ['right', [1, 0], (k) => [a1, mix(b0, b1, k)]]]) {
       let pick = null;
       // 7.0.0: a parapet that stands behind a headroom or an upper floor all the way is not what one sees from the panels ("Rear 8,050 mm", through the upper floor): the distance ends at that room
-      let shut = null, n = 0;
+      let shut = null, n = 0, touch = null;
       for (const k of [0.5, 0.3, 0.7, 0.12, 0.88]) {
-        const o = line(k); if (!G.inPoly(inner, o[0], o[1])) { pick = shut = null; break; }
+        const o = line(k);
+        // (its outer line on the face of the parapet itself, to the millimetre)
+        if (!G.inPoly(inner, o[0], o[1])) { const i = touching(inner, o); if (i >= 0) { touch = { o, t: 0, i }; continue; } pick = shut = touch = null; break; }
         const [t, i] = ray(o, d, inner), r = rooms.map((y) => ({ t: ray(o, d, y.q)[0], y })).filter((x) => isFinite(x.t) && x.t < t).sort((x, y) => x.t - y.t)[0];
         if (r) { n++; if (!shut || r.t < shut.t - 40) shut = { o, t: r.t, i: -1, room: r.y.name }; } else if (isFinite(t) && (!pick || t < pick.t - 40)) pick = { o, t, i };
       }
       if (n === 5) pick = shut;
-      if (!pick || pick.t < 60 || (sf.cont && sf.cont[pick.i])) continue;
-      const a = g.at(pick.o[0], pick.o[1]), b = g.at(pick.o[0] + d[0] * pick.t, pick.o[1] + d[1] * pick.t);
-      out.push({ side, a, b, mm: Math.round(pick.t / 10) * 10, z: sf.top + 60, room: pick.room || null });
+      if (touch) pick = touch;
+      if (!pick || (sf.cont && sf.cont[pick.i])) continue;
+      // (at: it ends at the parapet itself: said on the page, no line on the picture)
+      const at = pick.t < 60, t = at ? 100 : pick.t, a = g.at(pick.o[0], pick.o[1]), b = g.at(pick.o[0] + d[0] * t, pick.o[1] + d[1] * t);
+      out.push({ side, a, b, at, mm: at ? 0 : Math.round(pick.t / 10) * 10, z: sf.top + 60, room: pick.room || null });
     }
     return out;
   };

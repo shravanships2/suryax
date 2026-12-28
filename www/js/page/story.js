@@ -94,7 +94,7 @@
     const order = ['Front', 'Right', 'Rear', 'Left'];
     /* 7.0.0 (the second improvement round: "Front, Rear and Left", and nothing of the right, where the structure stood over the parapet): the side where it does, with how far */
     const cross = new Map(); for (const t of res.ours) if (!((t.fit && t.fit.out) || []).length) for (const o of (t.fit && t.fit.walls) || []) { const n = G.edge(t.surf.poly, o.i).n, q = { a: [0, 0], b: n }, k = name(q); if (!cross.has(k) || cross.get(k).mm < o.over) cross.set(k, { k, w: way(q), mm: o.over, by: !!o.by }); }
-    const four = gaps.map((q) => ({ k: name(q), w: way(q), v: mmt(q.mm), s: feet(q.mm) })).filter((x) => !cross.has(x.k)).concat([...cross.values()].map((x) => ({ k: x.k, w: x.w, v: mmt(x.mm) + ' over', s: 'the parapet' })));
+    const four = gaps.map((q) => ({ k: name(q), w: way(q), v: q.at ? 'At the' : mmt(q.mm), s: q.at ? (q.room ? RP.plan.low(q.room) : 'parapet') : feet(q.mm) })).filter((x) => !cross.has(x.k)).concat([...cross.values()].map((x) => ({ k: x.k, w: x.w, v: mmt(x.mm) + ' over', s: 'the parapet' })));
     four.sort((q, r) => (two ? 0 : order.indexOf(q.w) - order.indexOf(r.w)));
     const area = res.ours.reduce((a, t) => a + t.Wu * t.Dv, 0), roofs = [...new Map(res.ours.filter((t) => t.surf && t.surf.inner).map((t) => [t.surf.id, t.surf])).values()], part = roofs.some((s) => s.cont), roof = roofs.reduce((a, s) => a + (s.cont ? RP.plan.measured(s).area : Math.abs(G.area(s.inner))), 0);   // (a part of a roof: the area that was measured, not the roof as it is drawn)
     // "Distance to the parapet, at the rear to the upper floor:"
