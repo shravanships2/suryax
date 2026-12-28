@@ -96,6 +96,7 @@ customer page 6.
 **And the smaller ones**: "3 measurements entered, 2 confirmed" in place of "5 entered"; the water heater is taken by its whole body, not between its tubes; a whole word wins in the search ("penthouse" gives Upper floor, "ladder" Keep-out area); rows cut at 360 px; "11 h 5 min"; who sets the units per kW;
 a copy of a plan is "Plan 2", not "Option 2"; the size of an upper floor inside its parapet in the document; "railing" where a railing stands; a shadow-free alternative is only offered under Auto when it brings no fault of its own.
 **Nothing else moved**: of 40 random houses 38 are laid out as in build 232, the two others lose a clearance of 0 mm; 439,592 units a year in place of 439,581, in the same time.
-Held by `test/fourth700.test.js` (12) and the finger flow `fourth700` (15 checks).
+**Found on the way by a run on GitHub that stopped twice**: a layout looked at again behind the plan was given up when the next number came in, and the plan stayed "being optimised" for good: it begins again now.
+Held by `test/fourth700.test.js` (12) and the finger flow `fourth700` (16 checks).
 Left from this round: a design is "sent" as soon as its message is opened (Android does not say whether it was); the floors of our own house are taken as G+1 without a question (they decide the cable's length, not the shade); the door stays out of the document (his word of 10 Dec) though the
 reviewer asks for it.

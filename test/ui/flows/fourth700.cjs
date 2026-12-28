@@ -79,5 +79,10 @@ const flow = async (T, KIT) => {
   // ---------- a solar water heater is taken between its tubes ----------
   const hit = await ev(() => { const W = RP.app.state.res.W, w = W.by.get('b5'), out = []; for (const u of [0.2, 0.35, 0.5, 0.65, 0.8]) for (const v of [0.25, 0.5, 0.75]) { const q = w.poly, x = q[0][0] + (q[1][0] - q[0][0]) * u + (q[3][0] - q[0][0]) * v, y = q[0][1] + (q[1][1] - q[0][1]) * u + (q[3][1] - q[0][1]) * v, s = RP.scene.toScreen(x, y, w.z0 + 300), h = s && RP.scene.pick(s[0], s[1]); out.push(h && h.kind === 'block' ? h.id : h && h.kind); } return out; });
   ok('fifteen points on a solar water heater: every one takes it, or the table that stands before it', hit.every((x) => x === 'b5' || x === 'table') && hit.filter((x) => x === 'b5').length > 5, hit);
+
+  // ---------- the layout looked at again behind the plan, overtaken by the next number: it begins again and ends ----------
+  await ev(async (q) => { await RP.store.savePlan(Object.assign(q, { id: 'fourth700d' })); await RP.app.openPlan(q.id); }, F2); await wait(300); await calm();
+  const again = await ev(async () => { const A = RP.app, s = A.state, t = (ms) => new Promise((r) => setTimeout(r, ms)), up = (o) => A.change((q) => { q.blocks.find((x) => x.id === 'b6').h += 100; }, o); up(); const began = s.better; await t(760); up({ keepPanels: true }); const t0 = performance.now(); while (s.better && performance.now() - t0 < 60000) await t(200); return [began, s.better, Math.round(performance.now() - t0)]; });
+  ok('the layout that is looked at again behind the plan, overtaken by the next number: it begins again and ends', again[0] === true && !again[1], again);
 };
 module.exports = { name: 'fourth700', seconds: 130, flow };

@@ -486,7 +486,10 @@
     const count = (q) => { const r = R.evaluate(q, A.S); R.shadeOf(q, A.S, r); return r; };
     let r = null, now = null, next = null;
     try { r = await RP.layout.place(p, A.S, { pause: () => between(off), cancelled: off }); if (r && !off()) { now = count(PL.clone(state.plan)); next = count(p); } } catch (e) { console.log('ROOFAPP error layout ' + (e && e.stack)); r = null; }
-    if (off() || state.busy) return;
+    if (job !== betJob || !state.plan) return;
+    // the plan went on meanwhile (the numbers of a thing that was just put down) or is being laid out: looked at again. (On a quick phone the work began between two numbers, was given up with the second, and
+    // the plan stayed "being optimised" for good)
+    if (state.busy || roofKey(state.plan) !== key) { betterSoon(); return; }
     // nothing changes under an open sheet or a finger
     if (r && (RP.ui.sheetOpen() || state.mode || RP.edit.dragging() || hands())) { betterSoon(); return; }
     state.better = false;
