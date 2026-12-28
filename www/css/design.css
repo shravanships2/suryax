@@ -21,7 +21,7 @@
 html{-webkit-text-size-adjust:100%;scrollbar-width:none}
 html::-webkit-scrollbar{display:none}
 html.locked{overflow:hidden}
-body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.5;color:var(--text);background:#fff;-webkit-font-smoothing:antialiased;padding-bottom:var(--bar);overscroll-behavior-y:none}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;font-size:16px;line-height:1.5;color:var(--text);background:#fff;-webkit-font-smoothing:antialiased;overscroll-behavior-y:none}
 button,input,textarea{font:inherit;color:inherit}
 button{background:none;border:0;cursor:pointer}
 a{color:inherit;text-decoration:none}
@@ -204,12 +204,13 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
 .who{display:flex;flex-direction:column;margin-top:12px}
 .who b{color:var(--forest);font-size:17px}
 .who span{font-size:13.5px;color:var(--soft)}
-.foot{padding:34px var(--pad) 26px;margin-top:30px;background:#F4F7F3}
+/* (7.0.0: the room of the bar is in the foot: a white strip stood under it) */
+.foot{padding:34px var(--pad) calc(26px + var(--bar));margin-top:30px;background:#F4F7F3}
 .flogo{height:60px;width:auto}
 .fco{display:flex;flex-direction:column;gap:3px;margin-top:12px;font-size:15px}
 .fco a{color:var(--green);font-weight:500;padding:3px 0;align-self:flex-start}
 .dev{font-size:12.5px;color:var(--soft);margin-top:20px}
-.dev b{font-weight:600}
+.dev b{font-weight:600;white-space:nowrap}
 
 /* the bar at the foot */
 #bar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:#fff;border-top:1px solid var(--line);transform:translateY(105%);transition:transform .45s cubic-bezier(.2,.8,.2,1);padding-bottom:var(--sab)}
@@ -289,7 +290,6 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
 /* a computer, a tablet on its side: the roof at the left, the page at the right */
 @media (min-width:900px) and (min-height:520px){
   :root{--pad:44px;--stage:100vh}
-  body{padding-bottom:0}
   #tour,#rest{--w:clamp(420px,36vw,540px)}
   #stage{position:fixed;left:0;top:0;bottom:0;right:clamp(420px,36vw,540px);height:auto}
   #stage::after,#lip{display:none}
@@ -301,7 +301,7 @@ h1,h2{font-family:var(--serif);font-weight:400;color:var(--forest);letter-spacin
   .gl{height:46px}
   #col,#rest{margin-left:auto;width:clamp(420px,36vw,540px)}
   #col{padding-top:20vh;box-shadow:-1px 0 0 var(--line)}
-  #rest{box-shadow:-1px 0 0 var(--line);padding-bottom:92px}
+  #rest{box-shadow:-1px 0 0 var(--line)}
   .ch{min-height:84vh;padding-bottom:18vh}
   .ch.long{min-height:calc(84vh + var(--hold,0)*1vh)}
   .stay{top:24vh}

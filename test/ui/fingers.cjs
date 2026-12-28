@@ -3122,6 +3122,9 @@ async function build6160(T) {
   await T.opt('#btnMap'); await mapped();
   s = await p.evaluate(() => ({ map: RP.scene.hasSunMap(), legend: !document.getElementById('sunLegend').hidden, text: document.getElementById('sunLegend').innerText.replace(/\s+/g, ' '), on: document.getElementById('btnMap').classList.contains('on'), best: (document.querySelector('#overlay [data-best]') || {}).dataset, tag: (document.querySelector('#overlay [data-best]') || {}).textContent, roofs: RP.sunmap.data().roofs.map((r) => ({ id: r.id, n: r.nx * r.ny, max: r.max })) }));
   ok('Sun map on: the roof coloured, its key, the best position of the table marked', s.map && s.legend && s.on && /Solar access at panel height/.test(s.text) && /Tap the mark to move the table/.test(s.text) && s.best && s.best.best === 'move' && /^Optimised position \+\d/.test(s.tag) && s.roofs.length >= 1 && s.roofs[0].max > 0.97, s);
+  // 7.0.0: the mark is tapped, so no part of it lies under the bar of the table that is selected (at 360 px half of it did)
+  s = await p.evaluate(() => { const r = (q) => { const e = document.querySelector(q); return e ? e.getBoundingClientRect() : null; }, m = r('#overlay [data-best]'), b = r('.ad-q'); return { m: m && [m.left, m.top, m.right, m.bottom].map(Math.round), b: b && [b.left, b.top, b.right, b.bottom].map(Math.round) }; });
+  ok('the mark of the optimised position stands clear of the bar', !!s.m && (!s.b || s.m[2] <= s.b[0] || s.m[0] >= s.b[2] || s.m[3] <= s.b[1] || s.m[1] >= s.b[3]), s);
   await p.locator('#overlay [data-best="move"]').click(); await wait(400); await calm(); await mapped();
   a = await now();
   s = await p.evaluate(() => (document.querySelector('#overlay [data-best]') || { dataset: {} }).dataset.best);

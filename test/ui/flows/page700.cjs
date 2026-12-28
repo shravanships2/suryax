@@ -27,6 +27,11 @@ const flow = async (T, KIT) => {
   ok('scrolled down, the line fills and each number lights when the line reaches it', lit(a) === 0 && fill(a) === 0 && lit(b) >= 2 && lit(b) < 4 && fill(b) > 0.9 && fill(b) < 2.5 && lit(c) === 4 && fill(c) === 3, [a, b, c].map((s) => [lit(s), fill(s)]));
   ok('scrolled up again, it goes back', lit(e) === lit(b) && Math.abs(fill(e) - fill(b)) < 0.05 && lit(f) === 0 && fill(f) === 0, [e, f].map((s) => [lit(s), fill(s)]));
 
+  // the end of it: the foot goes down to the edge of the window (a white strip as high as the bar stood under it)
+  await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await wait(700);
+  const end = await p.evaluate(() => Math.round(document.querySelector('.foot').getBoundingClientRect().bottom - innerHeight));
+  ok('the foot of the page ends where the window ends', Math.abs(end) <= 1, end);
+
   // Position on the roof: the words and the view stay longer
   const h = await p.evaluate(async () => { const A = RP.page.anchors(), out = []; for (const k of [0, 0.2, 0.4, 0.5]) { window.scrollTo(0, A[1] + (A[2] - A[1]) * k); await new Promise((r) => setTimeout(r, 60)); out.push([Number(RP.page.placeOf(window.scrollY).toFixed(2)), Math.round(document.querySelector('[data-part=position] h2').getBoundingClientRect().top)]); } return { out, way: (A[2] - A[1]) / (A[4] - A[3]), top: Math.round(document.querySelector('#stage').getBoundingClientRect().bottom) }; });
   ok('Position on the roof is longer to scroll than another part, and for half of it the view and its words stand', h.way > 1.5 && h.out.every((x) => x[0] === 1) && Math.max(...h.out.map((x) => x[1])) - Math.min(...h.out.map((x) => x[1])) <= 2 && h.out[0][1] >= h.top, h);

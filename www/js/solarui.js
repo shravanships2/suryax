@@ -32,6 +32,11 @@
      nothing here is a sentence: a label is a term, a status is a number with its unit. */
   const SIZES = [2, 3, 4, 5, 6, 8, 10];
   const r10 = (v) => U.num(Math.round(v / 10) * 10);
+  /* 7.0.0: the tables' units as they are printed add up to the total above them: 4,340 and 2,070 stood under 6,400. What rounding leaves over goes where it cuts most */
+  const tens = (list, total) => {
+    const f = list.map((v) => Math.floor(v / 10)), left = Math.round(total / 10) - f.reduce((a, v) => a + v, 0), by = list.map((v, i) => i).sort((a, b) => list[b] / 10 - f[b] - (list[a] / 10 - f[a]));
+    return left < 0 || left > list.length ? list.map((v) => Math.round(v / 10) * 10) : f.map((v, i) => (v + (by.indexOf(i) < left ? 1 : 0)) * 10);
+  };
   const tablesWord = (n) => n + (n === 1 ? ' table' : ' tables');
   const panelsWord = (n) => n + (n === 1 ? ' panel' : ' panels');
   const kwWord = (kwp) => Math.round(kwp * 10) / 10 + ' kW';
@@ -97,6 +102,7 @@
   /* 6.17.4: the result in one line: panels, kWp, units a year (a tap: the months), solar access; amber only for what
      needs a look. At the head of the Solar tab, and the one line the lowered tray keeps in every tab. */
   const noUnits = P.noUnits = (res) => !!(res && res.shade && res.count && res.units == null);
+  P.tens = tens;
   // 7.0.0: whether a panel has shade on any day of the year (the main line); until the year is worked out, on 21 December
   const shadedNow = (res) => { const L = R.mainLine(A.state.plan, A.S, res); return L && L.state !== 'wait' ? L.state === 'shade' : !!(res.shade && res.shade.decPanels); };
   P.strip = function () {
@@ -142,14 +148,14 @@
     // the layout: what it is, and the one command there is
     t.appendChild(layoutCell(P.layoutState()));
     // the tables: each with its panels, how many of them the main line counts as shaded (the day with the most) and its units a year; a row opens its card
-    const Y = res.year, bare = noUnits(res);
-    const rows = ours.map((g) => {
+    const Y = res.year, bare = noUnits(res), made = !bare && res.units != null && ours.every((g) => g.units != null) ? tens(ours.map((g) => g.units), res.units) : null;
+    const rows = ours.map((g, i) => {
       const list = (sh && sh.panels.get(g.id)) || [], d = Y ? (Y.on && Y.on.get(g.id)) || 0 : Y === null && sh ? list.filter((x) => x.dec).length : null, slots = g.panels.length;
       return h('button', { class: 'sv-tr' + (g.fit.ok ? '' : ' bad'), data: { table: g.id, locked: g.t.locked || '' }, onclick: () => A.select({ kind: 'table', id: g.id }) },
         h('b', {}, g.t.locked ? lockIc() : null, g.name),
         h('span', { class: 'num', text: g.count === slots ? String(g.count) : g.count + ' of ' + slots }),
         h('span', { class: 'num' + (d ? ' amb' : '') }, !g.fit.ok ? 'Does not fit' : d == null || A.state.busy ? RP.motion.blank(1.2) : String(d)),
-        bare ? null : h('span', { class: 'num' }, g.units != null && !A.state.busy ? r10(g.units) : RP.motion.blank(2.6)),
+        bare ? null : h('span', { class: 'num' }, made && !A.state.busy ? U.num(made[i]) : RP.motion.blank(2.6)),
         chev());
     });
     t.appendChild(h('div', { class: 'sv-tb' + (bare ? ' nounits' : ''), data: { tables: ours.length } },

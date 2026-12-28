@@ -43,9 +43,10 @@ const flow = async (T, KIT) => {
   ok('its lengths no nearer than they were said', (g1.four.match(/[\d,]+(?= mm)/g) || []).length > 0 && (g1.four.match(/[\d,]+(?= mm)/g) || []).every((x) => Number(x.replace(/,/g, '')) % 100 === 0), g1.four);
   ok('the clearance of the power line, a mark of the team, is in the scene and not to be seen; no Table by its number', g1.marks > 0 && g1.seen === 0 && !/Table \d/.test(g1.team), g1);
   // the document: what its dimensions come from, and nothing to sign
-  const paper = () => ev(async () => { const P = CanvasRenderingContext2D.prototype, was = P.fillText, said = []; P.fillText = function (t) { said.push(String(t)); return was.apply(this, arguments); }; try { const g = await RP.doc.build(); return { n: g.length, t: said.join(' ').replace(/\s+/g, ' ') }; } finally { P.fillText = was; } });
+  const paper = () => ev(async () => { const P = CanvasRenderingContext2D.prototype, was = P.fillText, said = []; P.fillText = function (t) { said.push(String(t)); return was.apply(this, arguments); }; try { const g = await RP.doc.build(); return { n: g.length, t: said.join(' ').replace(/\s+/g, ' '), cut: said.filter((x, i) => i && (/\d$/.test(said[i - 1]) && /^(× \d|(mm|m²|kWp?|W|ft)(?!\w))/.test(x) || /(^|\W)[Tt]able$/.test(said[i - 1]) && /^\d/.test(x) && said[i - 1].length > 20)).slice(0, 5) }; } finally { P.fillText = was; } });
   const d1 = await paper(), of = (t) => ({ phone: /Dimensions from the details given by phone\./.test(t), site: /Dimensions from the site survey/.test(t), sign: /Signature/i.test(t) });
   ok('the document of it says that its dimensions were given by phone, and has no box to sign', d1.n > 8 && of(d1.t).phone && !of(d1.t).site && !of(d1.t).sign, [d1.n, of(d1.t)]);
+  ok('no line of it ends between a number and its unit', d1.cut.length === 0, d1.cut);
   // on site
   await tapOn('#tray [data-act="measure"]'); const h1 = await sheet(); await tapOn('.sheet.in [data-act="onsite"]'); await wait(900); await p.waitForSelector('.sheet.kpad.in', { timeout: 60000 }); await wait(300);
   const on = await ev(() => ({ told: RP.app.state.plan.told, how: RP.app.state.plan.site.facesHow, m: RP.app.state.plan.blocks.reduce((x, b) => x + Object.keys(b.m).length, 0), head: document.querySelector('.sheet.kpad.in h2').textContent, ok: [...document.querySelectorAll('.sheet.kpad.in .kp-k')].some((k) => k.dataset.key === 'ok') }));
@@ -67,6 +68,8 @@ const flow = async (T, KIT) => {
   // tables that look two ways, placed so by a person: the team reads what the inverter needs
   await ev(() => { RP.app.change((q) => { q.solar.wallGap = null; q.tables = q.tables.map((t, i) => Object.assign({}, t, { az: i ? (t.az + 90) % 360 : t.az, locked: 'pos' })); }, { keepPanels: true }); RP.app.redraw(); }); await calm();
   const lay = await ev(() => document.querySelector('#tray [data-lay]').innerText.replace(/\s+/g, ' ')), two = await ev(() => RP.report.waysText(RP.app.state.res));
+  const sum = await ev(() => { const n = (e) => Number(e.textContent.replace(/[^\d]/g, '')); return { of: [...document.querySelectorAll('#tray .sv-tb .sv-tr')].map((r) => n(r.querySelectorAll('.num')[2])), all: n(document.querySelector('#tray [data-gen] .num')), t: RP.solarui.tens([4335.6, 2066.1], 6401.7) }; });
+  ok('the units of the tables add up to the total above them (4,340 and 2,070 stood under 6,400)', sum.of.length > 1 && sum.of.reduce((a, v) => a + v, 0) === sum.all && String(sum.t) === '4330,2070', sum);
   ok('two ways are told with their panels and what they ask of the inverter', /: one MPPT input each$/.test(two) && (lay.includes(two) || /does not fit/.test(lay)), [lay, two]);
 
   // ---------- a tap on a thing of that kind ----------

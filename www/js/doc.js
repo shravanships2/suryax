@@ -114,13 +114,15 @@
     ctx.fillText(String(s), x, y);
     return ctx.measureText(String(s)).width;
   }
+  /* 7.0.0: where a line may be broken: a number stays with its unit, "2 × 3" and "Table 2:" stay whole ("6-panel table (2" ended a line, "× 3)" began the next) */
+  const words = (s) => String(s).replace(/(\d) × (?=\d)/g, '$1\u00a0×\u00a0').replace(/(\d) (?=(?:mm|m²|m|kWp|kW|W|ft|in|am|pm)(?![\w²]))/g, '$1\u00a0').replace(/\b(Table|Wall|wall) (?=\d)/g, '$1\u00a0').split(/[^\S\u00a0]+/).map((q) => q.replace(/\u00a0/g, ' '));
   /* text broken into lines of at most maxW; returns the y under the last line */
   function wrap(ctx, s, x, y, maxW, lh, o) {
     o = o || {};
     ctx.font = font(o.w || 400, o.px || 22);
     for (const para of String(s || '').split('\n')) {
       let line = '';
-      for (const word of para.split(/\s+/)) {
+      for (const word of words(para)) {
         const t = line ? line + ' ' + word : word;
         if (line && ctx.measureText(t).width > maxW) { text(ctx, line, x, y, o); y += lh; line = word; } else line = t;
       }
@@ -256,7 +258,7 @@
   function linesOf(ctx, s, maxW) {
     const out = [];
     let line = '';
-    for (const word of String(s).split(/\s+/)) {
+    for (const word of words(s)) {
       const t = line ? line + ' ' + word : word;
       if (line && ctx.measureText(t).width > maxW) { out.push(line); line = word; } else line = t;
     }
@@ -796,6 +798,9 @@
   function shadowObjects(ctx, x) {
     const { res } = x, W = res.W, H = W.house, w0 = PW - 2 * MX, { around, things, low, cols, rows } = aroundOf(res);
     const pts = VW.sitePoints(W, (H ? H.top : 0) + 15000), all = [W.bb[0], W.bb[1], 0, W.bb[2], W.bb[3], Math.max(...pts.map((q) => q[2]))];
+    // (the whole base it stands on, where that is no more than a road and a walk round it: its front corner was cut)
+    const base = RP.look.ground.box();
+    if (base && Math.max(base[2] - base[0], base[3] - base[1]) < 1.6 * Math.max(W.bb[2] - W.bb[0], W.bb[3] - W.bb[1])) for (const x of [base[0], base[2]]) for (const y of [base[1], base[3]]) pts.push([x, y, 0]);
     picture(ctx, snap(1100, 560, bestPose(res, { box: all, points: pts, pitch: 0.62 })), { x: MX, y: TOP, w: w0, h: 560 });
     const box = { x: MX, y: TOP + 590, w: w0, h: 500 };
     ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; ctx.strokeRect(box.x, box.y, box.w, box.h);

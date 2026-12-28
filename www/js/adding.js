@@ -926,7 +926,12 @@
   AD.onTable = function (g, tools) {
     const keep = [], thing = boxOf([].concat(...g.panels.map((p) => p.corners)), tools.scr), at = [tools.scr(g.t.cx, g.t.cy, g.base + ((g.front0 || 0) + (g.back0 || 0)) / 2 + (g.dz || 0))].filter(Boolean);
     if (!g.ours && g.surf) for (const d of PL.fromWalls(g.foot, g.surf).slice(0, 2)) distOn(d, B().dims.table(g, d), { at, thing, of: g.surf }, true, () => RP.solarui.typeDist(g, d), keep, tools);
+    // the mark of the optimised position is tapped to move the table there: the bar keeps clear of it, and where there is no room for both the mark stands right beside the bar (half of it lay under the bar)
+    const v = document.getElementById('view').getBoundingClientRect(), best = document.querySelector('[data-best]'), at4 = (n) => { const r = n.getBoundingClientRect(); return [r.left - v.left, r.top - v.top, r.right - v.left, r.bottom - v.top]; };
+    if (best) { const r = at4(best); keep.push([r[0] - 3, r[1] - 3, r[2] + 3, r[3] + 3]); }
     bar(g.id, RP.solarui.acts(g), thing, keep, tools, at[0]);
+    const q = best && document.querySelector('.ad-q');
+    if (q) { const a = at4(q), r = at4(best); if (r[2] > a[0] && r[0] < a[2] && r[3] > a[1] - 4 && r[1] < a[3] + 4) best.style.top = parseFloat(best.style.top) + (a[1] + a[3] > tools.size[1] ? a[1] - 5 - r[3] : a[3] + 5 - r[1]) + 'px'; }
   };
   /* the outline of a thing on the screen: the hull of its corners, a little wider */
   function boxOf(pts, scr) {
