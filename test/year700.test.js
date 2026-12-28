@@ -28,7 +28,8 @@ test('7.0.0: the check of the year against brute force: every ray against every 
       for (const g of res.ours) for (const p of g.panels) {
         if (p.skip || p.n[0] * s[0] + p.n[1] * s[1] + p.n[2] * s[2] <= 0.02) continue;
         const cs = all.filter((c) => !(c.quad && c.id === g.id));
-        if (SH.edgePoints(p).some((P) => SH.blocked(P, s, cs))) { if (!days.has(d)) days.set(d, new Set()); days.get(d).add(g.id + ':' + p.i); }
+        if ((id === 'agra' ? SH.edgePoints(p) : [].concat(...SH.cellGroups(p))).some((P) => SH.blocked(P, s, cs))) {   // (every half cell of it; in Agra the fifteen points, as in build 180)
+          if (!days.has(d)) days.set(d, new Set()); days.get(d).add(g.id + ':' + p.i); }
       }
     }
     const fast = SH.yearCheck(res.W, res.tables, Q), name = seed + ' ' + id;

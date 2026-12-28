@@ -927,6 +927,6 @@
     return list.length ? { key: 'draft', text: 'Draft', sub: draftText(list) } : { key: 'measured', text: 'Measured' };
   }
 
-  RP.report = { surveyed, doorWalls, toReview, placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, lossOf, cutOf, lossParts, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, spanText, bandsText, wholeText, facesText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
+  RP.report = { surveyed, doorWalls, toReview, placeText, roofText, evaluate, shadeOf, yearOf, yearSet, mainLine, clientLine, lossOf, cutOf, lossParts, mostText, whenText, unitsOf, rangeOf, whatIf, issues, message, shareText, phoneText, webText, waNumber, waShow, thinShare, checks, hourText, spanText, bandsText, wholeText, facesText, targetText, kwText, structureText, GEN_SHARE, DAYS, MONTHS, bestMonths, dateOf, dayKey, dayText, partText, periodText, periodsText, lengthText, minText, shadeName, thinText, yearText, yearLine, runDays, toMeasure, pending, pendingLater, draftText, weigh, measureOrder, next, stateOf, STEPS, MARGIN };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.report;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -413,7 +413,7 @@ async function kit(T) {
   const th1 = (await T.tables()).find((t) => !t.ours).count;
   ok('existing panels: 4 by 2 becomes 5 by 3', th0 === 8 && th1 === 15, [th0, th1]);
   const theirs = await p.locator('.cards .cd > small, .cards .cd > .cdh > small').allTextContents();
-  ok('the card of existing panels has its cells and no structure', theirs.join() === 'Panels in a row,Rows,Panels,Panel size,Front wall,Right wall,Azimuth,Low edge,High edge', theirs);
+  ok('the card of existing panels has its cells and no structure', theirs.join() === 'Panels in a row,Rows,Panels,Panel size,Rear wall,Left wall,Azimuth,Low edge,High edge', theirs);
   // Steel view
   await p.evaluate(() => RP.app.select(null));
   await T.opt('#btnSteel'); await wait(300);
@@ -930,7 +930,7 @@ async function build66(T) {
   ok('21 December finds no panel in shade; the tower is found by the year alone', await p.evaluate(() => RP.app.state.res.shade.decPanels === 0));
   await p.locator('#tray [data-year]').click(); await wait(900);
   const sh = await p.evaluate(() => ({ st: (document.querySelector('.sheet.in .yr-st') || {}).innerText, cv: !!document.querySelector('.sheet.in canvas.yr-chart'), rows: [...document.querySelectorAll('.sheet.in .kv[data-obj]')].map((x) => x.innerText.replace(/\n/g, ' / ')) }));
-  ok('its sheet: the statement, the chart, the tower with its periods, hours, panels and longest a day', /Shade between 9 am and 3 pm for about 5 months a year/.test(sh.st) && /30 Dec to 2 Apr, 10 Sep to 7 Nov/.test(sh.st) && sh.cv && /^Mobile tower \/ 4 Feb to 2 Apr, 10 Sep to 7 Nov · 10:50 am to 12:40 pm \/ 9 of 9 panels · 1 h 30 min$/.test(sh.rows[0]) && /^Lightning arrester \/ Thin shadow line · All year · 12:50 pm to 3 pm \/ 1 of 9 panels · 2 h 20 min$/.test(sh.rows[2]), sh);
+  ok('its sheet: the statement, the chart, the tower with its periods, hours, panels and longest a day', /Shade between 9 am and 3 pm for about 5 months a year/.test(sh.st) && /30 Dec to 2 Apr, 10 Sep to 7 Nov/.test(sh.st) && sh.cv && /^Mobile tower \/ 4 Feb to 2 Apr, 10 Sep to 7 Nov · 10:50 am to 12:40 pm \/ 9 of 9 panels · 1 h 30 min$/.test(sh.rows[0]) && /^Lightning arrester \/ Thin shadow line · All year · after 12:50 pm \/ 1 of 9 panels · 2 h 10 min$/.test(sh.rows[2]), sh);
   await p.locator('.sheet.in .kv[data-obj]').first().click(); await wait(900); await calm();
   const v = await p.evaluate(() => ({ day: RP.app.state.plan.view.day, time: RP.app.state.plan.view.time, chip: (document.querySelector('#tray .row .chip.on') || {}).textContent }));
   ok('a tap on the tower: the Sun tab on its worst day and hour, a chip for that day', /^(2|3|4|9|10)-\d+$/.test(v.day) && v.time >= 10.8 && v.time <= 12.7 && /^\d+ (Feb|Mar|Apr|Sep|Oct)$/.test(v.chip || ''), v);
@@ -1512,7 +1512,7 @@ async function build610(T) {
   const iss = await p.evaluate(() => RP.app.state.res.issues.filter((i) => i.ref && i.ref.door).map((i) => i.text));
   ok('a table low over the swing: the check names it, with its height and the door\'s', iss.length === 1 && /Table 1 is 1,615 mm above the roof in its swing area, the door 2,100 mm high/.test(iss[0]), iss);
   await pickM();
-  const cellAsk = await p.evaluate(() => { const c = [...document.querySelectorAll('.cards .cd')].find((x) => /^Door/.test(x.textContent)); return !!c && c.classList.contains('ask'); });
+  const cellAsk = await p.evaluate(() => { const c = [...document.querySelectorAll('.cards .cd')].find((x) => /^Door/.test(x.textContent)); return !!c && c.classList.contains('bad'); });
   ok('the Door cell of the mumty is marked', cellAsk);
   // a gate: an opening in the wall with a floor behind it (6.21.0, look/doors.js): it stands open while it is selected, shut otherwise; it opens and shuts
   await p.evaluate(() => { RP.app.select(null); RP.build.addHere('gate2'); }); await calm();
@@ -2610,7 +2610,7 @@ async function build6141(T) {
   // A2: a typed distance that would put it across the roof and past the far wall
   await pick('duct');
   const cellsD = await p.evaluate(() => [...document.querySelectorAll('.cards .cd small')].map((x) => x.textContent));
-  const wallCell = cellsD.find((x) => /^(Front|Right|Rear|Left) wall$/.test(x));
+  const wallCell = cellsD.find((x) => /^(Right|Left) wall$/.test(x));   // (7.0.0: the depth of the house first on every card; across it 9,000 is past the far wall)
   await T.cell(wallCell).click(); await wait(500);
   await type(['9', '0', '0', '0']);
   n = await note();
@@ -2803,7 +2803,7 @@ async function build6142(T) {
   const mumty = await p.evaluate(() => RP.app.state.res.W.list.find((x) => x.kind === 'mumty' && x.own).id);
   await p.evaluate((id) => RP.app.select({ kind: 'block', id }), mumty); await wait(600);
   const mc = await p.evaluate(() => ({ secs: [...document.querySelectorAll('#tray [data-sec]')].map((x) => x.dataset.sec), cells: [...document.querySelectorAll('#tray .tri .cd small:first-child')].map((x) => x.textContent), door: ([...document.querySelectorAll('#tray .cd')].find((x) => /^Door/.test(x.textContent)) || {}).innerText }));
-  ok('the mumty\'s card: Size (Length, Width, Height), Position (two walls, Rotation), its options with the Door, Appearance, More', mc.secs.join() === 'size,pos,options,look,more' && mc.cells.slice(0, 6).join() === 'Length,Width,Height,Rear wall,Left wall,Rotation' && /Front wall · 900/.test(mc.door) && /hinge (left|right)/.test(mc.door), mc);
+  ok('the mumty\'s card: Size (Length, Width, Height), Position (two walls, Rotation), its options with the Door, Appearance, More', mc.secs.join() === 'size,pos,options,look,more' && mc.cells.slice(0, 6).join() === 'Length,Width,Height,Rear wall,Left wall,Rotation' && /Front wall · 900/.test(mc.door), mc);   // (7.0.0: nobody has looked at that door: its wall alone, grey, "not confirmed")
   const tank = await p.evaluate(() => RP.app.state.res.W.list.find((x) => x.kind === 'tank' && x.own).label);
   ok('the tank is "Water tank 1,000 L"', tank === 'Water tank 1,000 L', tank);
   // a copy with no room is said in the card, not in a message that flashes
@@ -3005,7 +3005,7 @@ async function build6151(T) {
   ok('the Share tab counts the measurements that are required and offers two ways on: Measure now, or Send anyway', s.n > 0 && s.badge === String(s.n) && s.state === 'todo' && /^\d+ measurements? required$/.test(s.head) && s.two === 'Measure now,Send anyway', s);
   await p.locator('.bshare').click(); await wait(600);
   s = await p.evaluate(() => ({ title: document.querySelector('.sheet.in h2').textContent, rows: [...document.querySelectorAll('.sheet.in [data-measure]')].map((r) => r.dataset.measure + '|' + r.querySelector('.t').textContent + '|' + r.querySelector('.s').textContent), need: RP.app.needs().required.map((x) => x.what) }));
-  ok('Standard values used lists the others, with how each was found and its margin; the facing is required', s.title === 'Standard values used' && s.rows.length >= 2 && s.rows.every((r) => /±/.test(r)) && s.need.includes('facing'), s);
+  ok('Standard values used lists the others, with how each was found and its margin; the facing is required', s.title === 'Standard values used' && s.rows.length >= 2 && s.rows.every((r) => /±/.test(r) || /^door:.*\|assumed at the (front|rear|left|right) wall$/.test(r)) && s.need.includes('facing'), s);
   const mrow = s.rows[0];
   await p.locator('.sheet.in [data-measure="' + mrow.split('|')[0] + '"]').click(); await wait(900);
   s = await p.evaluate(() => ({ tab: RP.app.state.tab, pad: !!document.querySelector('.sheet.in .kp') }));
@@ -3355,7 +3355,7 @@ async function build6170(T) {
   await p.locator('#tray [data-act="options"]').click(); await wait(500);
   await p.waitForFunction(() => !document.querySelector('.sheet.in .sv-wait') && !RP.app.state.busy, null, { timeout: 120000 }); await wait(500);
   s = await p.evaluate(() => { const e = document.querySelector('.sheet.in'); return { auto: (e.querySelector('[data-opt="auto"]') || {}).innerText, cur: e.querySelector('.sv-opt[data-opt="current"] .m small').textContent.replace(/\u00a0/g, ' ') }; });
-  ok('opened again at once: the selected option is Current, and Auto is offered', /^Selected option · /.test(s.cur) && /^Auto\s+The option with the most units a year\*\.$/.test(s.auto || ''), s);
+  ok('opened again at once: the selected option is Current, and Auto is offered', /^Selected option · /.test(s.cur) && /^Auto\s+The option with the most units a year\*, no panel past the outer walls\.$/.test(s.auto || ''), s);
   await p.locator('.sheet.in [data-opt="auto"]').click(); await wait(400); await calm();
   c = await now();
   ok('Auto: the app\'s own choice again', c.t.map((x) => x.size).join() === '2x4,2x2' && c.sets === null && c.lay === 'auto' && c.units >= a0.units - 10, c);

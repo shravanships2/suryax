@@ -1117,7 +1117,8 @@
       ['Panels shaded on 21 December, ' + hourText(S.checkFrom) + ' to ' + hourText(S.checkTo), dec],
     // (the days with any shade are in the main result by their dates, and head the annual analysis on the next page: no row of their own, the page is full)
     ].filter(Boolean)
-      .concat(sh ? [['Shading loss, whole year', ((v, parts) => v + (parts ? ': ' + parts : ''))((R.lossOf(res) * 100).toFixed(1) + '%', R.lossParts(res, S))]] : [])
+      // (when of the day it falls, as page 1 says it; its parts are on the Sun tab, for the team: three lines here ran past the foot of a full page)
+      .concat(sh ? [['Shading loss, whole year', (R.lossOf(res) * 100).toFixed(1) + '%' + (R.lossOf(res) >= 0.01 ? R.mostText(res, S) : '')]] : [])
       .concat(months || res.units == null ? [] : [['Generation*', U.num(Math.round(res.units / 10) * 10) + ' units a year']])
       .concat(months || !(res.units > 0 && res.kwp > 0) ? [] : [['Specific yield*', U.num(Math.round(res.units / res.kwp)) + ' units per kW a year']]), { split: 0.6 });
     if (months) { y = generation(ctx, res, MX, y + 58, w); marks.months = true; }

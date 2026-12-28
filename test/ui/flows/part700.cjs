@@ -41,6 +41,7 @@ const flow = async (T, KIT) => {
   await p.goto(BASE.replace(/[^/]*$/, '') + 'design.html?c=sample');
   await p.waitForFunction(() => document.body.classList.contains('ready') || document.body.classList.contains('gone'), null, { timeout: 90000 }); await wait(600);
   const page = await ev(() => ({ ready: document.body.classList.contains('ready'), text: document.body.innerText.replace(/\s+/g, ' '), gaps: [...document.querySelectorAll('[data-part=position] .four dt')].map((e) => e.innerText), pos: document.querySelector('[data-part=position]').innerText.replace(/\s+/g, ' ') }));
-  ok('the customer\'s page: the panels\' distance to the two real walls only, by their name on his house (front, right), the area of the roof in use', page.ready && page.gaps.join() === 'Front,Right' && /of the roof in use/.test(page.pos) && !/inside the parapet/.test(page.pos) && !bad(page.text).length, [page.gaps, page.pos, bad(page.text)]);
+  // (28 Dec, the third round: and how far it stays from the lines to the other owners)
+  ok('the customer\'s page: the structure\'s distance to the two real walls, by their name on his house (front, right), and to the two dividing lines; the area of the roof in use', page.ready && page.gaps.join() === 'Front,Right,Rear,Left' && (page.pos.match(/mm to the dividing line/g) || []).length === 2 && /of the roof in use/.test(page.pos) && !/inside the parapet/.test(page.pos) && !bad(page.text).length, [page.gaps, page.pos, bad(page.text)]);
 };
 module.exports = { name: 'part700', seconds: 60, flow };

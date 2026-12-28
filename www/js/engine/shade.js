@@ -287,10 +287,24 @@
      the half cells at its corners, along its edges and in its middle. Before, six points well inside it: the edge of a
      shadow lay on a panel for up to half an hour before one of them saw it */
   const EDGE_A = [1 / 12, 0.5, 11 / 12], EDGE_B = [1 / 48, 0.25, 0.5, 0.75, 47 / 48];
-  function edgePoints(p) {
+  function edgePoints(p, all) {
     const out = [], long = Math.hypot(p.e2[0], p.e2[1], p.e2[2]) >= Math.hypot(p.e1[0], p.e1[1], p.e1[2]);
     for (const b of [EDGE_B[0], EDGE_B[4], EDGE_B[2], EDGE_B[1], EDGE_B[3]]) for (const a of EDGE_A) out.push(long ? onGlass(p, a, b) : onGlass(p, b, a));
+    if (all) out.p = p;      // (every half cell may be asked: halfCells)
     return out;
+  }
+  /* 7.0.0 (the third improvement round): where a shadow can reach a panel and none of the fifteen is in it, the middles of all its half cells are asked as well: the corner of a shadow smaller than half a metre
+     fell between them for a step or two (found from outside the engine by tools/dev/check: one panel, on 41 days of the year, in Bengaluru). A panel is then in shade when any of its half cells is, as its units
+     are counted; in 3 of 100 questions the second look is needed. Everywhere but in Agra, 15 km round: "The shade calculation for Agra must not change" (Bharat, 27 Dec 2026): there the fifteen decide, as in build 180 */
+  const AGRA = [27.18, 78.01], everyCell = (W, S) => { const l = locOf(W, S); return !(Math.abs(l.lat - AGRA[0]) < 0.14 && Math.abs(l.lon - AGRA[1]) < 0.15); };
+  const halfCells = (pts) => pts.rest || (pts.rest = pts.p ? [].concat(...cellGroups(pts.p)) : []);
+  const restDark = (pts, s, near) => { for (const P of halfCells(pts)) if (blocked(P, s, near)) return true; return false; };
+  const inShade = (pts, s, near) => { for (const P of pts) if (blocked(P, s, near)) return true; return restDark(pts, s, near); };
+  /* the same, with the thing that throws it: its id, or null */
+  function shader(pts, s, near) {
+    for (const P of pts) { const id = blockerAt(P, s, near); if (id != null) return id; }
+    for (const P of halfCells(pts)) { const id = blockerAt(P, s, near); if (id != null) return id; }
+    return null;
   }
   /* 6.16.0: the half cells of a panel as they are wired. A half-cut panel (every model listed) has 6 columns of cells and
      24 or 22 rows of half cells; its lower and its upper half are two circuits side by side, and each pair of columns is
@@ -348,7 +362,7 @@
     // of the zenith, and a building on the north shades what 21 December leaves clear). The count of 21 December (decPanels) is always asked without it
     const dec = withVec(times(loc, 'dec', S.checkFrom, S.checkTo).concat(o.check && RP.cities && RP.cities.south(loc) ? times(loc, 'jun', S.checkFrom, S.checkTo) : []), faces);
     const year = o.decOnly ? [] : withVec(times(loc, 'yearHalf'), faces);
-    const all = casters(W, tables, { boost: o.boost });
+    const all = casters(W, tables, { boost: o.boost }), cells = everyCell(W, S);
     const out = new Map(), every = [];
     let decPanels = 0, decThin = 0;
     for (const g of tables) {
@@ -362,12 +376,12 @@
         const row = { i: p.i, dec: 0, decAt, thinAt, loss: 0, lossM: new Array(12).fill(0), score: 1 };
         list.push(row);
         if (only) continue;
-        const pts = edgePoints(p);
+        const pts = edgePoints(p, cells);
         let decHits = 0;
         for (const t of dec) {
           const near = reaching(cs, bb, zLow, zTop, t.s, g.id);
           let k = 0;
-          if (near.length) for (const P of pts) if (blocked(P, t.s, near)) k++;
+          if (near.length) { for (const P of pts) if (blocked(P, t.s, near)) k++; if (!k && restDark(pts, t.s, near)) k = 1; }
           if (k) { decAt.push(t.h); decHits += k; }
           // 6.7: the line of a rod's shadow across the glass, counted apart: a thin line is not the shade of a
           // building or a tree, and it must not make every plan read "in shade" (its loss is in the units)
@@ -633,7 +647,7 @@
      o.boost and o.only: the doubt check, heights not sure made taller and only those things counted. */
   async function yearShade(W, tables, S, opts) {
     const o = opts || {}, from = S.checkFrom, to = S.checkTo;
-    const all = casters(W, tables, { boost: o.boost }), only = o.only ? new Set(o.only) : null;
+    const all = casters(W, tables, { boost: o.boost }), only = o.only ? new Set(o.only) : null, cells = everyCell(W, S);
     const panels = [];
     for (const g of tables) {
       if (!g.ours) continue;
@@ -643,7 +657,7 @@
         let cs = above(all, zLow), rods = rodsOver(W, zLow);
         if (only) { cs = cs.filter((c) => only.has(c.id)); rods = rods.filter((r) => only.has(r.id)); }
         const zs = p.corners.map((c) => c[2]);
-        panels.push({ key: g.id + ':' + p.i, gid: g.id, bb: G.bbox(p.foot), z0: Math.min(...zs), z1: Math.max(...zs), p, n: p.n, pts: edgePoints(p), cs, rods });
+        panels.push({ key: g.id + ':' + p.i, gid: g.id, bb: G.bbox(p.foot), z0: Math.min(...zs), z1: Math.max(...zs), p, n: p.n, pts: edgePoints(p, cells), cs, rods });
       }
     }
     const N = panels.length;
@@ -664,7 +678,7 @@
         if (pn.n[0] * s[0] + pn.n[1] * s[1] + pn.n[2] * s[2] <= 0.02) continue;   // the sun behind the glass
         let id = null, thin = false;
         const near = reaching(pn.cs, pn.bb, pn.z0, pn.z1, s, pn.gid);
-        if (near.length) for (const P of pn.pts) { id = blockerAt(P, s, near); if (id != null) break; }
+        if (near.length) id = shader(pn.pts, s, near);
         // 6.7: the thin line of a rod: an object of its own, kept out of the days, the periods and the chart
         if (id == null && pn.rods.length) { id = rodsAt(pn.p, s, pn.rods).id; thin = id != null; }
         if (id == null) continue;
@@ -737,15 +751,15 @@
     yearVecs.set(key, out);
     return out;
   }
-  function yearTables(W, tables, all, only) {
-    const out = [];
+  function yearTables(W, tables, all, only, S) {
+    const out = [], cells = everyCell(W, S);
     for (const g of tables) {
       if (!g.ours || (only && !only.has(g.id))) continue;
       const ps = [];
       for (const p of g.panels) {
         if (p.skip) continue;
         const zs = p.corners.map((c) => c[2]);
-        ps.push({ key: g.id + ':' + p.i, bb: G.bbox(p.foot), z0: Math.min(...zs), z1: Math.max(...zs), pts: edgePoints(p), n: p.n });
+        ps.push({ key: g.id + ':' + p.i, bb: G.bbox(p.foot), z0: Math.min(...zs), z1: Math.max(...zs), pts: edgePoints(p, cells), n: p.n });
       }
       if (!ps.length) continue;
       const z0 = Math.min(...ps.map((x) => x.z0));
@@ -757,7 +771,7 @@
   /* one count, in as many goes as its caller likes: to(q) goes on to the q-th sun of the year, end() gives the answer; o.list: with `suns`, those with a panel in shade.
      o.at (a list of such suns): only these are looked at */
   function yearRun(W, tables, S, o) {
-    const T = yearTables(W, tables, casters(W, tables, { boost: o.boost }), o.only), N = T.reduce((a, g) => a + g.ps.length, 0);
+    const T = yearTables(W, tables, casters(W, tables, { boost: o.boost }), o.only, S), N = T.reduce((a, g) => a + g.ps.length, 0);
     if (!N) return null;
     const suns = checkSuns(locOf(W, S), S.checkFrom, S.checkTo, W.faces), days = new Map(), by = new Map(), s = [0, 0, 0];
     const only = o.at || null, lit = [];
@@ -773,10 +787,7 @@
           for (const p of g.ps) {
             if (p.n[0] * s[0] + p.n[1] * s[1] + p.n[2] * s[2] <= 0.02) continue;   // the sun behind the glass
             const near = reaching(near0, p.bb, p.z0, p.z1, s, g.id);
-            if (!near.length) continue;
-            let hit = false;
-            for (const P of p.pts) if (blocked(P, s, near)) { hit = true; break; }
-            if (!hit) continue;
+            if (!near.length || !inShade(p.pts, s, near)) continue;
             if (!d) { d = days.get(suns.doy[q]); if (!d) days.set(suns.doy[q], (d = { on: new Set(), k: 0, steps: 0, at: -1 })); }
             d.on.add(p.key); d.k++; if (d.at !== q) { d.at = q; d.steps++; d.end = suns.last[q]; if (o.list) lit.push(q); }
           }
@@ -820,7 +831,7 @@
       if (c.roof) { c.roof = c.roof.map((F) => Object.assign({}, F, { z: F.z + F.k * e })); }
     }
     if (!all.length) return false;
-    const T = yearTables(W, tables, all, null).filter((g) => g.cs.length);
+    const T = yearTables(W, tables, all, null, S).filter((g) => g.cs.length);
     if (!T.length) return false;
     const suns = checkSuns(locOf(W, S), S.checkFrom, S.checkTo, W.faces), s = [0, 0, 0];
     // the days round 21 December and 21 June first: where there is a shadow it is found there soonest
@@ -833,7 +844,7 @@
         if (near0.length) for (const p of g.ps) {
           if (p.n[0] * s[0] + p.n[1] * s[1] + p.n[2] * s[2] <= 0.02) continue;
           const near = reaching(near0, p.bb, p.z0, p.z1, s, g.id);
-          if (near.length) for (const P of p.pts) if (blocked(P, s, near)) return true;
+          if (near.length && inShade(p.pts, s, near)) return true;
         }
       }
     }
@@ -863,12 +874,12 @@
      shade at any time), free: [from, to] | null (the longest time with no panel in shade), thin (panels a rod's thin line
      crosses while nothing else shades them) } */
   function dayShade(W, tables, S, dayKey, from, to, step) {
-    const all = casters(W, tables, {}), list = [], hit = new Set(), thin = new Set(), steps = [], ds = step || 1 / 6;
+    const all = casters(W, tables, {}), list = [], hit = new Set(), thin = new Set(), steps = [], ds = step || 1 / 6, cells = everyCell(W, S);
     let thinId = null;
     for (const g of tables) if (g.ours) for (const p of g.panels) {
       if (p.skip) continue;
       const zs = p.corners.map((c) => c[2]), z0 = Math.min(...zs);
-      list.push({ key: g.id + ':' + p.i, gid: g.id, p, z0, z1: Math.max(...zs), bb: G.bbox(p.foot), pts: edgePoints(p), cs: above(all, z0), rods: rodsOver(W, z0) });
+      list.push({ key: g.id + ':' + p.i, gid: g.id, p, z0, z1: Math.max(...zs), bb: G.bbox(p.foot), pts: edgePoints(p, cells), cs: above(all, z0), rods: rodsOver(W, z0) });
     }
     for (let h = from; h <= to + 1e-9; h += ds) {
       const u = sunAt(locOf(W, S), W.faces, dayKey, h), by = new Map();
@@ -877,7 +888,7 @@
         if (x.p.n[0] * u.s[0] + x.p.n[1] * u.s[1] + x.p.n[2] * u.s[2] <= 0.02) continue;
         const near = reaching(x.cs, x.bb, x.z0, x.z1, u.s, x.gid);
         let id = null;
-        if (near.length) for (const P of x.pts) { id = blockerAt(P, u.s, near); if (id != null) break; }
+        if (near.length) id = shader(x.pts, u.s, near);
         if (id != null) { k++; hit.add(x.key); by.set(id, (by.get(id) || 0) + 1); } else if (x.rods.length) { const r = rodsAt(x.p, u.s, x.rods).id; if (r != null) { thin.add(x.key); if (thinId == null) thinId = r; } }
       }
       steps.push({ h, k, el: u.el, by: [...by.entries()].map(([id, c]) => ({ id, k: c })).sort((a, b) => b.k - a.k) });
@@ -913,6 +924,6 @@
     return out;
   }
 
-  RP.shade = { lasts, MONTH_KWH, BEAM_SHARE, CLEAR, YEAR, MDAYS, SUN_R, C50, vec, times, casters, hits, blocked, blockerAt, shadeAt, above, reaching, samples, edgePoints, cellGroups, skyLost, panelsShade, roofMap, yearShade, yearCheck, yearCheckLater, touches, runsOf, directionFactor, directionMonths, dayOf, sunAt, daylight, noon, dayShade, reach, cover, rodOnPlane, rodBand, rodsAt };
+  RP.shade = { lasts, inShade, shader, everyCell, MONTH_KWH, BEAM_SHARE, CLEAR, YEAR, MDAYS, SUN_R, C50, vec, times, casters, hits, blocked, blockerAt, shadeAt, above, reaching, samples, edgePoints, cellGroups, skyLost, panelsShade, roofMap, yearShade, yearCheck, yearCheckLater, touches, runsOf, directionFactor, directionMonths, dayOf, sunAt, daylight, noon, dayShade, reach, cover, rodOnPlane, rodBand, rodsAt };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.shade;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

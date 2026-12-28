@@ -77,6 +77,16 @@ test('panels past the outer wall: never in a layout of the app; one such layout 
   for (const g of b.r.ours) for (const v of parts(g)) assert.ok(v[0] <= 5800.5);
 });
 
+test('a shadow between the fifteen points of a panel is seen by its half cells; in Agra the fifteen decide, as in build 180', () => {
+  const p = { o: [0, 0, 0], e1: [1134, 0, 0], e2: [0, 2278, 0], n: [0, 0, 1] }, up = [0, 0, 1], box = (x0, y0, x1, y1) => ({ poly: [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], bb: [x0, y0, x1, y1], z0: 1000, z1: 1100, id: 'a' });
+  const small = [box(230, 300, 330, 500)], corner = [box(-100, -100, 150, 100)], none = [box(1200, 0, 1400, 500)];
+  assert.equal(SH.inShade(SH.edgePoints(p), up, small), false); assert.equal(SH.inShade(SH.edgePoints(p, true), up, small), true); assert.equal(SH.shader(SH.edgePoints(p, true), up, small), 'a'); assert.equal(SH.shader(SH.edgePoints(p), up, small), null);
+  for (const all of [false, true]) { assert.equal(SH.inShade(SH.edgePoints(p, all), up, corner), true); assert.equal(SH.inShade(SH.edgePoints(p, all), up, none), false); }
+  // a panel that lies along the table has its cells along it
+  const q = { o: [0, 0, 0], e1: [2278, 0, 0], e2: [0, 1134, 0], n: [0, 0, 1] }; assert.equal(SH.inShade(SH.edgePoints(q, true), up, [box(300, 230, 500, 330)]), true); assert.equal(SH.inShade(SH.edgePoints(q), up, [box(300, 230, 500, 330)]), false);
+  for (const c of RP.cities.LIST) { const P = PL.newPlan(S, {}); RP.cities.put(P, RP.cities.get(c.id, S)); assert.equal(SH.everyCell(PL.world(P, S), S), c.id !== 'agra', c.id); }
+  assert.equal(SH.everyCell(PL.world(PL.newPlan(S, {}), S), S), false, 'a plan without a city is one of Agra');
+});
 test('the minutes of a shade are its last moment less its first, and never past 3 pm', async () => {
   const p = twin({}), { r } = await lay(p), y = await annual(p, r), at = (t) => { const m = /(\d+)(?::(\d+))? (am|pm)/.exec(t); return ((Number(m[1]) % 12) + (m[3] === 'pm' ? 12 : 0)) * 60 + Number(m[2] || 0); };
   assert.ok(y.objects.length >= 1); let seen = 0;
