@@ -240,7 +240,7 @@
   function pad(o0) {
     if (o0.run && stands && stands.takes(o0)) return stands.load(o0);
     const isRun = !!o0.run, isStrip = !!o0.strip;
-    let o = null, run = null, len = true, unit = null, raw = '', fresh = true, neg = false, artNow = null, unusualOk = null, gen = 0;
+    let o = null, run = null, len = true, unit = null, raw = '', fresh = true, neg = false, turned = false, artNow = null, unusualOk = null, gen = 0;
     let api = null, kept = false, shut = false, ready = true, commit = null, timer = 0, noteT = 0, queue = [], moreWas = null;
     const disp = h('div', { class: 'kp-num num' }), conv = h('div', { class: 'kp-conv num' }), note = h('div', { class: 'kp-note' }), top = h('div', { class: 'kp-top' }), segEl = h('div', { class: 'seg kp-seg' });
     const above = h('div', { class: 'kp-above' }), askBox = h('div', { class: 'kp-ask', hidden: true }), keysEl = h('div', { class: 'kp' });
@@ -255,7 +255,7 @@
     const mag = (v) => (o.signed ? Math.abs(v) : v);
     const startText = () => (o.value == null || !isFinite(o.value) ? '' : len ? U.inUnit(mag(o.value), unit) : String(Math.round(mag(o.value) * 1000) / 1000));
     const showText = (t) => {
-      if (!len) return grouped(t) + (o.unit ? ' ' + o.unit : '');
+      if (!len) return grouped(t) + (o.unit ? (o.unit === '°' ? '' : ' ') + o.unit : '');
       if (unit === 'ft') return t.indexOf("'") < 0 ? t + "'" : t.replace("'", "' ") + (/'\d/.test(t) ? '"' : '');
       return grouped(t) + (unit === 'm' ? ' m' : ' mm');
     };
@@ -296,7 +296,7 @@
       let msg = o.hint || (len && unit === 'ft' ? "Feet, then ' and inches: 12'6 is 12 ft 6 in" : '');
       const bad = raw && (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max));
       // 7.0.0: a limit in the unit the number is typed in ("At most 5,00,000 mm" stood over a number in metres)
-      const lim = (x) => (!len ? x + (o.unit ? ' ' + o.unit : '') : unit === 'm' ? String(Math.round(x / 10) / 100) + ' m' : unit === 'ft' ? U.ft(x) : U.mm(x) + ' mm');
+      const lim = (x) => (!len ? x + (o.unit ? (o.unit === '°' ? '' : ' ') + o.unit : '') : unit === 'm' ? String(Math.round(x / 10) / 100) + ' m' : unit === 'ft' ? U.ft(x) : U.mm(x) + ' mm');
       const range = 'From ' + U.mmSigned(o.min) + ' to ' + U.mmSigned(o.max) + ' mm';
       if (raw && v == null) msg = len && unit === 'ft' ? 'Not a valid length. Inches: 0 to 11.' : 'Not a valid number.';
       else if (raw && o.min != null && v < o.min) msg = o.signed ? range : 'At least ' + lim(o.min);
@@ -320,15 +320,21 @@
       // the dimension on the model carries the number as it stands on the pad
       // (7.0.0: a number without a dimension takes the one of the number before away; between the two, while that one is worked out, it stays)
       if (RP.edit && RP.edit.dim && !o.dim && !o.prov) RP.edit.dim(null);
-      if (o.dim && RP.edit && RP.edit.dim) { const d = typeof o.dim === 'function' ? o.dim() : o.dim; RP.edit.dim(d ? Object.assign({}, d, { text: len && v != null && isFinite(v) ? U.mm(Math.abs(v)) : disp.textContent, bad: isBad }) : null); }
+      if (o.dim && RP.edit && RP.edit.dim) { const d = typeof o.dim === 'function' ? o.dim() : o.dim; RP.edit.dim(d ? Object.assign({}, d, { text: len && v != null && isFinite(v) ? (o.signed && v < 0 ? '\u2212' : '') + U.mm(Math.abs(v)) : disp.textContent, bad: isBad }) : null); }
     };
     const press = (k) => {
       // +/-: the number shown, or the one being typed, changes its sign
-      if (k === 'pm') { neg = !neg; if (fresh && o.value) o.value = -o.value; show(); return; }
+      if (k === 'pm') { neg = !neg; turned = true; if (fresh && o.value) o.value = -o.value; show(); return; }
       if (k === 'ft') k = ftMark();
       // 00 after nothing is nothing
       if (k === '00' && (fresh || !raw)) return;
-      if (fresh) { raw = ''; fresh = false; }
+      if (fresh) {
+        // 7.0.0 (the fifth improvement round: a tree is put down at its usual height, 2,600 below this roof; 1,500 typed over that grey number stood 1,500 below the roof too, and shaded nothing): what is typed is
+        // what stands there; its sign is that of the number before only where somebody measured that one, or said that the thing is lower (o.minus), or pressed +/- first
+        if (k !== 'del' && !turned && !o.minus && guess()) neg = false;
+        // (the last digit first, as on every keypad)
+        raw = k === 'del' ? startText() : ''; fresh = false;
+      }
       if (k === 'del') raw = raw.slice(0, -1);
       else if (k === '00') { if (raw.length < 8 && !/[½'.]/.test(raw)) raw += '00'; }
       else if (k === "'") { if (raw && raw.indexOf("'") < 0 && raw.indexOf('.') < 0) raw += "'"; }
@@ -341,6 +347,8 @@
     /* the number confirmed. end: Done in a run, the run ends with it */
     const done = (end, sure) => {
       if (!sure && guess()) { leave(end); return; }
+      // (every digit taken away and Next: nobody entered a number, the one before stays as it was. Nothing happened there, and nothing said why)
+      if (!fresh && !raw && !o.allowEmpty && o.value != null) { raw = ''; fresh = true; neg = !!(o.signed && o.value < 0); show(); if (sure) return; leave(end); return; }
       let v = fresh ? (o.value != null ? o.value : null) : parse();
       if (!fresh && !raw && o.allowEmpty) v = null;
       else if (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max) || (!fresh && o.check && o.check(v))) { show(true); no(); return; }
@@ -370,7 +378,7 @@
       if (isStrip) { const l = o.strip(), i = l.findIndex((x) => x.on); r.cell = pk.cell || (l[i + 1] || {}).key || null; if (l[i]) { l[i] = Object.assign({}, l[i], { on: false, value: v == null ? l[i].value : o.text ? o.text(v) : len ? U.mm(v) : disp.textContent, usual: v == null && l[i].usual }); if (l[i + 1]) l[i + 1] = Object.assign({}, l[i + 1], { on: true }); } q.strip = () => l; }
       return q;
     };
-    const goOn = (work, q) => { gen++; ready = false; commit = work; setUp(q); raw = ''; fresh = true; neg = false; draw(); rest(); };
+    const goOn = (work, q) => { gen++; ready = false; commit = work; setUp(q); raw = ''; fresh = true; neg = false; turned = false; draw(); rest(); };
     const rest = () => { clearTimeout(timer); timer = setTimeout(() => { if (commit) settle(); }, REST); };
     /* the number before is worked out; what follows loads itself into this pad (load). Nothing loaded: the run went on with a sheet, or it is over */
     const settle = () => { clearTimeout(timer); const c = commit, g = gen; commit = null; if (c) c(); if (g === gen && !shut) { kept = true; api.close(); } };
@@ -524,7 +532,7 @@
       load(q) {
         const typed = !ready && (isStrip ? cellOn(q) === o.run.cell : (q.run.name || q.title) === o.run.name);
         gen++; setUp(q); ready = true; kept = false;
-        if (!typed) { raw = ''; fresh = true; queue = []; }
+        if (!typed) { raw = ''; fresh = true; queue = []; turned = false; }
         if (fresh) neg = !!(q.signed && q.value < 0);
         draw();
         while (ready && !shut && queue.length) act(queue.shift());

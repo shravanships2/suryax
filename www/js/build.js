@@ -250,9 +250,13 @@
     const st = A.state, W = st.res.W, steps = [];
     const sel = (id) => () => { if (st.tab !== 'build') A.setTab('build'); const s = st.sel; if (!s || s.kind !== 'block' || s.id !== id) A.select({ kind: 'block', id }); };
     for (const x of list) {
-      const how = x.how.replace('one distance not', 'not') + (x.margin ? ', ±' + (x.what === 'facing' ? x.margin + '°' : U.mm(x.margin) + ' mm') : '');
+      // (the grey number says itself that it is not measured: "not measured, ±1,000 mm" was cut beside "From the rear wall" at 360 px)
+      const plain = /not measured$/.test(x.how), how = [plain ? '' : x.how, x.margin ? '±' + (x.what === 'facing' ? x.margin + '°' : U.mm(x.margin) + ' mm') : ''].filter(Boolean).join(', ');
       const w = x.id ? W.by.get(x.id) : null, id = x.id;
-      const add = (name, open, keys) => steps.push({ key: x.key, name, how, says: true, keys, sel: id ? sel(id) : () => { if (st.tab !== 'build') A.setTab('build'); A.select(null); }, open: (run) => { const b = id ? A.block(id) : true; return b ? open(b, run) : false; } });
+      // 7.0.0: the size of several copies of a thing, or the far end of a row of them (report.js, together)
+      const many = x.all ? 'the ' + x.all.length + ' ' + PL.low(String(w.label).replace(/ \d+$/, '')) + 's' : null;
+      const more = () => { also = x.all ? ((off) => ({ id, fn: (p) => PL.sameAs(p, id, off, x.what) }))(PL.offsets(st.plan, id, x.all)) : x.row ? { id, fn: (p) => { const b = p.blocks.find((y) => y.id === id); if (b && b.m && b.m.pos) PL.spread(p, x.row); } } : null; };
+      const add = (name, open, keys) => steps.push({ key: x.key, name, how, says: !plain, keys, sel: id ? sel(id) : () => { if (st.tab !== 'build') A.setTab('build'); A.select(null); }, open: (run) => { const b = id ? A.block(id) : true; more(); return b ? open(b, run) : false; } });
       if (x.what === 'facing') add('House facing', (b, run) => RP.adding.facing(run), RP.adding.DEGREES);
       else if (!w) continue;
       else if (x.what === 'walls') {
@@ -263,9 +267,9 @@
         else for (const i of miss) add(Wall(w, i) + ' of ' + PL.theName(w.label), (b, run) => RP.edit.typeEdge(b, i, run));
       } else if (x.what === 'size') {
         const m = w.b.m || {};
-        if (w.shape === 'round' || !w.b.pts) add(acrossOf(w), (b, run) => typeDia(b, run));
-        else for (const i of [0, 1]) if (!m['e' + i]) add((i === 0 ? 'Length' : 'Width') + ' of ' + PL.theName(w.label), (b, run) => typeSide(b, i, null, run));
-      } else if (x.what === 'height') add('Height of ' + PL.theName(w.label), (b, run) => typeHeight(b, run));
+        if (w.shape === 'round' || !w.b.pts) add(many ? 'Diameter of ' + many : acrossOf(w), (b, run) => typeDia(b, run));
+        else for (const i of [0, 1]) if (!m['e' + i]) add((i === 0 ? 'Length' : 'Width') + ' of ' + (many || PL.theName(w.label)), (b, run) => typeSide(b, i, null, run));
+      } else if (x.what === 'height') add('Height of ' + (many || PL.theName(w.label)), (b, run) => typeHeight(b, run));
       else if (x.what === 'rise') add('Ridge height of ' + PL.theName(w.label), (b, run) => RP.adding.risePad(b, run));
       else if (x.what === 'kv') add('Voltage of ' + PL.theName(w.label), (b, run) => voltage(b, run));
       else if (x.what === 'door') add('Door of ' + PL.theName(w.label), (b, run) => doorSide(b, run));
@@ -273,7 +277,7 @@
       else if (x.what === 'pos' && w.parent) {
         // (7.0.0: of a place that is half known only the distance that is not)
         const at = (w.b.m && w.b.m.at) || [], near = PL.wallDists(W, w).slice(0, 2), rest = near.filter((d0) => !at.includes(d0.i));
-        (rest.length ? rest : near).forEach((d0) => add(fromTo(w, d0), (b, run) => { const d = wallDist(A.state.res.W, b, d0.i); return d ? typeDist(b, d, run) : false; }));
+        (rest.length ? rest : near).forEach((d0) => add(x.row ? fromTo(w, d0).replace(PL.theName(w.label), 'the last ' + PL.low(String(w.label).replace(/ \d+$/, ''))) : fromTo(w, d0), (b, run) => { const d = wallDist(A.state.res.W, b, d0.i); return d ? typeDist(b, d, run) : false; }));
       } else if (x.what === 'pos' && w.kind === 'neighbour') {
         add(PL.distName(PL.wallDists(W, w)[0] || { i: 0, inside: false }, W.home, w.label), (b, run) => { const d = PL.wallDists(A.state.res.W, b)[0]; return d ? typeDist(b, d, run) : false; });
       } else if (x.what === 'pos') {
@@ -289,7 +293,7 @@
     if (!steps.length) { toast('The remaining values are entered on the card of the object.'); return; }
     A.state.measuring = true;
     runOf(steps, { end: (r) => {
-      A.state.measuring = false; A.sceneSync();
+      A.state.measuring = false; also = null; A.sceneSync();
       // gone through to its end: nothing stays selected and the view goes back to the whole roof (it stood close to
       // the last thing measured). Ended on the way: the thing in hand stays selected, its card open
       // 7.0.0 (the lead, 27 Dec): and the app goes back to the tab the run was started from: from Share the person sends at once
@@ -366,12 +370,15 @@
      put on the chajja edge, the chajja's projection): the roof inside the parapet is worked out again. A change that
      types or moves the outline itself is left as it is. */
   const wallsNow = (p, id) => { const w = PL.world(p, A.S).by.get(id); return w ? PL.wallsOf(w).map((v) => v.slice()) : null; };
+  // 7.0.0: in a measuring run: what the number of one thing does to its copies, in the same change ({ id, fn(plan) })
+  let also = null;
   function setBlock(id, fn, o) {
     A.change((p) => {
       const b = p.blocks.find((x) => x.id === id);
       if (!b) return;
       const keep = b.pts && b.m && b.m.walls && (b.kind === 'mumty' || b.kind === 'room') ? wallsNow(p, id) : null, pts0 = keep ? JSON.stringify(b.pts) : null;
       fn(b, p);
+      if (also && also.id === id) also.fn(p);
       if (!keep || !b.pts || !(b.m && b.m.walls) || JSON.stringify(b.pts) !== pts0) return;
       const now = wallsNow(p, id);
       if (!now || now.length !== keep.length || !now.some((v, i) => Math.hypot(v[0] - keep[i][0], v[1] - keep[i][1]) > 0.5)) return;
@@ -1448,6 +1455,7 @@
         const b = p.blocks.find((x) => x.id === w.id), side = b.side;
         put(p, v);
         PL.measuredFrom(p, A.S, w.id, d.i);
+        if (also && also.id === w.id) also.fn(p);
         // 7.0.0: a building at a wall of the house keeps its wall and its gap
         if (side && side.i === d.i) { b.side = Object.assign({}, side, { gap: Math.max(0, Math.round(v)) }); PL.keepSides(p, A.S); }
       });
@@ -1592,6 +1600,9 @@
       if (by) { const rank = (d) => (Math.abs(d[0] * by.e.n[0] + d[1] * by.e.n[1]) > 0.3 ? 2 : ds[1] && d[0] * ds[1].e.n[0] + d[1] * ds[1].e.n[1] > 0 ? 1 : 0); ways.sort((a, b) => rank(a) - rank(b)); }
       const sides = ways.map((d) => { const L = span(d) + 300; return [Math.round(d[0] * L), Math.round(d[1] * L)]; });
       const inRow = by && ((w.b.m && w.b.m.at) || []).includes(by.i) ? by : null;
+      // (a copy of a copy goes on at the step between those two: typed once, the distance holds for the rest of the row)
+      const from = w.b.from && A.state.plan.blocks.find((x) => x.id === w.b.from && x.on === w.b.on), p0 = from && PL.offsets(A.state.plan, from.id, [w.id])[w.id];
+      if (p0 && PL.likesOf(A.state.plan, w.b).some((x) => x.id === from.id) && Math.hypot(p0[0], p0[1]) >= Math.min(...sides.map((s) => Math.hypot(s[0], s[1]))) - 300) sides.unshift([Math.round(p0[0]), Math.round(p0[1])]);
       let found = sides.find((s) => !PL.clash(W, at(s), w.parent, [], o)) || null;
       if (!found) { const d = PL.freeSpot(W, at(shift0), w.parent, [], o); if (d) found = [shift0[0] + d[0], shift0[1] + d[1]]; }
       if (!found) { say(w, 'No free space on ' + PL.theName(w.where) + ' for a duplicate.', 'copy'); return; }
@@ -1615,7 +1626,7 @@
         else { c.cx = Math.round(c.cx + shift[0]); c.cy = Math.round(c.cy + shift[1]); }
         // 7.0.0: the sizes of a copy are those that were measured, its place is not: it stood as measured, and a copy of the building at a side went back into the first one (b.side)
         // (in a row along a wall it is as far from that wall as the first one)
-        if (oldId === w.id) { id = newId; if (c.m) { c.m = Object.assign({}, c.m); delete c.m.pos; delete c.m.at; delete c.m.fd; delete c.m.fb; if (row != null) c.m.at = [row]; } delete c.side; delete c.dir; }
+        if (oldId === w.id) { id = newId; if (c.m) { c.m = Object.assign({}, c.m); delete c.m.pos; delete c.m.at; delete c.m.fd; delete c.m.fb; if (row != null) c.m.at = [row]; } delete c.side; delete c.dir; c.like = w.b.like || w.id; c.from = w.id; }
       }
       for (const t of p.tables.filter((x) => ids.includes(x.on) && x.ours === false)) {
         const c = PL.clone(t); c.id = PL.newId(p, 't'); c.on = map.get(t.on); c.cx = Math.round(c.cx + shift[0]); c.cy = Math.round(c.cy + shift[1]); p.tables.push(c);

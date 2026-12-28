@@ -670,7 +670,8 @@
   /* how far a number that was not measured can be off, mm (the facing from a chip, degrees). The ways a height was
      taken keep their own (PL.HOW_ERR). Claude's numbers (open point 335): a thing left where Add put it can be a
      metre off; a default size or height of a thing on the roof 300 and 500; a tank by its litres 150. */
-  const MARGIN = { pos: 1000, size: 300, height: 500, tank: 150, parapet: 150, around: 2000, aroundH: 1500, chip: 22.5 };
+  const MARGIN = { pos: 1000, size: 300, height: 500, tank: 150, parapet: 150, around: 2000, aroundH: 1500, tree: 5000, chip: 22.5 };
+  // (7.0.0, the fifth improvement round: a tree nobody measured is put down at the usual height of its kind, and stood there as if that were right to 1,500 mm: a neem is 5 to 15 m high)
   const RISE = new Set(['mumty', 'room', 'part', 'floor', 'wall', 'tank', 'stand', 'ac', 'heater', 'dish', 'shed', 'tattar', 'pots', 'box', 'duct',
     'cooler', 'vent', 'mast', 'piperun', 'outlet', 'stub',   // 6.18.2
     'slope']);   // 7.0.0
@@ -724,7 +725,7 @@
         // throw: with a gap nobody entered there is less
         if (!m.pos && !(q >= 2 && w.b.side && !w.b.side.gap)) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: 'Gap, ' + PL.bareName(w.label) + ' to the house', how: 'not measured', margin: MARGIN.pos, shade: true, at: { block: w.id, cell: 'pos' } });
       } else {
-        if (!m.h && how !== 'tape' && how !== 'laser' && how !== 'typed') add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: HOW_WORD[how] || 'not measured', margin: PL.HOW_ERR[how] || MARGIN.aroundH, shade: true, at: { block: w.id, cell: 'height' } });
+        if (!m.h && how !== 'tape' && how !== 'laser' && how !== 'typed') add({ key: 'height:' + w.id, id: w.id, what: 'height', label: 'Height of ' + nm(w), how: HOW_WORD[how] || 'not measured', margin: PL.HOW_ERR[how] || (q >= 2 && (w.kind === 'tree' || w.kind === 'palm') ? MARGIN.tree : MARGIN.aroundH), shade: true, at: { block: w.id, cell: 'height' } });
         if (!m.pos) add({ key: 'pos:' + w.id, id: w.id, what: 'pos', label: m.fd ? PL.dirName(w.label) : m.fb ? PL.farName(w.label) : 'Distance and direction of ' + nm(w), how: 'not measured', n: m.fd || m.fb ? 1 : 2, margin: MARGIN.around, shade: true, at: { block: w.id, cell: 'pos' } });
       }
     }
@@ -773,6 +774,27 @@
     const most = Math.max(...PL.LINE_KEYS.map((k) => PL.LINES[k].h));
     return (plan.q || 0) < 2 ? [] : res.W.list.filter((w) => w.kind === 'powerline' && !PL.lineOf(w.b).known && res.ours.some((g) => G.polyDist(g.steelFoot || g.foot, w.poly) < most))
       .map((w) => ({ key: 'kv:' + w.id, id: w.id, what: 'kv', label: 'Voltage of ' + PL.theName(w.label), how: 'not selected', n: 1, why: 'fit' }));
+  }
+  /* 7.0.0 (the fifth improvement round): what is one number of several copies of a thing is asked once: their size and their height (x.all: whose), and of a row the place of its far end, the others standing evenly
+     between (x.row) */
+  function together(plan, res, out) {
+    const at = (id) => plan.blocks.find((x) => x.id === id), both = () => out.required.concat(out.standard), nameOf = (id) => ((res.W.by.get(id) || {}).label || '').replace(/ \d+$/, ''), of = (ids) => 'the ' + ids.length + ' ' + PL.low(nameOf(ids[0])) + 's';
+    const leave = (x, gone) => { if (!out.required.includes(x)) { const i = out.required.findIndex((y) => gone.includes(y)); out.required.splice(i, 0, x); } out.required = out.required.filter((y) => y === x || !gone.includes(y)); out.standard = out.standard.filter((y) => y !== x && !gone.includes(y)); };
+    for (const x of out.required.slice()) {
+      if (!out.required.includes(x) || !x.id || !(x.what === 'size' || x.what === 'height')) continue;
+      const b = at(x.id), l = b ? PL.likesOf(plan, b).map((y) => y.id) : [], same = both().filter((y) => y.what === x.what && y.n === x.n && l.includes(y.id));
+      if (same.length < 2) continue;
+      x.all = same.map((y) => y.id); x.label = (x.what === 'size' ? 'Size of ' : 'Height of ') + of(x.all);
+      leave(x, same);
+    }
+    for (const x of out.required.slice()) {
+      if (!out.required.includes(x) || !x.id || x.what !== 'pos') continue;
+      const b = at(x.id), r = b && b.on ? PL.rowOf(plan, b) : null, items = r ? both().filter((y) => y.what === 'pos' && r.ids.includes(y.id)) : [], last = r && items.find((y) => y.id === r.ids[r.ids.length - 1]);
+      if (!last || items.length < 2 || !r.ids.includes(x.id)) continue;
+      last.row = r.ids; last.why = last.why || x.why; last.label = 'Position of ' + PL.theName(res.W.by.get(last.id).label) + ', the last of the row';
+      leave(last, items);
+    }
+    out.n = out.required.reduce((a, x) => a + (x.n || 1), 0);
   }
   function pendingRun(plan, S0, res) {
     const S = own(plan, S0), list = toMeasure(plan, S, res), out = { required: [], standard: [], n: 0 }, fits = res.ours.filter((g) => g.fit && g.fit.ok).map((g) => g.id), H = res.W.house;
@@ -848,6 +870,7 @@
       for (const x of doorsToAsk(res).concat(linesToAsk(plan, res))) { out.required.push(x); out.n += 1; }
       // (a door that is in nobody's way whichever wall it is in is still a guess, and is listed as one. A plan of an earlier version keeps its list)
       if ((plan.q || 0) >= 2) for (const w of res.W.list) if (w.own && w.kind === 'mumty' && !(w.b.door && w.b.door.wall != null) && !out.required.some((x) => x.key === 'door:' + w.id)) { const D = PL.doorOf(w, res.W); if (D) out.standard.push({ key: 'door:' + w.id, id: w.id, what: 'door', label: 'Door of ' + PL.theName(w.label), how: 'assumed at ' + PL.theWall(w, D.wall), n: 1, at: { block: w.id, cell: 'door' } }); }
+      together(plan, res, out);
       return (res.pending = out);
     } };
   }

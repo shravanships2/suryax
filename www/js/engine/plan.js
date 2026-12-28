@@ -1036,29 +1036,43 @@
      the left corner of that wall, as one faces the door from the roof, to the door's frame), w (the opening),
      out (opens out onto the roof; false: into the mumty), hinge ('l' or 'r', as one faces it from the roof) }.
      None: as before 6.10, on the longest wall that looks onto the roof it stands on, in its middle, opening out.
+     7.0.0 (the fifth improvement round: a lift room put beside the headroom stood in the swing of a door nobody had placed, and every screen warned of it): as long as nobody says where in the wall it is, it is where
+     nothing stands before it: in the middle of the wall, else beside it, else in another wall.
      Returns { wall, e, at, w, h, out, hinge, H (the hinge), J (the other side of the opening), swing (the floor
      the door sweeps when it opens out: a quarter circle round the hinge), z (the floor it opens onto) } or null */
   const DOOR = { w: 900, h: 2100, min: 600 };
   function doorOf(w, W) {
     if (!w || w.kind !== 'mumty' || w.shape !== 'prism' || w.round || !w.b || !w.b.pts || w.poly.length < 3) return null;
-    const p = wallsOf(w), n = p.length, d = w.b.door || {};
-    let i = Number.isInteger(d.wall) && d.wall >= 0 && d.wall < n && G.edge(p, d.wall).len >= 700 ? d.wall : -1;
+    const p = wallsOf(w), n = p.length, d = w.b.door || {}, P = w.parent && W ? W.by.get(w.parent) : null, wide = (e) => Math.max(DOOR.min, Math.min(d.w > 0 ? d.w : Math.min(DOOR.w, e.len - 400), e.len - 100));
+    let i = Number.isInteger(d.wall) && d.wall >= 0 && d.wall < n && G.edge(p, d.wall).len >= 700 ? d.wall : -1, place = null;
+    const top = w.z0 + Math.min(DOOR.h, w.h - 300), lim = P && (P.inner || P.poly);
+    const before = W ? W.list.filter((x) => x !== w && x.id !== w.id && x.parent === w.parent && x.poly && !(x.b && x.b.att) && x.shape !== 'zone' && x.shape !== 'hole' && x.z0 < top - 1) : [];
+    // the place in wall k nearest to its middle before which nothing stands, or null
+    const free = (k) => {
+      const e = G.edge(p, k), dw = wide(e), last = e.len - dw - 50, mid = (e.len - dw) / 2;
+      const near = before.filter((x) => G.polyDist(x.poly, [e.a, e.b, [e.b[0] + e.n[0], e.b[1] + e.n[1]]]) < dw);
+      const ok = (s) => { const at = (u, v) => [e.a[0] + e.d[0] * u + e.n[0] * v, e.a[1] + e.d[1] * u + e.n[1] * v], q = [at(s + 5, 5), at(s + 5, dw - 5), at(s + dw - 5, dw - 5), at(s + dw - 5, 5)]; return !(lim && q.some((v) => !G.inPoly(lim, v[0], v[1]) && G.distToPoly(lim, v) > 20)) && !near.some((x) => G.overlap(x.poly, G.ccw(q))); };
+      if (ok(mid)) return mid;
+      for (let k2 = 100; mid - k2 >= 50 || mid + k2 <= last; k2 += 100) for (const s of [mid + k2, mid - k2]) if (s >= 50 && s <= last && ok(s)) return s;
+      return null;
+    };
     if (i < 0) {
       // the longest wall that looks onto the roof it stands on
-      const P = w.parent && W ? W.by.get(w.parent) : null, aim = P ? P.c : w.c;
-      let best = null;
+      const aim = P ? P.c : w.c, l = [];
       for (let k = 0; k < n; k++) {
         const e = G.edge(p, k);
         if (e.len < 1100) continue;
-        const mid = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2], score = (aim[0] - mid[0]) * e.n[0] + (aim[1] - mid[1]) * e.n[1] + e.len * 0.25;
-        if (!best || score > best.score) best = { k, score };
+        const mid = [(e.a[0] + e.b[0]) / 2, (e.a[1] + e.b[1]) / 2];
+        l.push({ k, score: (aim[0] - mid[0]) * e.n[0] + (aim[1] - mid[1]) * e.n[1] + e.len * 0.25 });
       }
-      if (!best) return null;
-      i = best.k;
-    }
+      if (!l.length) return null;
+      l.sort((a, b) => b.score - a.score || a.k - b.k);
+      i = l[0].k;
+      if (W && d.at == null) for (const x of l) { const s = free(x.k); if (s != null) { i = x.k; place = s; break; } }
+    } else if (W && d.at == null) place = free(i);
     const e = G.edge(p, i);
-    const dw = Math.max(DOOR.min, Math.min(d.w > 0 ? d.w : Math.min(DOOR.w, e.len - 400), e.len - 100));
-    const at = d.at != null && d.at >= 0 ? Math.max(50, Math.min(e.len - dw - 50, d.at)) : (e.len - dw) / 2;
+    const dw = wide(e);
+    const at = d.at != null && d.at >= 0 ? Math.max(50, Math.min(e.len - dw - 50, d.at)) : place != null ? place : (e.len - dw) / 2;
     const dh = Math.min(DOOR.h, w.h - 300), out = d.out !== false, hinge = d.hinge === 'r' ? 'r' : 'l';
     // facing the door from the roof (looking against e.n), the wall runs from left (e.a) to right (e.b)
     const pt = (s) => [e.a[0] + e.d[0] * s, e.a[1] + e.d[1] * s];
@@ -1724,6 +1738,49 @@
     if (ids.length > 1) for (const b of plan.blocks) if (ids.includes(b.id)) b.set = ids[0];
     return ids;
   }
+  /* 7.0.0 (the fifth improvement round: six AC units in a row by the parapet, one tap each, and seven of the ten numbers the plan asked for were theirs). b.like: the thing a copy was made from, the first of them. */
+  const firstOf = (b) => (b.pts ? b.pts[0] : [b.cx, b.cy]);
+  const sameForm = (a, b) => (a.pts && b.pts ? a.pts.length === b.pts.length && a.pts.every((v, i) => Math.hypot(v[0] - a.pts[0][0] - b.pts[i][0] + b.pts[0][0], v[1] - a.pts[0][1] - b.pts[i][1] + b.pts[0][1]) < 3) : !a.pts && !b.pts && Math.abs((a.d || 0) - (b.d || 0)) < 1);
+  // the copies of one thing on one roof that still have one outline and one height, itself among them
+  const likesOf = (plan, b) => plan.blocks.filter((x) => x.kind === b.kind && x.on === b.on && (x.like || x.id) === (b.like || b.id) && sameForm(x, b) && Math.abs((x.h || 0) - (b.h || 0)) < 1);
+  /* a row of copies: in one line at one step, measured at one end only: { ids: from the last one that is measured to the far end, step } or null. One number, that of the far end, places them all */
+  function rowOf(plan, b) {
+    const l = likesOf(plan, b);
+    if (l.length < 3) return null;
+    let a = null, z = null, far = 0;
+    for (const x of l) for (const y of l) { const p = firstOf(x), q = firstOf(y), d = Math.hypot(q[0] - p[0], q[1] - p[1]); if (d > far) { far = d; a = p; z = q; } }
+    if (!(far > 0)) return null;
+    const u = [(z[0] - a[0]) / far, (z[1] - a[1]) / far], at = l.map((x) => { const p = firstOf(x), v = [p[0] - a[0], p[1] - a[1]]; return { x, s: v[0] * u[0] + v[1] * u[1], off: Math.abs(v[0] * u[1] - v[1] * u[0]), m: !!(x.m && x.m.pos) }; }).sort((p, q) => p.s - q.s), step = far / (l.length - 1);
+    if (at.some((q, i) => q.off > 5 || Math.abs(q.s - step * i) > 5)) return null;
+    if (!at[0].m && at[at.length - 1].m) at.reverse();
+    const k = at.findIndex((q) => !q.m);   // (the first that is not measured)
+    return k > 0 && at.slice(k).every((q) => !q.m) && at.length - k >= 2 ? { ids: at.slice(k - 1).map((q) => q.x.id), step } : null;
+  }
+  /* those of a row between its two ends stand evenly: the far end has just been measured. Not where they would stand in each other */
+  function spread(plan, ids) {
+    const l = ids.map((id) => plan.blocks.find((x) => x.id === id)), a = l[0] && firstOf(l[0]), z = l[l.length - 1] && firstOf(l[l.length - 1]), n = l.length - 1;
+    if (!a || !z || l.some((x) => !x)) return false;
+    const d = [(z[0] - a[0]) / n, (z[1] - a[1]) / n], L = Math.hypot(d[0], d[1]);
+    if (!L) return false;
+    const pr = l[0].pts ? l[0].pts.map((v) => (v[0] * d[0] + v[1] * d[1]) / L) : [0, l[0].d || 0];
+    if (L < Math.max(...pr) - Math.min(...pr)) return false;
+    l.slice(1, -1).forEach((x, i) => { const p = firstOf(x), to = [a[0] + d[0] * (i + 1), a[1] + d[1] * (i + 1)]; moveBy(plan, [x.id].concat(descendants(plan, x.id)), to[0] - p[0], to[1] - p[1]); x.m = Object.assign({}, x.m, { pos: 1 }, l[n].m && l[n].m.at ? { at: l[n].m.at.slice() } : {}); });
+    return true;
+  }
+  /* the size (what: 'size') or the height of one of them, just typed, is that of the others: off: where each of them stood from it before (its first corner) */
+  function sameAs(plan, id, off, what) {
+    const b = plan.blocks.find((x) => x.id === id); if (!b) return;
+    for (const [k, d] of Object.entries(off)) {
+      const x = plan.blocks.find((y) => y.id === k); if (!x || x === b) continue;
+      x.m = Object.assign({}, x.m);
+      const mark = (q) => { if (b.m && b.m[q]) x.m[q] = b.m[q]; };
+      if (what === 'height') { x.h = b.h; mark('h'); }
+      else if (b.pts) { x.pts = b.pts.map((v) => [v[0] + d[0], v[1] + d[1]]); for (const q of ['e0', 'e1', 'e2', 'e3']) mark(q); }
+      else { x.d = b.d; mark('d'); }
+      delete x.usual;
+    }
+  }
+  const offsets = (plan, id, ids) => { const b = plan.blocks.find((x) => x.id === id), p = b && firstOf(b), o = {}; for (const k of ids) { const x = plan.blocks.find((y) => y.id === k); if (x && p && x !== b) { const q = firstOf(x); o[k] = [q[0] - p[0], q[1] - p[1]]; } } return o; };
   const mates = (plan, id) => { const b = plan.blocks.find((x) => x.id === id); return b && b.set ? plan.blocks.filter((x) => x.set === b.set && x.id !== id).map((x) => x.id) : []; };
   /* 7.0.0: a full house taken on as a roof only plan, and back (the brief, B: "It can be switched later without losing any work"). Every block and table stays where it is.
      To roof only: the outline is known, so nothing of it goes; the part we use is drawn round our tables on the house roof (plan.use), 500 clear of them and as far as a wall that is
@@ -1789,6 +1846,6 @@
   /* 7.0.0 (the second improvement round): how high a building beside the house stands over our roof, as one sees and tapes it from there: to the top of its parapet. b.over in the plan is the height of its
      roof slab; the pad, the camera, its card and the document all speak of the top (typed as the top and taken as the slab, a house of 3 kW lost 230 units a year in the count) */
   const topOver = (w, H) => Math.round(w.z1 + (w.par ? w.par.h : 0) - (H ? H.top : 0));
-  RP.plan = { planned, withPlanned, wallTo, wallWhy, wallsOpen, partsOf, partMarks, PARTS, onCard, endWord, topOver, sizeName, sizeOf, RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, wallName, theWall, wallTag, wallBoth, wallsName, wallsCell, sideCell, distName, farName, dirName, bareName, wayOf, refOf, nameNow, measuredFrom, crossing, faces, reachOf, leaning, lean, refEdge, roomOf, inSight, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, sideFrom, toCorner, cornerWord, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { likesOf, rowOf, spread, sameAs, offsets, planned, withPlanned, wallTo, wallWhy, wallsOpen, partsOf, partMarks, PARTS, onCard, endWord, topOver, sizeName, sizeOf, RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, wallName, theWall, wallTag, wallBoth, wallsName, wallsCell, sideCell, distName, farName, dirName, bareName, wayOf, refOf, nameNow, measuredFrom, crossing, faces, reachOf, leaning, lean, refEdge, roomOf, inSight, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, sideFrom, toCorner, cornerWord, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
