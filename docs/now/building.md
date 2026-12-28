@@ -22,9 +22,11 @@ The order is the walk over the roof and that of his printed form, so a form is e
 
 1. **Roof.** Roof used (Whole roof, A part, Existing panels, Shared roof) and Roof type (`roofs-cities.md`). Then one number pad with its numbers in a strip above the keys: **Front, Side, Parapet, Facing**. A grey number is a usual one, not
    measured. The wall in question is drawn on the model. Shape: Rectangle, L-shaped (the missing corner by two lengths), Slanted (four sides and one diagonal), Any outline (drawn), each by a small drawing that shows what is taped. Below: Floors,
-   City, Floor height, Satellite image, Trace. A new shape keeps what was said of the walls that are still there (`PL.reWall`).
+   City, Floor height, Satellite image, Trace. A new shape keeps what was said of the walls that are still there (`PL.reWall`). On the parapet's pad **Per wall** opens the roof edge (a railing, a perforated parapet or nothing on one side);
+   the height of the other walls is asked after it.
 2. **On the roof.** Seven pictures and All objects. **Tap the object, then its place.** A dot stands in every free corner for what is built in; a tank or a dish goes onto the headroom by itself. Then only the numbers not known yet are asked: what
-   was put in a corner has its two distances already, what stands against one wall is asked the other one. A true size is never refused because of a wall: the thing grows away from the walls it is measured from. The front of the house is marked
+   was put in a corner has its two distances already, what stands against one wall is asked the other one. A tank is asked its litres first, a solar water heater its LPD (100, 200, 300 by one tap; its size follows). A true size is never refused
+   because of a wall: the thing grows away from the walls it is measured from, also when its size is chosen on its card later (`resize` in `build.js`): a distance that was typed is never changed by a size. The front of the house is marked
    "Front" on the model, and until the tables stand the roof is lit by the sun of 21 March, 11 am, so that no long shadow lies over the places (the plan's own day and time are not touched).
 3. **Surroundings.** The sides one after the other, **one tap each**: Road, Open plot, Lower building, Same height, 1, 2 or 3 floors above, Enter height. The walls round a cut of the house (an L, a T, a U) are one side, for a person sees one open corner
    there, and a building in it fills that corner. Then trees, coconut palm, mobile tower, power line: a tap on the ground.

@@ -24,7 +24,7 @@ the 3D view, the layout, the document, the video and the customer's page. **Meas
   and the days with any. One place makes it: `RP.report.mainLine`; `SH.yearCheck` counts it in 1 to 23 ms a plan (each table is asked first whether anything can reach it at that sun).
 - **21 December** stays where it is named: the check day of the layout north of the tropic. South of it (Mumbai, Hyderabad, Bengaluru, Chennai, Pune, Surat, Nagpur, Indore, Kolkata, Ahmedabad, Bhopal) the layout looks at **21 June too**: the noon
   sun then stands in the north, and a taller house on the north shades what 21 December leaves clear.
-- **Solar access**: the share of the year's units kept with this shade. **Shading loss**: the rest.
+- **Solar access**: the share of the year's units kept with this shade. **Shading loss**: the share of the units lost to it (`R.lossOf`: one number on every screen and page). What the customer reads: `R.clientLine` (`pdf-video.md`).
 - **Units a year\***: kWp × the city's units per kW × the share of each month × tilt and facing × (1 − shading loss), month by month. Always with the asterisk and the estimate note. **A city without a number has none anywhere** (`res.units` null).
 - **Annual shade analysis** (`yearShade`): the months by the hours, and which thing shades when.
 - **Irradiance map** (`roofMap`): the year's light on every spot of the roof at the height of the panels.

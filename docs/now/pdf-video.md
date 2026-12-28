@@ -12,7 +12,7 @@ with a ready message, into the customer's own WhatsApp chat. All three are made 
 | Page | What it shows |
 |---|---|
 | Design summary | Customer, address, ST Green ID (the lead's code), date, who prepared it; a 3D picture; system size, panels, tilt and facing, solar access, units a year*, panel height; the structure; the shade of the year in one line; the link's code and QR code when the design has a link; the one credit line "SuryaX Solar Roof Planner, Developed by Shravan Chaudhary" |
-| Project details | The table of the trade (size, structure, inverter location, payment, excess cable, overhang, offering), additional charges, the company's standing notes, the cable table |
+| Project details | The table of the trade (size, structure, inverter location, payment, excess cable, overhang, offering), additional charges, the company's standing notes, the cable table. **What nobody typed is not printed** (7.0.0), nor cable lengths that are all 0; a charge of 0 is |
 | Top view | A true plan straight down, north, a scale bar, the tables |
 | 3D views | From two more sides |
 | Roof dimensions | Every wall inside its parapet (the walls of a cut are named inside the roof), the roof edge in words, each thing on the roof with its size and its distances. A wall is named by both, "Wall 3, rear", because the plan beside it carries the numbers; in the narrow columns "4 right: 300" |
@@ -23,9 +23,12 @@ with a ready message, into the customer's own WhatsApp chat. All three are made 
 | Sun and shade | Three plans of 21 December, solar access, shaded panels, generation month by month*, design checks |
 | Annual shade analysis | The chart of the year and what shades when |
 | Electrical layout | Only when the plan has one |
-| Notes and approval | What the customer arranges, checks that found no room before, two boxes to sign, or the approval as it was given |
+| Notes and approval | Notes and what the customer arranges (a heading only over something), checks that found no room before, two boxes to sign, or the approval as it was given |
 
 - **Nothing of a draft or of a measurement still to come is in it** (27 Dec: "We make the design after measuring"). What is not measured stays with the team.
+- **The line on the shade** (`R.clientLine`, one for the document, the message, the video and the customer page): "Shadow-free all year, 9 am to 3 pm", or what throws it, when, and what it takes: "Up to 4 of 8 panels partly shaded by the right neighbour,
+  9 am to 10:40 am, late October to early March. 7% of the year's units, already counted". Two causes are named when the second takes a third of the first or more; `short` is the same for one line (the video, the page). Before the annual analysis is there it says
+  the days. The share is `R.lossOf`: the one number of the Sun tab, the Generation sheet and the document.
 - **Pictures never follow the screen**: drawn clean, at a size of their own, by the sun of 21 December (noon; the sun page 9, 12 and 3), from angles the app works out (`VW.best`, `CAM.frame`). Two documents of
   one plan have the same pictures: a finger test builds it twice. The light is gathered over up to 32 frames a picture, fewer on a slow phone.
 - **Rendered once**: `docKey` is the fingerprint of all that goes in; the pages are kept on the phone until something changes. The PDF is written by a small writer of our own (one JPEG a page).

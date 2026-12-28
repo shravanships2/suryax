@@ -13,26 +13,34 @@ tables on the roof where they generate the most, checks every civil block and ev
 
 ### The layout has no commands (Solar tab)
 
-- **The app lays out by itself**, again after every change of the roof, the size, the panel, the structure or the orientation. No button Auto layout.
+- **The app lays out by itself**, again after every change of the roof, the size, the panel, the structure or the orientation. No button Auto layout. Tables that no longer fit are laid out at once. After any other
+  change of the roof, of what stands on it or round it, the layout is worked out again behind the plan (`betterSoon`, `betterNow` in `app.js`) and taken when it has more panels or 0.5% more units a year, with one line: "Layout updated: 9 panels, 3
+  more". So a wrong number put right brings the panels back. Not under an open sheet or a finger, not where a table is locked, and a plan that is only opened stays as it was sent.
 - **What a person moves or types is kept**: that table is **locked** (`t.locked` 'pos': its place; 'set': its own column height, civil block, legs or empty
   slots) and the others are laid out round it. The Layout cell says Auto, Selected or Manual; **Optimise** shows only when moving the locked tables back would
   gain 10 units a year or more, or a table that does not fit would fit.
 - **What a person does to the tables sets the size** (`SO.sizeFromTables`): add, copy, delete, another size, a panel off or on.
 - **Layout options**: the ways to make this size, each with its plan, panels shaded, units a year* and the difference. **Size comparison**: 2 to 10 kW and
-  Maximum on this roof. **Sizes that fit**: every table of 4 to 20 panels with its margin, or the reason it does not fit.
-- A size that does not fit whole is laid out as far as it goes, and the cell says "10 of 11 panels placed".
+  Maximum on this roof, which is never under a size that stands whole. **Sizes that fit**: every table of 4 to 20 panels with its margin, or the reason it does not fit, on the empty roof or beside the tables placed.
+- A size that does not fit whole, along any wall, is laid out as far as it goes, and the cell says "10 of 11 panels placed". Where the tables do not run along the wall nearest the south it says where they look: "faces 250° WSW".
 
 ### How Auto layout decides (`engine/layout.js`)
 
-1. **The best place is the one with the most units a year**: the year's light on the strings of cells of every panel, with tilt and facing, less a small amount
+1. **Which way the tables run** (7.0.0): along the wall nearest the south. **A size that comes short there is laid out along the other walls, then true south, and what is still missing is looked for in any of these ways** (`otherWays`;
+   none that looks more than 112° from the south, `TURN`): only then is it said that it does not fit. A table that looks west makes about 5% less than one that looks south; a table that is not there makes nothing. Of 80 row houses 8 came short of
+   5 kW before and 2 do now (each 8 of 9 panels); Maximum on 20 of them went from 314 to 358 panels. Where the size stands but in much shade the other walls are tried with the option that won, and taken for 3% more units a year (`GAIN`): 4 of 120 houses, up to
+   8% more. True south chosen by a person stays. `out.turned` carries it to the Layout cell. `test/ways700.test.js`.
+2. **The best place is the one with the most units a year**: the year's light on the strings of cells of every panel, with tilt and facing, less a small amount
    for each panel in shade on the check day (`DEC`, `DEC_MOST`): 21 December, and south of the tropic 21 June too (`RP.cities.south`, `roofs-cities.md`). The customer's old panels count too: a place that shades them is worth less.
-2. Up to six ways to make the size (`K.options`: fewest empty slots, fewest tables, fewest sets) are laid out, each moved to its best place, and compared. An
+3. Up to six ways to make the size (`K.options`: fewest empty slots, fewest tables, fewest sets) are laid out, each moved to its best place, and compared. An
    empty slot costs 5% of a panel's year. Options within 0.5% are equal: then no shade first, then fewest empty slots, then fewest tables.
-3. The search goes over a grid of 100 to 200 mm and then every 50 round the best places; `refine` moves each table in turn. A table that would hang over an edge
-   or stand too near a tank is never placed by the app.
-4. **The last step** (`clearDays`, 7.0.0). By the clock the sun stands lowest at 9 am in the first weeks of January and at 3 pm in the first of December, not on 21 December (sun and clock differ by up to 16 minutes over the year). So one layout in ten that
+4. The search goes over a grid of 100 to 200 mm and then every 50 round the best places; `refine` moves each table in turn. A table that would hang over an edge
+   or stand too near a tank is never placed by the app. Where a table can stand at all is asked once for a layout (`maps`): a layout takes half the time of build 217.
+5. **The last two steps.** (`clearDays`, 7.0.0). By the clock the sun stands lowest at 9 am in the first weeks of January and at 3 pm in the first of December, not on 21 December (sun and clock differ by up to 16 minutes over the year). So one layout in ten that
    was clear on the check day read "1 panel shaded, 12 December to 28 January", for ten minutes a day. A table with such a panel goes to the nearest place, a metre at the most, where no panel of ours is in shade on any day, for the same units a year (0.1%);
    where there is none, its empty slot goes to that panel. `test/arrester700.test.js` holds it on five roofs in five cities.
+   Then **room beside the civil blocks** (`roomier`): a table with a block nearer than 50 mm to a wall or a thing goes a little aside, 100 mm at the most, where that costs no shade on 21 December and no units (0.1%). Of 59 row houses 9 had a
+   block nearer than 20 mm, some at 0; now 1.
 
 Steel is not weighed ("we don't need to worry more about that for now", 22 Dec).
 
@@ -60,7 +68,8 @@ Steel is not weighed ("we don't need to worry more about that for now", 22 Dec).
 ### Does it fit (`engine/solar.js`, `checkKit`)
 
 Every civil block on the slab and inside the walls (a roof edge without a parapet too); on no tank, duct opening, keep-out area, chajja; things under the table 150 mm under the lowest
-steel (`clearance`); a wall is passed over only with that clearance, else the panels keep 300 from it (`wallGap`); a block nearer than 20 to a tank or its pipe is a warning (`tankGap`); a
+steel (`clearance`); a wall is passed over only with that clearance, else the panels keep 300 from it (`wallGap`); a block nearer than 20 to a tank or its pipe is a warning (`tankGap`); one nearer than 20
+to a wall, a headroom or a solar water heater is one where the table cannot be shifted either ("Clearance 10 mm at the staircase headroom": a tape is off by that much; `roomOf`, `shiftable`); a
 rainwater outlet keeps 300 free; an overhead line its clearance by voltage (`PL.LINES`, the regulation named there). An overhang past the house is never placed by the app and always said in mm.
 `SO.raiseToFit` finds the least column extension that would make a table fit.
 **What the customer already has from the sun stays in the sun** (7.0.0): no table of the app's stands over a solar water heater (`fit.sunless`), and one that would shade it from 9 to 3 on 21 December counts as a
@@ -86,8 +95,8 @@ over 72 random sites, about 25 units a year on 5 kW). In a plan made before 7.0.
 |---|---|
 | The kit's geometry, sets, joined tables, parts | `www/js/engine/kit.js` (`geom`, `members`, `sizeOf`, `tablesOf`, `options`, `bom`) |
 | Structure types, names, texts, checks | `www/js/engine/types.js`; the steel sections `profiles.js` |
-| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `lock`, `sizeFromTables`, `carried`, `heaters`, `darkOf`, `doors`, `shuts`) |
-| Auto layout, best place, options | `www/js/engine/layout.js` (`place`, `placeKit`, `search`, `refine`, `yearOf`, `best`, `spot`, `fitsHere`) |
+| A table on its roof, its fit, its lock, the size, a heater's sun | `www/js/engine/solar.js` (`build`, `shape`, `checkKit`, `lock`, `sizeFromTables`, `carried`, `heaters`, `darkOf`, `doors`, `shuts`, `roomOf`, `shiftable`) |
+| Auto layout, best place, options | `www/js/engine/layout.js` (`place`, `otherWays`, `placeKit`, `search`, `refine`, `clearDays`, `roomier`, `yearOf`, `best`, `spot`, `fitsHere`) |
 | The Solar tab, the table's card, the sheets | `www/js/solarui.js` (`RP.solarui`) |
 | Structure types, column spacing in the settings | `www/js/structui.js`, its drawings `structart.js` |
 | The steel on the roof | `www/js/look/steel.js`, `scene.js` (`look-3d.md`) |
