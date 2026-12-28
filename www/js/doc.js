@@ -653,11 +653,24 @@
       text(ctx, t, q[0], q[1], { px: 17, c: C.ink3, al: 'center', bl: 'middle', halo: true });
     }
   }
+  /* 7.0.0 (the fourth improvement round): the diagonal of a slanted roof as it was taped, from the front left corner to the rear right one: the line under the objects, its length where nothing stands on it */
+  function diagonal(ctx, T, M, items) {
+    if (!M.diag) return () => {};
+    const a = T.P(M.diag.a), b = T.P(M.diag.b), len = Math.hypot(b[0] - a[0], b[1] - a[1]), t = 'Diagonal ' + mm(M.diag.len), boxes = items.map((w) => G.bbox(w.poly.map(T.P)));
+    ctx.font = font(600, 19);
+    const ux = Math.abs(b[0] - a[0]) / len, uy = Math.abs(b[1] - a[1]) / len, hw = ctx.measureText(t).width / 2 + 6, hx = ux * hw + uy * 13, hy = uy * hw + ux * 13, at = (k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k];
+    const q = [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.18, 0.82].filter((k) => Math.min(k, 1 - k) * len > hw + 10).map(at).find((c) => !boxes.some((r) => c[0] + hx > r[0] && c[0] - hx < r[2] && c[1] + hy > r[1] && c[1] - hy < r[3])) || at(0.5);
+    const d = [(b[0] - a[0]) / len, (b[1] - a[1]) / len];
+    ctx.save(); ctx.strokeStyle = C.ink3; ctx.lineWidth = 1.5; ctx.setLineDash([12, 6, 2, 6]); seg(ctx, a, [q[0] - d[0] * hw, q[1] - d[1] * hw]); seg(ctx, b, [q[0] + d[0] * hw, q[1] + d[1] * hw]); ctx.restore();
+    let r = Math.atan2(b[1] - a[1], b[0] - a[0]); if (r > Math.PI / 2 + 0.01) r -= Math.PI; else if (r < -Math.PI / 2 + 0.01) r += Math.PI;
+    return () => { ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(r); text(ctx, t, 0, 1, { px: 19, w: 600, c: C.ink, al: 'center', bl: 'middle', halo: true }); ctx.restore(); };
+  }
   function roofDims(ctx, x) {
     const { res, S } = x, W = res.W, H = W.house, box = { x: MX, y: TOP, w: PW - 2 * MX, h: 900 };
     // 6.3.2: existing panels on our roof are listed with what stands on it
     const theirs = res.tables.filter((g) => !g.ours && W.by.get(g.on) && W.by.get(g.on).own).map((g) => ({ id: g.id, poly: g.foot, c: G.centroid(g.foot), parent: g.on === H.id ? null : g.on, label: g.name, g }));
     const late = [], T = roofPlan(ctx, W, box, { res, late }), M = PL.measured(H), items = W.list.filter((w) => onRoof(W, w)).concat(theirs).slice(0, 14);
+    late.push(diagonal(ctx, T, M, items));
     items.forEach((w) => (w.g ? shape(ctx, w.poly.map(T.P), { fill: '#E3E9F0', stroke: '#4E6276', lw: 2, dash: [9, 5] }) : drawBlock(ctx, T, w, {})));
     for (const f of late) f();
     const at = placeTags(T, items, 15);

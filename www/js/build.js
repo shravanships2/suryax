@@ -256,8 +256,10 @@
       if (x.what === 'facing') add('House facing', (b, run) => RP.adding.facing(run), RP.adding.DEGREES);
       else if (!w) continue;
       else if (x.what === 'walls') {
-        const miss = w.b.pts.map((_, i) => i).filter((i) => !(w.b.m && w.b.m['e' + i]));
-        if (PL.isRect(w.b.pts)) { for (const i of [0, 1]) if (miss.includes(i) || miss.includes(i + 2)) add(PL.sizeOf(w, i), (b, run) => typeSide(b, i, null, run)); }
+        const o = PL.wallsOpen(w), miss = (o && o.walls) || [];
+        // (an L and a slanted roof by the numbers they were asked by)
+        if (o && o.parts) for (const i of o.parts) add(PL.PARTS[PL.partsOf(w.b).k][i][2] + ' of the roof', (b, run) => RP.adding.partPad(i, run));
+        else if (PL.isRect(w.b.pts)) { for (const i of [0, 1]) if (miss.includes(i) || miss.includes(i + 2)) add(PL.sizeOf(w, i), (b, run) => typeSide(b, i, null, run)); }
         else for (const i of miss) add(Wall(w, i) + ' of ' + PL.theName(w.label), (b, run) => RP.edit.typeEdge(b, i, run));
       } else if (x.what === 'size') {
         const m = w.b.m || {};
@@ -1263,7 +1265,7 @@
      refused there); 6.11: what stands on it keeps its distances from its walls */
   function sized(w, x, p, i, v) {
     const old = x.pts.map((q) => q.slice()), held = (w.kind === 'part' || w.k.slab) && x.along != null ? alongHeld(w, x) : PL.heldBy(A.state.res.W, w);
-    x.pts = PL.edgeLenPts(x.pts, i, v);
+    PL.wallTo(x, i, v);
     if (w.k.room) PL.followWalls(p, x.id, old);
     if (held.length) PL.holdTo(p, A.S, x.id, held);
   }

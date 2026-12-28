@@ -141,11 +141,11 @@
     }
     const line = RP.report.roofText(p, A.S, st.res), type = PL.roofOf(H.b), city = RP.cities.of(p, A.S), own = RP.cities.home(A.S);   // own: a plan made before 7.0.0 is counted for the company's own city
     const nums = numbers();
-    t.appendChild(h('div', { class: 'ad-s' + (nums.length > 4 ? ' many' : ''), data: { row: 'roof' } }, nums.map((x) => h('button', { class: x.usual ? 'usual' : '', data: { strip: x.key }, onclick: () => runRoof(x.key, true) }, h('small', { text: x.label }), h('b', { class: 'num', text: x.value })))));
+    t.appendChild(h('div', { class: 'ad-s' + (nums.length > 6 ? ' many four' : nums.length > 4 ? ' many' : ''), data: { row: 'roof' } }, nums.map((x) => h('button', { class: x.usual ? 'usual' : '', data: { strip: x.key }, onclick: () => runRoof(x.key, true) }, h('small', { text: x.label }), h('b', { class: 'num', text: x.value })))));
     if (line) t.appendChild(h('div', { class: 'nt gold ad-n', data: { note: 'roof' } }, h('span', { text: line })));
     t.appendChild(h('div', { class: 'cards', data: { row: 'roofmore' } },
       cell('Roof used', USED.find((x) => x[0] === usedOf(p))[1], usedSheet, '', 'used'), cell('Roof type', PL.ROOFS[type].label, () => typeSheet(), '', 'type'),
-      pitched(H.b) ? cell('Slopes', slopeWord(H), () => AD.slopes(H), '', 'slopes') : cell('Shape', shapeWord(H.b.pts), shapeSheet, '', 'shape'), cell('Floors', floorsWord(H.b.floors || 1), floorsSheet, '', 'floors'),
+      pitched(H.b) ? cell('Slopes', slopeWord(H), () => AD.slopes(H), '', 'slopes') : cell('Shape', shapeWord(H.b), shapeSheet, '', 'shape'), cell('Floors', floorsWord(H.b.floors || 1), floorsSheet, '', 'floors'),
       p.scope === 'roof' && H.cont ? cell('Roof continues', H.cont.map((c, i) => (c ? cap(sideWord(i, H.poly.length)) : '')).filter(Boolean).join(', '), () => ask('cont'), '', 'cont') : null,
       cell('City', city ? city.name : p.site.city || (own || {}).name || 'Not set', () => AD.citySheet(), city || (own && (!p.site.city || (RP.cities.match(p.site.city, A.S) || {}).id === own.id)) ? '' : 'ask1', 'city'),
       cell('Floor height', mm(A.floorH()), () => B().floorHeight(), '', 'floorh'),
@@ -154,7 +154,7 @@
   }
   const ask = (k) => { st.ask = k; A.redraw(); if (k === 'cont') look(2); };
   const floorsWord = (n) => (n === 1 ? 'G' : 'G+' + (n - 1));
-  const shapeWord = (pts) => (PL.isRect(pts) ? 'Rectangle' : pts.length === 4 ? 'Slanted' : pts.length === 6 ? 'L-shaped' : pts.length + ' walls');
+  const shapeWord = (b) => { const N = parts(b); return N ? (N.k === 'l' ? 'L-shaped' : 'Slanted') : b.pts.length === 4 ? 'Rectangle' : b.pts.length + ' walls'; };
   function setUsed(k, quiet) {
     A.change((p) => {
       p.used = k;
@@ -195,14 +195,16 @@
   }
 
   /* the numbers of the roof: the four of a rectangle; its outline by more numbers where it is an L or slanted */
+  // 7.0.0 (the fourth improvement round: the four numbers of an L stood nowhere once they were typed, "Outline, 6 walls", and one wrong one meant all four again): an L and a slanted roof by the numbers they are
+  // made of (PL.partsOf)
+  const parts = PL.partsOf, HOW = { l: ['wall to wall', 'front to rear', 'Along the front', 'Front to rear'], quad: ['corner to corner', 'corner to corner', 'corner to corner', 'corner to corner', 'Front left corner to rear right corner'] };
   function numbers() {
     const p = plan(), H = house(), b = H.b, m = b.m || {}, pts = G.ccw(b.pts), n = pts.length, part = p.scope === 'roof', f = p.site.faces, len = (i) => G.edge(pts, i).len;
     const side = (i, key, label, name) => ({ key, label, name, i, value: mm(len(i)), usual: !m['e' + i], now: Math.round(len(i)) });
-    const out = [];
-    if (n === 4) {
-      out.push(side(0, 'l', 'Front', part ? 'Front of the area in use' : 'Front of the roof'), side(1, 'w', PL.isRect(pts) ? 'Side' : 'Right', PL.isRect(pts) ? 'Front to rear' : 'Right side'));
-      if (!PL.isRect(pts)) out.push(side(2, 's2', 'Rear', 'Rear side'), side(3, 's3', 'Left', 'Left side'));
-    } else out.push({ key: 'shape', label: 'Outline', name: 'Outline', value: n + ' walls', now: null });
+    const out = [], N = parts(b);
+    if (N) N.v.forEach((v, i) => { const [key, label, name] = PL.PARTS[N.k][i]; out.push({ key, label, name, num: i, value: mm(v), usual: !N.t[i], now: v }); });
+    else if (n === 4) out.push(side(0, 'l', 'Front', part ? 'Front of the area in use' : 'Front of the roof'), side(1, 'w', 'Side', 'Front to rear'));
+    else out.push({ key: 'shape', label: 'Outline', name: 'Outline', value: n + ' walls', now: null });
     if (pitched(b)) { const P = PL.pitchOf(H, world()); out.push({ key: 'rise', label: 'Ridge', name: 'Ridge height', value: P ? mm(P.rise) : '...', usual: !(b.pitch && b.pitch.rise), now: P && P.rise }); }
     else out.push({ key: 'par', label: 'Parapet', name: 'Parapet height', value: H.par && !H.par.same ? 'Per wall' : b.par ? mm(b.par.h) : m.par ? 'None' : mm(A.S.parapetH), usual: !m.par, now: b.par ? b.par.h : m.par ? 0 : A.S.parapetH });
     out.push({ key: 'faces', label: 'Facing', name: 'House facing', value: f == null ? '...' : Math.round(f) + '\u00b0', usual: f == null || p.site.facesHow === 'chip', now: f == null ? null : Math.round(f) });
@@ -221,11 +223,12 @@
       const run = alone ? null : { at: at + 1, of: list.length, name: '', next: nx ? nx.label : null, peek: nx ? { name: nx.name, next: (list[at + 2] || {}).label || null, keys: nx.key === 'faces' ? DEGREES : null } : null, then, skip: () => step(at + 1), stop: () => { over = true; A.redraw(); } };
       const strip = () => numbers().map((y, k) => ({ key: y.key, label: y.label, value: y.value, usual: y.usual, on: k === at, go: () => step(k) }));
       const len = (i) => ({ dim: () => B().dims.side(house(), i), min: 500, max: 300000, usual: [2000, 40000], usualName: 'a side of the roof', value: x.now, onDone: (v) => { setLen(i, v); then(); } });
-      const o = x.i != null ? Object.assign(len(x.i), { title: x.name, hint: (usedOf(plan()) === 'whole' ? '' : 'Area in use, ') + (H.par ? (usedOf(plan()) === 'whole' ? 'Inside the parapet, wall to wall' : 'inside the parapet') : usedOf(plan()) === 'whole' ? 'Edge to edge' : 'to the edge of the roof') }) :
+      const o = x.num != null ? partOpts(x.num, then) :
+        x.i != null ? Object.assign(len(x.i), { title: x.name, hint: (usedOf(plan()) === 'whole' ? '' : 'Area in use, ') + (H.par ? (usedOf(plan()) === 'whole' ? 'Inside the parapet, wall to wall' : 'inside the parapet') : usedOf(plan()) === 'whole' ? 'Edge to edge' : 'to the edge of the roof') }) :
         x.key === 'par' ? { title: x.name, hint: 'Roof surface to its top. 0: no parapet', value: x.now, min: 0, max: 3000, usual: [0, 1800], usualName: 'a parapet height', dim: () => parDim(), onDone: (v) => { setPar(v); then(); } } :
         x.key === 'rise' ? { dim: () => B().dims.ridge(house()), title: x.name, hint: 'Top of the walls to the ridge', value: x.now, min: 50, max: 8000, onDone: (v) => { B().setBlock(H.id, (y) => { y.pitch = Object.assign({}, y.pitch, { rise: v }); }, { keepPanels: true }); then(); } } :
         facesPad(then, step, at, () => { over = false; });
-      if (x.key === 'l' && !alone) o.link = shapeLink;
+      if (at === 0 && !alone) o.link = shapeLink;
       // 7.0.0 (the first improvement round): one side with a railing or without an edge is set from here; it stood on the card of the house only. The height of the other walls is asked after it
       if (x.key === 'par') o.link = () => ({ text: '', label: 'Per wall \u203a', run: (api) => { B().roofEdge(house(), () => { over = false; const m = house().b.m || {}; if (alone) A.redraw(); else RP.ui.later(() => open(m.par ? at + 1 : at), 60); }); setTimeout(() => api.close(), 0); } });
       pad(Object.assign({ run, strip, known: !x.usual }, o));
@@ -234,10 +237,35 @@
     open(start);
   }
   // another shape: at the first number of the outline, whatever its shape is now
-  const shapeLink = () => ({ text: '', label: shapeWord(house().b.pts) + ' \u203a', run: (api) => { shapeSheet(); setTimeout(() => api.close(), 0); } });
+  const shapeLink = () => ({ text: '', label: shapeWord(house().b) + ' \u203a', run: (api) => { shapeSheet(); setTimeout(() => api.close(), 0); } });
   AD.runRoof = runRoof;
   function parDim() { const H = house(), v = G.ccw(H.poly)[0], c = CAM.state().pos, q = H.poly.reduce((a, x) => (Math.hypot(x[0] - c[0] * 1000, x[1] + c[2] * 1000) < Math.hypot(a[0] - c[0] * 1000, a[1] + c[2] * 1000) ? x : a), v), hh = (H.par && H.par.h) || A.S.parapetH; return { a: [q[0], q[1], H.top], b: [q[0], q[1], H.top + hh], frame: H.poly.map((x) => [x[0], x[1], H.top]) }; }
   function setLen(i, v) { B().setBlock(house().id, (x, p) => { const old = x.pts.map((q) => q.slice()), rect = PL.isRect(x.pts); x.pts = PL.edgeLenPts(x.pts, i, v); x.m = Object.assign({}, x.m, { ['e' + i]: 1 }, rect ? { ['e' + (i + 2) % 4]: 1 } : {}); PL.followWalls(p, x.id, old); }, first() ? { keepPanels: true } : undefined); }
+  /* one of the numbers of an L or of a slanted roof put right: the others stay as they were typed */
+  function partOpts(i, then) {
+    const N = parts(house().b), now = N.v[i], how = HOW[N.k][i];
+    return { title: PL.PARTS[N.k][i][2], hint: i < (N.k === 'l' ? 2 : 4) ? inside(how) : how, dim: () => partDim(i), min: 200, max: 300000, usual: [1000, 40000], usualName: 'a side of the roof', value: now,
+      check: (v) => (v == null || !isFinite(v) || v === now ? '' : RP.shapefit.withNumber(G.ccw(house().b.pts), parts(house().b), i, v).why || ''), onDone: (v) => { setPart(i, v); then(); } };
+  }
+  AD.partPad = (i, run) => pad(Object.assign({ run: run && run.then ? run : null, known: !!parts(house().b).t[i] }, partOpts(i, () => { if (run && run.then) RP.ui.later(run.then, 120); })));
+  function setPart(i, v) {
+    B().setBlock(house().id, (x, p) => {
+      const old = G.ccw(x.pts).map((q) => q.slice()), N = parts(x), r = RP.shapefit.withNumber(old, N, i, v);
+      if (!r.pts) return;
+      const t = N.t.slice(); t[i] = 1; x.pts = r.pts; x.nums = Object.assign({ k: N.k, v: r.v, t }, N.k === 'l' ? { c: N.c } : {}); x.m = Object.assign({}, x.m, PL.partMarks(x.nums, x.pts.length)); PL.followWalls(p, x.id, old);
+    }, first() ? { keepPanels: true } : undefined);
+  }
+  // where each of them lies on the model
+  function partDim(i) {
+    const H = house(), N = parts(H.b), q = G.ccw(H.b.pts), z = H.top + (H.par ? H.par.h : 0) + 40, frame = H.poly.map((x) => [x[0], x[1], H.top]);
+    if (N.k === 'l') return lSpan(N.v, N.c, ['l', 'w', 'cl', 'cw'][i]);
+    const a = q[i < 4 ? i : 0], b = q[i < 4 ? (i + 1) % 4 : 2]; return { a: [a[0], a[1], z], b: [b[0], b[1], z], frame };
+  }
+  function lSpan(v, corner, key) {
+    const H = house(), [x0, y0, x1, y1] = G.bbox(H.b.pts), z = H.top + (H.par ? H.par.h : 0) + 40, rx = corner === 1 || corner === 2, fr = corner < 2, xi = rx ? x1 - v[2] : x0 + v[2], yi = fr ? y0 + v[3] : y1 - v[3];
+    const [a, b] = key === 'l' ? [[x0, fr ? y1 : y0], [x1, fr ? y1 : y0]] : key === 'w' ? [[rx ? x0 : x1, y0], [rx ? x0 : x1, y1]] : key === 'cl' ? [[xi, yi], [rx ? x1 : x0, yi]] : [[xi, yi], [xi, fr ? y0 : y1]];
+    return { a: a.concat(z), b: b.concat(z), frame: H.poly.map((q) => [q[0], q[1], H.top]) };
+  }
   function setPar(v) { B().setBlock(house().id, (x) => { const none = ((x.par && x.par.hs) || []).map((q) => (q === 0 ? 0 : null)), rail = x.par && (x.par.ks || []).some((q) => q === 'rail'); if (!v && !rail) x.par = null; else { x.par = Object.assign({ t: A.S.parapetT }, x.par || {}, { h: v }); if (v && none.some((q) => q === 0)) x.par.hs = none; else delete x.par.hs; } x.m = Object.assign({}, x.m, { par: 1 }); }, first() ? { keepPanels: true } : undefined); }
   const DEGREES = (AD.DEGREES = { kind: 'int', unit: '\u00b0', fn: { label: 'Compass', icon: 'compass' } });
   // the facing as one of the numbers still to be measured
@@ -259,9 +287,9 @@
 
   /* the outline by its numbers (the brief: L-shaped and slanted plots), or drawn wall by wall */
   function shapeSheet() {
-    const H = house(), word = shapeWord(H.b.pts), art = (out, taped, more) => '<svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><path class="o" d="' + out + 'z"/>' + (more || '') + '<path class="m" d="' + taped + '"/></svg>';
+    const H = house(), word = shapeWord(H.b), art = (out, taped, more) => '<svg width="46" height="38" viewBox="0 0 46 38" aria-hidden="true"><path class="o" d="' + out + 'z"/>' + (more || '') + '<path class="m" d="' + taped + '"/></svg>';
     pick({ title: 'Roof shape', options: [
-      { label: 'Rectangle', sub: 'Front and side', value: 'rect', on: PL.isRect(H.b.pts), art: art('M6 5h34v28H6', 'M6 33h34V5') },
+      { label: 'Rectangle', sub: 'Front and side', value: 'rect', on: word === 'Rectangle', art: art('M6 5h34v28H6', 'M6 33h34V5') },
       { label: 'L-shaped', sub: 'Front, side and the missing corner', value: 'l', on: word === 'L-shaped', art: art('M6 5h34v16H27v12H6', 'M6 33V5h34M27 33V21h13') },
       { label: 'Slanted', sub: 'Four sides and one diagonal', value: 'quad', on: word === 'Slanted', art: art('M9 7l29-3 3 24-36 5', 'M9 7l29-3 3 24-36 5z', '<path class="d" d="M9 7l32 21"/>') },
       { label: 'Any outline', sub: 'Drawn wall by wall with its lengths', value: 'draw', on: /walls$/.test(word), art: art('M5 8h15V4h21v17h-8v12H12V24H5', 'M5 8h15V4h21v17h-8v12H12V24H5z') }], onPick: (v) => {
@@ -272,8 +300,8 @@
     } });
     const after = () => { if (first()) setTimeout(() => runRoof('l'), 60); };
   }
-  function shape(pts, m) {
-    B().setBlock(house().id, (x, p) => { const old = x.pts, o = G.bbox(old), q = pts.map((v) => [v[0] + o[0], v[1] + o[1]]); x.pts = G.round(G.ccw(q)); const keep = Object.assign({}, x.m); for (const k of Object.keys(keep)) if (/^e\d$/.test(k)) delete keep[k]; x.m = Object.assign(keep, m); if (x.par) delete x.par.secs; PL.reWall(p, x.id, G.ccw(old)); if (old.length === x.pts.length) PL.followWalls(p, x.id, old); }, first() ? { keepPanels: true } : undefined);
+  function shape(pts, m, nums) {
+    B().setBlock(house().id, (x, p) => { if (nums) x.nums = nums; else delete x.nums; const old = x.pts, o = G.bbox(old), q = pts.map((v) => [v[0] + o[0], v[1] + o[1]]); x.pts = G.round(G.ccw(q)); const keep = Object.assign({}, x.m); for (const k of Object.keys(keep)) if (/^e\d$/.test(k)) delete keep[k]; x.m = Object.assign(keep, m); if (x.par) delete x.par.secs; PL.reWall(p, x.id, G.ccw(old)); if (old.length === x.pts.length) PL.followWalls(p, x.id, old); }, first() ? { keepPanels: true } : undefined);
   }
   function cornerSheet(done) {
     const pic = (c) => { const P = RP.shapefit.cutCorner(44, 34, 18, 15, c); return '<svg width="58" height="46" viewBox="-3 -3 50 40"><path d="M' + [[[18, 0], [44, 0], [44, 34], [0, 34], [0, 15], [18, 15]], [[0, 0], [26, 0], [26, 15], [44, 15], [44, 34], [0, 34]], [[0, 0], [44, 0], [44, 19], [26, 19], [26, 34], [0, 34]], [[0, 0], [44, 0], [44, 34], [18, 34], [18, 19], [0, 19]]][c].map((q) => q[0] + ' ' + (34 - q[1])).join('L') + 'Z" fill="#E4DFD6" stroke="#8A8F98" stroke-width="1.6"/></svg>' + (P ? '' : ''); };
@@ -299,15 +327,13 @@
   function lRun(l, w, corner) {
     const cut = [Math.round(l / 30) * 10, Math.round(w / 30) * 10], v = [['l', 'Front', 'Whole front', l, inside('wall to wall')], ['w', 'Side', 'Whole side', w, inside('front to rear')], ['cl', 'Cut front', 'Missing corner along the front', cut[0], 'Along the front'], ['cw', 'Cut side', 'Missing corner along the side', cut[1], 'Front to rear']].map(([key, label, name, val, hint]) => ({ key, label, name, v: val, hint, dim: () => span(key) }));
     // where each number lies: the whole front and side, the two walls of the missing corner
-    const span = (key) => { const H = house(), [x0, y0, x1, y1] = G.bbox(H.b.pts), z = H.top + (H.par ? H.par.h : 0) + 40, cl = v[2].v, cw = v[3].v, rx = corner === 1 || corner === 2, fr = corner < 2, xi = rx ? x1 - cl : x0 + cl, yi = fr ? y0 + cw : y1 - cw;
-      const [a, b] = key === 'l' ? [[x0, fr ? y1 : y0], [x1, fr ? y1 : y0]] : key === 'w' ? [[rx ? x0 : x1, y0], [rx ? x0 : x1, y1]] : key === 'cl' ? [[xi, yi], [rx ? x1 : x0, yi]] : [[xi, yi], [xi, fr ? y0 : y1]];
-      return { a: a.concat(z), b: b.concat(z), frame: H.poly.map((q) => [q[0], q[1], H.top]) }; };
-    const draw = (keep) => { const r = RP.shapefit.cutCorner(v[0].v, v[1].v, v[2].v, v[3].v, corner); if (keep && r.pts) shape(r.pts, v.every((x) => x.typed) ? { e0: 1, e1: 1, e2: 1, e3: 1, e4: 1, e5: 1 } : {}); return r.why; };
+    const span = (key) => lSpan(v.map((x) => x.v), corner, key);
+    const draw = (keep) => { const r = RP.shapefit.cutCorner(v[0].v, v[1].v, v[2].v, v[3].v, corner); if (keep && r.pts) { const N = { k: 'l', c: corner, v: v.map((x) => x.v), t: v.map((x) => (x.typed ? 1 : 0)) }; shape(r.pts, PL.partMarks(N, 6), N); } return r.why; };
     draw(true); shapeRun(v, draw, last4, 'L-shaped');
   }
   function quadRun(l, w) {
     const v = [['f', 'Front', 'Front side', l], ['r', 'Right', 'Right side', w], ['b', 'Rear', 'Rear side', l], ['e', 'Left', 'Left side', w], ['d', 'Diagonal', 'Diagonal, front left to rear right', Math.round(Math.hypot(l, w))]].map(([key, label, name, val], i) => ({ key, label, name, v: val, hint: i < 4 ? inside('corner to corner') : 'Front left corner to rear right corner', dim: () => { const H = house(), q = G.ccw(H.b.pts), a = q[i < 4 ? i : 0], b = q[i < 4 ? (i + 1) % 4 : 2]; return { a: [a[0], a[1], H.top + 40], b: [b[0], b[1], H.top + 40], frame: q.map((x) => [x[0], x[1], H.top]) }; } }));
-    const draw = (keep) => { const S = RP.shapefit, d = v[4].typed ? v[4].v : S.squareDiag(v[0].v, v[1].v, v[2].v, v[3].v), r = d ? S.slanted(v[0].v, v[1].v, v[2].v, v[3].v, d) : { why: 'The four sides do not close' }; if (r.pts && !v[4].typed) v[4].v = d; if (keep && r.pts) shape(r.pts, v.every((x) => x.typed) ? { e0: 1, e1: 1, e2: 1, e3: 1 } : {}); return v[4].typed || !d ? r.why : ''; };
+    const draw = (keep) => { const S = RP.shapefit, d = v[4].typed ? v[4].v : S.squareDiag(v[0].v, v[1].v, v[2].v, v[3].v), r = d ? S.slanted(v[0].v, v[1].v, v[2].v, v[3].v, d) : { why: 'The four sides do not close' }; if (r.pts && !v[4].typed) v[4].v = d; if (keep && r.pts) { const N = { k: 'quad', v: v.map((x) => x.v), t: v.map((x) => (x.typed ? 1 : 0)) }; shape(r.pts, PL.partMarks(N, 4), N); } return v[4].typed || !d ? r.why : ''; };
     draw(true); shapeRun(v, draw, last4, 'Slanted');
   }
   /* the rows of a sloping roof on the card of its building, in the place of its parapet: which way it falls, the ridge, the eaves */

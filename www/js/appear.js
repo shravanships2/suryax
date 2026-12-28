@@ -33,11 +33,12 @@
     if (!W || !has(w)) return null;
     const R = rootOf(w, W), L = LS.of(w, W), r = LS.readyOf(R, W), c = colours(R, W), fl = LS.floor(L.floor || plainFloor(w));
     const name = r && r.id !== 'standard' ? r.name : wallName(R, L.wall);
-    const cell = K.cell('Colours and finishes', h('span', { class: 'ap-line' }, K.lnOf(name, fl.name), h('span', { class: 'ap-dots' }, [c.wall, c.edge, fl.swatch].map((x) => h('i', { style: { background: x } })))), () => AP.open(w.id), 'wide');
+    // (the fourth improvement round: a room under a metal sheet roof was "Cement tiles": a covered roof has no floor of its own)
+    const own = slab(w), cell = K.cell('Colours and finishes', h('span', { class: 'ap-line' }, K.lnOf(name, own ? fl.name : PL.ROOFS[PL.roofOf(w.b)].name), h('span', { class: 'ap-dots' }, (own ? [c.wall, c.edge, fl.swatch] : [c.wall, c.edge]).map((x) => h('i', { style: { background: x } })))), () => AP.open(w.id), 'wide');
     cell.dataset.row = 'appear';
     return cell;
   };
-  const plainFloor = (w) => (w.kind === 'mumty' ? 'plain' : 'tiles');
+  const plainFloor = (w) => (w.kind === 'mumty' ? 'plain' : 'tiles'), slab = (w) => !PL.ROOFS[PL.roofOf(w.b)].pitched;
   const wallName = (R, id) => (id || R.own ? LS.wall(id || 'cream').name : NEXT.name);
   // a neighbour without a look of its own: cool grey plaster (look/palette.js, NEXT); the light trim that goes with a wall
   const NEXT = { id: 'cream', name: 'Standard grey', swatch: '#A9ACAD' }, TRIM = { id: null, name: 'Light trim', swatch: '#E2DCD2' };
@@ -167,8 +168,8 @@
 
     // the roof floor is that of the block whose card was open: a floor, a room or the stair room may have one of its own
     const sub = w.id !== R.id;
-    box.appendChild(sec('Roof floor' + (sub ? ' · ' + w.label : ''), LS.floor(floor).name, 'floor'));
-    box.appendChild(h('div', { class: 'ap-fl' }, LS.FLOORS.map((f) => choice('floor', f.id, f.id === floor, f.name, [h('span', { class: 'art', html: floorArt(f) }), h('span', { text: f.name })], () => {
+    if (slab(w)) box.appendChild(sec('Roof floor' + (sub ? ' · ' + w.label : ''), LS.floor(floor).name, 'floor'));
+    if (slab(w)) box.appendChild(h('div', { class: 'ap-fl' }, LS.FLOORS.map((f) => choice('floor', f.id, f.id === floor, f.name, [h('span', { class: 'art', html: floorArt(f) }), h('span', { text: f.name })], () => {
       const fn = (b) => LS.set(b, { floor: f.id });
       if (sub) A.change((p) => fn(blockOf(p, w.id)), { keepPanels: true }); else change(fn);
     }))));

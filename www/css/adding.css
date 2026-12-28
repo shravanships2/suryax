@@ -29,6 +29,7 @@
 .ad-s{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;padding:0 12px 8px}
 .ad-s button{min-height:48px;border-radius:13px;background:var(--card);padding:4px 5px;text-align:center;overflow:hidden}
 .ad-s.many{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ad-s.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .ad-s small,.kp-strip small{display:block;font-size:12px;line-height:15px;font-weight:500;color:var(--ink2);white-space:nowrap}
 .ad-s b,.kp-strip b{display:block;font-size:14px;line-height:18px;font-weight:600;white-space:nowrap}
 .ad-s .usual b,.kp-strip .usual b{color:var(--ink3)}
@@ -44,7 +45,9 @@
 .ad-g .tile i.n{position:absolute;right:4px;top:4px;background:var(--tint);color:#fff;border-radius:9px;min-width:18px;height:18px;font-size:12px;line-height:18px;font-weight:700;font-style:normal;text-align:center;padding:0 4px}
 .ad-f{display:flex;gap:8px;padding:9px 12px 0}
 /* the way on stays in view, at the very foot of the tray (-12: the tray's own padding); what is scrolled to comes above it */
-#tray{scroll-padding-bottom:64px}
+#tray{scroll-padding-bottom:64px;scroll-padding-top:52px}
+/* 7.0.0 (the fourth improvement round, twice seen: a long card scrolled down had its name and its X out of sight): the head of a card stays, what is under it goes by */
+.tray .selhead{position:sticky;top:0;z-index:4;background:var(--bg)}
 .ad-f.stick{position:sticky;bottom:-12px;z-index:2;padding-bottom:4px;margin-bottom:-4px;background:linear-gradient(rgba(242,242,247,0),var(--bg) 7px)}
 .ad-f .bt{flex:1;height:46px;font-size:15.5px;padding:0 8px}
 .ad-f .bt.tn{font-size:14px}

@@ -175,6 +175,18 @@
       return { w, pts, suns, low: Math.min(...pts.map((q) => q[2])) };
     });
   }
+  /* 7.0.0 (the fourth improvement round: a dish antenna stood under Table 1, the plan said "Ready to send", and the family would have had no television that evening): each dish antenna on our house as a heater
+     above, with its lines to the satellites of the television services in India, 83.0 to 108.2 degrees east (lyngsat.com, Dec 2026), in place of the hours of the sun. darkOf then gives the lines the glass of a
+     table lies in. Its head is where the 3D view draws it */
+  const TV = [83, 88, 91.5, 95, 108.2];
+  function dishes(W, S) {
+    const L = S.location, r = Math.PI / 180;
+    return W.list.filter((w) => w.own && w.kind === 'dish').map((w) => {
+      const z = w.z0 + Math.min(w.h || 1300, 1000) * 0.72, q = Math.max(250, Math.min(600, (w.b.d || 1000) / 2)) * 0.6;
+      const suns = TV.map((e) => { const d = (e - L.lon) * r, la = L.lat * r, cg = Math.cos(la) * Math.cos(d), el = Math.atan2(cg - 0.15127, Math.sqrt(1 - cg * cg)), az = 180 - Math.atan2(Math.tan(d), Math.sin(la)) / r, v = RP.plan.vecOf(W, az); return { s: [v[0] * Math.cos(el), v[1] * Math.cos(el), Math.sin(el)], h: e, day: 'tv' }; });
+      return { w, pts: [[w.c[0], w.c[1], z], [w.c[0] + q, w.c[1], z], [w.c[0] - q, w.c[1], z], [w.c[0], w.c[1] + q, z], [w.c[0], w.c[1] - q, z]], suns, low: z };
+    });
+  }
   // the glass of one table as one rectangle of its plane: what a shadow of it needs
   function glassOf(ps) {
     const live = (ps || []).filter((p) => !p.skip);
@@ -850,6 +862,6 @@
     return n;
   }
 
-  RP.solar = { theirNew, holdIn, refused, adjoins, wallCost, SHARED, roomOf, endsOf, endName, shiftable, ROOM, TAPE, heaters, glassOf, darkOf, doors, shuts, partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
+  RP.solar = { theirNew, holdIn, refused, adjoins, wallCost, SHARED, roomOf, endsOf, endName, shiftable, ROOM, TAPE, heaters, dishes, glassOf, darkOf, doors, shuts, partsOf, STRUCTURES, MAX_SPAN, CIVIL, UNDER, shape, movedTo, panels, under, glassTop, obstacles, legs, check, kitLegs, checkKit, lowOver, fits, fitText, build, makeTable, sizesOf, panelsWanted, usedSlots, dims, extraOf, raiseToFit, othersOf, syncMode, lock, unlock, carried, panelsOn, sizeFromTables };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.solar;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

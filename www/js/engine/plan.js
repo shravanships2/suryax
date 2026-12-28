@@ -1114,6 +1114,42 @@
     out[i] = a; out[(i + 1) % n] = b;
     return G.round(out);
   }
+  /* 7.0.0 (the fourth improvement round: the rear of a slanted roof was corrected by 82 mm, and the front and the left that had been taped were others, still shown as measured): wall i of the block b at the
+     length L. Four walls that are not square keep their three others and their diagonal, an L the numbers it is made of (RP.shapefit), any other outline is moved along that wall (edgeLenPts); a measured wall
+     whose length changes with it is not measured any more. wallTo writes the outline; wallWhy: why it cannot be, or '' */
+  const numsOf = (b) => { const p = b.pts && b.pts.length > 3 && RP.shapefit ? G.ccw(b.pts) : null, N = p && RP.shapefit.numbersOf(p, b.nums); return N ? { p, N } : null; };
+  /* the same with their names and which of them were measured: { k, c, v, t, typed: they were asked as these numbers, not wall by wall } or null (a rectangle, an outline of another kind) */
+  const PARTS = { l: [['l', 'Front', 'Whole front'], ['w', 'Side', 'Whole side'], ['cl', 'Cut front', 'Missing corner along the front'], ['cw', 'Cut side', 'Missing corner along the side']],
+    quad: [['f', 'Front', 'Front side'], ['r', 'Right', 'Right side'], ['b', 'Rear', 'Rear side'], ['e', 'Left', 'Left side'], ['d', 'Diagonal', 'Diagonal, front left to rear right']] };
+  function partsOf(b) {
+    const q = numsOf(b), N = q && q.N, m = b.m || {}, kept = N && N.same && b.nums.t, all = b.pts && b.pts.every((_, i) => m['e' + i]);
+    if (!N) return null;
+    N.typed = !!kept; N.t = N.v.map((_, i) => (N.k === 'quad' && i < 4 ? !!m['e' + i] : kept ? !!kept[i] : all) ? 1 : 0);
+    return N;
+  }
+  // the walls that are measured by these numbers: of four sides each for itself, of an L all of them once its four numbers are
+  const partMarks = (N, n) => (N.k === 'quad' ? Object.assign({}, ...N.t.slice(0, 4).map((x, i) => (x ? { ['e' + i]: 1 } : {}))) : N.t.every(Boolean) ? Object.assign({}, ...Array.from({ length: n }, (_, i) => ({ ['e' + i]: 1 }))) : {});
+  /* what of the house's outline is not measured: { n, label, parts: the numbers, or walls: the walls } or null */
+  function wallsOpen(H) {
+    const b = H && H.b, m = (b && b.m) || {}, N = b && b.pts ? partsOf(b) : null;
+    if (!b || !b.pts) return null;
+    if (N && N.typed) { const miss = N.t.map((x, i) => (x ? -1 : i)).filter((i) => i >= 0), names = miss.map((i, j) => (j ? PARTS[N.k][i][1].toLowerCase() : PARTS[N.k][i][1])); return miss.length ? { n: miss.length, parts: miss, label: (miss.length === N.v.length ? 'Dimensions' : names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0]) + ' of the roof' } : null; }
+    const miss = b.pts.map((_, i) => i).filter((i) => !m['e' + i]), rect = isRect(b.pts), two = rect ? [0, 1].filter((i) => miss.some((k) => k % 2 === i)) : null;   // (7.0.0: of a rectangle two numbers are asked, not four)
+    if (!miss.length) return null;
+    const cap1 = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    return { n: rect ? two.length : miss.length, walls: miss, label: rect ? two.map((i) => sizeName(H, i)).join(' and ').replace('and Side', 'and side') + ' of the roof' : cap1(wallsName(H, miss)) + ' of the house' };
+  }
+  // number k of these at the value v that makes wall i as long as L
+  const wallNum = (q, i, L) => (q.N.k === 'quad' ? { k: i, v: L } : RP.shapefit.numberOfWall(q.p, q.N, i, L));
+  function wallWhy(b, i, L) { const q = numsOf(b), x = q && wallNum(q, i, L), r = x && RP.shapefit.withNumber(q.p, q.N, x.k, x.v); return (r && r.why) || ''; }
+  function wallTo(b, i, L) {
+    const q = numsOf(b), x = q && wallNum(q, i, L), r = x && RP.shapefit.withNumber(q.p, q.N, x.k, x.v), rect = !q && isRect(b.pts), was = G.ccw(b.pts), n = was.length, len = (P, k) => G.edge(P, k).len;
+    if (r && !r.pts) return false;
+    b.pts = r ? r.pts : edgeLenPts(b.pts, i, L);
+    if (r && q.N.same) { b.nums = Object.assign({}, b.nums, { v: r.v }); if (b.nums.t) { b.nums.t = b.nums.t.slice(); b.nums.t[x.k] = 1; b.m = Object.assign({}, b.m, partMarks(b.nums, n)); } } else delete b.nums;
+    if (b.m && !rect && !(r && q.N.same)) { const p = G.ccw(b.pts); b.m = Object.assign({}, b.m); for (let k = 0; k < n; k++) if (k !== i && b.m['e' + k] && p.length === n && Math.abs(len(p, k) - len(was, k)) > 2.5) delete b.m['e' + k]; }
+    return true;
+  }
   /* edge i given the length L: the wall at its end (edge i+1) moves, as when the tape is read */
   function edgeLenPts(pts, i, L) {
     const p = G.ccw(pts), n = p.length, e = G.edge(p, i), nx = G.edge(p, (i + 1) % n);
@@ -1217,7 +1253,9 @@
      the roof goes on past a side (goes) there is no edge: that side is named and its length is never printed */
   function measured(w) {
     const part = !!(w.part && w.cont), poly = part ? w.part : w.ins ? w.inner : w.poly;
-    return { poly, part, inside: !!w.ins, area: Math.abs(G.area(poly)), sides: poly.map((_, i) => { const e = G.edge(poly, i); return { i, e, len: e.len, goes: !!(part && w.cont[i]) }; }) };
+    // (the fourth improvement round: the lengths as they were typed, and the diagonal of a slanted roof: without it its four sides are no shape, and it stood nowhere in the document)
+    const N = !part && w.b && w.b.pts && poly.length === w.b.pts.length ? partsOf(w.b) : null, v = N && N.k === 'quad' && N.v.slice(0, 4).every((x, i) => Math.abs(G.edge(poly, i).len - x) <= 2.5) ? N.v : null;
+    return { poly, part, inside: !!w.ins, area: Math.abs(G.area(poly)), diag: v ? { a: poly[0], b: poly[2], len: v[4], known: !!N.t[4] } : null, sides: poly.map((_, i) => { const e = G.edge(poly, i); return { i, e, len: v ? v[i] : e.len, goes: !!(part && w.cont[i]) }; }) };
   }
   /* the same for any outline against any reference outline (inside it, or outside it) */
   function distsFrom(pts, ref, inside, part, o) {
@@ -1718,6 +1756,6 @@
   /* 7.0.0 (the second improvement round): how high a building beside the house stands over our roof, as one sees and tapes it from there: to the top of its parapet. b.over in the plan is the height of its
      roof slab; the pad, the camera, its card and the document all speak of the top (typed as the top and taken as the slab, a house of 3 kW lost 230 units a year in the count) */
   const topOver = (w, H) => Math.round(w.z1 + (w.par ? w.par.h : 0) - (H ? H.top : 0));
-  RP.plan = { onCard, endWord, topOver, sizeName, sizeOf, RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, wallName, theWall, wallTag, wallBoth, wallsName, wallsCell, sideCell, distName, farName, dirName, bareName, wayOf, refOf, nameNow, measuredFrom, crossing, faces, reachOf, leaning, lean, refEdge, roomOf, inSight, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { wallTo, wallWhy, wallsOpen, partsOf, partMarks, PARTS, onCard, endWord, topOver, sizeName, sizeOf, RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, wallName, theWall, wallTag, wallBoth, wallsName, wallsCell, sideCell, distName, farName, dirName, bareName, wayOf, refOf, nameNow, measuredFrom, crossing, faces, reachOf, leaning, lean, refEdge, roomOf, inSight, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

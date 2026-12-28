@@ -81,11 +81,13 @@
     // the open side of the table, close: from a little under its slope the steel that carries the panels is seen. From the
     // side where the camera stands on the roof itself, with no parapet before it, when there is one
     const k = main.kg, inner = main.surf && main.surf.inner;
-    const close = (s) => {
+    const close = (s, turn) => {
       const su = -s * (k ? k.line / 2 : main.Wu / 2), pts = [];
       for (const [a, v, z] of [[su, -main.Dv * 0.5, 0], [su, main.Dv * 0.42, 0], [su, -main.Dv * 0.5, main.front0], [su, main.Dv * 0.42, main.front0 + main.rise], [su + s * 1800, -main.Dv * 0.3, main.front0]]) { const q = main.at(a, v); pts.push([q[0], q[1], main.base + z]); }
-      const yaw = y0 + 0.86 * s, p = fit(pts, yaw, -0.05, 0.1, FR.NEAR), d = Math.exp(p.zoom), x = (p.x + Math.sin(yaw) * d) * 1000, y = -(p.z + Math.cos(yaw) * d) * 1000;
-      return { s, yaw, pts, on: !!inner && G.inPoly(inner, x, y) };
+      const yaw = y0 + turn * s, p = fit(pts, yaw, -0.05, 0.1, FR.NEAR), d = Math.exp(p.zoom), x = (p.x + Math.sin(yaw) * d) * 1000, y = -(p.z + Math.cos(yaw) * d) * 1000, on = !!inner && G.inPoly(inner, x, y);
+      // (the steel between those points as well: the middle of each pair)
+      const see = pts.concat(...pts.map((a, i) => pts.slice(i + 1).map((b) => a.map((v, j) => (v + b[j]) / 2)))), free = VW.sight(W, [x, y, p.y * 1000 + Math.sin(-0.05) * d * 1000], see, H && H.id);
+      return { s, yaw, pts, on, score: (on ? 0.5 : 0) + free - (s === side ? 0 : 0.06) - Math.abs(turn - 0.86) * 0.2 };
     };
     /* 7.0.0: the structure from as high as it takes to see the feet of its columns over the parapet of its roof: from the height of the eyes the lower half of the picture was the outside of a plain wall */
     const seen = main.kg ? VW.feetSeen(W, main) : null, over = (yaw) => {
@@ -93,7 +95,7 @@
       if (seen) for (const t of [0.075, 0.12, 0.17, 0.22, 0.28, 0.34]) { const p = fit(table, yaw, t, 0.12, FR.NEAR), d = Math.exp(p.zoom), c = Math.cos(t) * d, k = seen([(p.x + Math.sin(yaw) * c) * 1000, -(p.z + Math.cos(yaw) * c) * 1000, (p.y + Math.sin(t) * d) * 1000]); if (k > most + 0.05) { most = k; best = t; } if (k >= 0.75) break; }
       return best;
     };
-    const one = close(side), two = close(-side), eq = one.on || !two.on ? one : two;
+    const eq = [side, -side].flatMap((s) => [0.86, 0.62, 1.1].map((k) => close(s, k))).reduce((a, b) => (b.score > a.score + 1e-6 ? b : a));
     partSide = eq.s;
     CH = [
       { key: 'cover', yaw: b0.yaw, pitch: b0.pitch, pts: house, whole, margin: 0.03, hour: 10.6, sway: 0.1 },

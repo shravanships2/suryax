@@ -182,6 +182,8 @@
     if (!want) return null;
     const one = (x, w) => { const at = x.name.indexOf(' ' + w); if (x.name === ' ' + w + ' ') return 0; if (x.more.includes(' ' + w + ' ')) return 0.2; if (at >= 0) return x.name.includes(' ' + w + ' ') ? 0.3 : at ? 1.5 : 1; let s = 9; for (const m of x.more) if (m.includes(' ' + w + ' ')) s = Math.min(s, 1.2); else if (m.includes(' ' + w)) s = Math.min(s, 2.5); return s; };
     for (const x of index()) { const s = one(x, want); if (s < 9) put(x.e, s); }
+    // (the fourth improvement round: "dish" gave the facing of the house as well, by the first letters of disha: where a thing has the whole word, the first letters of what others are called too count no more)
+    if (out.some((x) => x.s < 1 || x.s === 1.2)) for (let i = out.length - 1; i >= 0; i--) if (out[i].s >= 2.5) out.splice(i, 1);
     const parts = want.split(' ').filter((w) => !SMALL.has(w));
     if (!out.length && parts.length > 1) for (const all of [true, false]) { if (out.length) break; for (const x of index()) { const s = parts.map((w) => one(x, w)); if (all ? s.every((v) => v < 9) : s.some((v) => v < 1.3)) put(x.e, Math.min(...s) + (all ? 0 : 3)); } }
     if (!out.length) for (const x of index()) for (const m of [x.name].concat(x.more)) for (const v of m.trim().split(' ')) for (const w of parts) { const d = w.length < 4 || v.length < 4 ? 9 : apart(w, v); if (d <= (w.length > 6 ? 2 : 1)) put(x.e, 4 + d); }

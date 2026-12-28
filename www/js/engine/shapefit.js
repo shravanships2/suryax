@@ -217,6 +217,46 @@
   /* the diagonal the four sides would have if the front left corner were square: the value offered before it is measured */
   const squareDiag = (front, right, rear, left) => { const q = slanted(front, right, rear, left, Math.hypot(front, right)); return q.pts ? Math.round(Math.hypot(front, right)) : q.range ? Math.round((q.range[0] + q.range[1]) / 2) : null; };
 
-  RP.shapefit = { DIRS, solve, walk, cutCorner, slanted, squareDiag };
+  /* 7.0.0 (the fourth improvement round: the rear side of a slanted roof was put right by 82 mm, and the front that had been taped was 81 mm longer): the numbers an outline is made of, read from the outline itself:
+     { k: 'l', c: the missing corner, v: [front, side, cut front, cut side] } of an L, { k: 'quad', v: [front, right, rear, left, diagonal] } of four walls that are not all square; null for any other. pts:
+     anticlockwise, the front first. kept: the numbers as they were typed, taken while the outline still is theirs (same; corners are kept in whole mm, so a side read back can be 1 off) */
+  function numbersOf(pts, kept) {
+    const n = pts.length, len = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]), sq = (i) => { const a = pts[i], b = pts[(i + 1) % n], c = pts[(i + 2) % n]; return Math.abs((b[0] - a[0]) * (c[0] - b[0]) + (b[1] - a[1]) * (c[1] - b[1])) <= 0.01 * len(a, b) * len(b, c); };
+    const as = (k, v, c) => (kept && kept.k === k && (c == null || kept.c === c) && Array.isArray(kept.v) && kept.v.length === v.length && v.every((x, i) => Math.abs(x - kept.v[i]) <= 2.5) ? { k, v: kept.v.slice(), c, same: true } : { k, v: v.map(Math.round), c, same: false });
+    // (four sides that were typed stay these four, however little they are off square: rear 12,100 against front 12,000 is no rectangle to who measured it)
+    if (n === 4) { const q = as('quad', [0, 1, 2, 3].map((i) => len(pts[i], pts[(i + 1) % 4])).concat(len(pts[0], pts[2]))); return q.same || ![0, 1, 2, 3].every(sq) ? q : null; }
+    if (n !== 6 || ![0, 1, 2, 3, 4, 5].every(sq)) return null;
+    const F = frameOf(pts, true), q = pts.map(F.to), xs = q.map((v) => v[0]), ys = q.map((v) => v[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const corners = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]], c = corners.findIndex((v) => !q.some((w) => len(v, w) < 5));
+    const inner = q.find((v) => [x0, x1].every((x) => Math.abs(v[0] - x) > 5) && [y0, y1].every((y) => Math.abs(v[1] - y) > 5));
+    return c < 0 || !inner ? null : as('l', [x1 - x0, y1 - y0, Math.abs(corners[c][0] - inner[0]), Math.abs(corners[c][1] - inner[1])], c);
+  }
+  /* the number of an L (k) and its value (v) that make wall i as long as L: a wall of the whole length or depth is that number, one at the inner corner the missing piece, the rest of a side is the whole less
+     the missing piece */
+  function numberOfWall(pts, nums, i, L) {
+    const n = pts.length, a = pts[i], b = pts[(i + 1) % n], F = frameOf(pts, true), u = F.to(a), w = F.to(b), along = Math.abs(w[0] - u[0]) > Math.abs(w[1] - u[1]) ? 0 : 1, len = Math.hypot(w[0] - u[0], w[1] - u[1]);
+    if (Math.abs(len - nums.v[along]) <= 2.5) return { k: along, v: L };
+    // (the inner corner: where the outline turns the other way)
+    const inner = (k) => { const p = pts[(k + n - 1) % n], q = pts[k], r = pts[(k + 1) % n]; return (q[0] - p[0]) * (r[1] - q[1]) - (q[1] - p[1]) * (r[0] - q[0]) < 0; };
+    return { k: along + 2, v: inner(i) || inner((i + 1) % n) ? L : nums.v[along] - L };
+  }
+  /* the frame of an outline: along its front from the first corner, and into the house. square: all its corners are, and the direction is that of its longest wall (corners are kept in whole mm: a front of 1,500
+     turned with the house reads half a mm off, 3 mm over a side of 9 m) */
+  function frameOf(pts, square) {
+    const n = pts.length, dir = (i) => { const a = pts[i], b = pts[(i + 1) % n], L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return { L, d: [(b[0] - a[0]) / L, (b[1] - a[1]) / L] }; }, a = pts[0];
+    let d = dir(0).d;
+    if (square) { let e = pts.map((_, i) => dir(i)).sort((x, y) => y.L - x.L)[0].d; for (let k = 0; k < 4 && e[0] * d[0] + e[1] * d[1] < 0.7; k++) e = [-e[1], e[0]]; d = e; }
+    return { to: (v) => [(v[0] - a[0]) * d[0] + (v[1] - a[1]) * d[1], -(v[0] - a[0]) * d[1] + (v[1] - a[1]) * d[0]], from: (v) => [a[0] + v[0] * d[0] - v[1] * d[1], a[1] + v[0] * d[1] + v[1] * d[0]] };
+  }
+  /* the outline with number i of these at L and all the others as they are; its front left corner and the line of its front stay where they were: { pts, v } or { why } */
+  function withNumber(pts, nums, i, L) {
+    const v = nums.v.slice(); v[i] = L;
+    const r = nums.k === 'l' ? cutCorner(v[0], v[1], v[2], v[3], nums.c) : slanted(...v);
+    if (!r.pts) return { why: nums.k === 'quad' && i < 4 && /diagonal/.test(r.why) ? 'This side does not meet the other three and the diagonal' : r.why };
+    const F = frameOf(pts, nums.k === 'l'), q = pts.map(F.to), at = nums.k === 'l' ? [Math.min(...q.map((x) => x[0])), Math.min(...q.map((x) => x[1]))] : [0, 0];
+    return { pts: r.pts.map((x) => F.from([x[0] + at[0], x[1] + at[1]]).map(Math.round)), v };
+  }
+
+  RP.shapefit = { DIRS, solve, walk, cutCorner, slanted, squareDiag, numbersOf, numberOfWall, withNumber };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.shapefit;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -255,6 +255,9 @@
     return (from) => at.filter((p) => !walls.some((x) => { const t = cross(from, p, x.e.a, x.e.b); return t >= 0 && from[2] + (p[2] - from[2]) * t < x.z; })).length / at.length;
   };
   VW.feetSeen = feetSeen;
+  /* 7.0.0 (the fourth improvement round: a dish antenna stood right before the steel in the picture of the equipment): how many of the points are seen from a place, 0 to 1, past what stands on the roof and
+     round it (a tree lets a part through) */
+  VW.sight = (W, from, pts, not) => { const list = blockers(W).filter((o) => o.id !== not); return pts.reduce((a, p) => a + 1 - Math.min(1, list.reduce((m, o) => Math.max(m, hits(from, p, o) ? o.op : 0), 0)), 0) / (pts.length || 1); };
   /* The best pose for the view (aspect: width / height of the picture). o.pitch: the tilt to start
      from; o.side: 1 or -1 for the second side of the house; o.box: what to show; o.margin: share of
      the view kept free round it; o.open: o.table before the open background, where there is a choice.

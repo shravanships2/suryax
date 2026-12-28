@@ -1509,13 +1509,15 @@
   };
   function typeEdge(w, i, run) {
     const e = G.edge(G.ccw(w.b.pts), i), z = w.z1 != null ? w.z1 : w.base + (w.h || 0);
+    const fits = RP.build.fitCheck(w, Math.round(e.len), (b, p, v) => { const old = b.pts.map((q) => q.slice()); PL.wallTo(b, i, v); if (w.k.room) PL.followWalls(p, b.id, old); });
     RP.ui.pad({ run: run && run.then ? run : null, known: RP.build.known(w, 'e' + i), dim: { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z] }, title: PL.wallName(w, i).replace(/^./, (c) => c.toUpperCase()) + ' of ' + PL.theName(w.label), sub: (w.ins ? 'Inside the parapet. ' : '') + 'The adjoining wall is adjusted.', value: Math.round(e.len), min: 50, max: 300000,
-      check: RP.build.fitCheck(w, Math.round(e.len), (b, p, v) => { const old = b.pts.map((q) => q.slice()); b.pts = PL.edgeLenPts(b.pts, i, v); if (w.k.room) PL.followWalls(p, b.id, old); }),
+      // (7.0.0: a slanted roof keeps its other three sides and its diagonal: a length that does not meet them is refused)
+      check: (v) => (v != null && isFinite(v) && v !== Math.round(e.len) && PL.wallWhy(w.b, i, v)) || fits(v),
       onDone: (v, how) => {
       A.change((p) => {
         const b = p.blocks.find((x) => x.id === w.id), old = b.pts.map((q) => q.slice());
-        b.pts = PL.edgeLenPts(b.pts, i, v);
-        b.m = Object.assign({}, b.m || {}, { ['e' + i]: 1 });
+        if (!PL.wallTo(b, i, v)) return;
+        b.m = Object.assign({}, b.m || {}, { ['e' + i]: 1 }, PL.isRect(b.pts) ? { ['e' + ((i + 2) % 4)]: 1 } : {});
         if (w.k.room) PL.followWalls(p, b.id, old);
       });
       if (run && run.then) RP.ui.later(run.then, 120);

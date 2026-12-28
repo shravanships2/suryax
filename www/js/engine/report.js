@@ -263,6 +263,13 @@
       res.dark.push({ id: h.w.id, table: first.g.id, share });
       add('warn', first.g.name + ' shades ' + nm + ' on 21 ' + (day === '6-21' ? 'June' : 'December') + (hrs.length ? (hrs.length > 1 ? ', ' + hourText(hrs[0]) + ' to ' + hourText(hrs[hrs.length - 1]) : ' at ' + hourText(hrs[0])) : '') + '. A solar water heater needs direct sun.', { table: first.g.id, dark: h.w.id }, first.g.name + ' shades the solar water heater');
     }
+    // 7.0.0 (the fourth improvement round): a dish antenna under a table, or behind it on its line to the satellites (SO.dishes; whose service it is nobody asks: one line of the five is enough)
+    for (const d of SO.dishes(W, S)) {
+      const by = res.ours.map((g) => ({ g, n: SO.darkOf(d, g.panels).hours.length })).filter((x) => x.n).sort((a, b) => b.n - a.n)[0];
+      if (!by) continue;
+      const under = G.inPoly(by.g.foot, d.w.c[0], d.w.c[1]), nm = PL.theName(d.w.label);
+      add('warn', nm.charAt(0).toUpperCase() + nm.slice(1) + ' is ' + (under ? 'under ' : 'behind ') + by.g.name + ' and loses its signal. Move it before the installation.', { table: by.g.id, dish: d.w.id }, 'Dish antenna ' + (under ? 'under ' : 'behind ') + by.g.name + ', to be moved');
+    }
     if (res.oldDark && res.oldDark.n) add('warn', (res.ours.length > 1 ? 'The new tables shade ' : res.ours[0].name + ' shades ') + res.oldDark.n + (res.oldDark.n === 1 ? ' existing panel' : ' existing panels') + ' on 21 December between ' + hourText(S.checkFrom) + ' and ' + hourText(S.checkTo) + '.', { dark: 'old', table: (res.ours[0] || {}).id }, res.oldDark.n + (res.oldDark.n === 1 ? ' existing panel' : ' existing panels') + ' shaded by the new ones');
     // 6.14.1: a thing that stands past the walls round the roof it is on (a plan made before, or a thing left there):
     // named with the wall and the mm, and red on the view. A thing stands inside the inside face of the parapet, a room
@@ -303,9 +310,8 @@
     }
     const house = W.house;
     if (house && house.b.pts) {
-      const n = house.b.pts.length, miss = [];
-      for (let i = 0; i < n; i++) if (!(house.b.m && house.b.m['e' + i])) miss.push(i);
-      if (miss.length) add('note', 'Not measured: ' + PL.wallsName(house, miss) + ' of the house.', { block: house.id });
+      const open = PL.wallsOpen(house);
+      if (open) add('note', 'Not measured: ' + open.label.charAt(0).toLowerCase() + open.label.slice(1) + '.', { block: house.id });
     }
     const est = W.roots.filter((w) => !w.own && w.kind === 'neighbour' && (!w.b.how || w.b.how === 'floors'));
     if (est.length) add('note', est.length + (est.length === 1 ? ' neighbour height is' : ' neighbour heights are') + ' from counted floors.');
@@ -317,7 +323,7 @@
 
   /* 7.0.0: the faults of a design that can be built all the same, but that the family would live with: a door that does not open, a solar water heater or the old panels in the shade of the new ones, a
      civil block that cannot be cast. They stood at the end of the Checklist only, and the Share tab said "Ready to send" (28 Dec 2026). Said once, in a few words (short), where everyone looks */
-  const toReview = (res) => ((res && res.issues) || []).filter((i) => i.level === 'warn' && i.short && i.ref && (i.ref.door || i.ref.dark || i.ref.team));
+  const toReview = (res) => ((res && res.issues) || []).filter((i) => i.level === 'warn' && i.short && i.ref && (i.ref.door || i.ref.dark || i.ref.dish || i.ref.team));
   /* 6.10: what stands where the door D of the mumty w sweeps when it opens out: the parapet or the edge of the roof,
      a column of a table, a table too low over the swing for the door, a thing on the roof, the pillar of a lightning
      arrester. Each as a short clause. */
@@ -610,7 +616,7 @@
   /* the check list for the visit */
   function checks(plan, S, res) {
     const W = res.W, house = W.house;
-    const walls = house && house.b.pts ? house.b.pts.every((_, i) => house.b.m && house.b.m['e' + i]) : false;
+    const walls = !!(house && house.b.pts) && !PL.wallsOpen(house);
     // (6.18.2: a rainwater outlet has no height to measure; a power line is measured by where it runs)
     const heights = W.ours.filter((w) => w.kind !== 'house' && w.shape !== 'zone' && w.shape !== 'hole' && w.kind !== 'outlet').every((w) => w.b.m && w.b.m.h);
     const around = W.roots.filter((w) => !w.own).every((w) => (w.kind === 'powerline' ? !!(w.b.m && w.b.m.pos) : w.b.how && w.b.how !== 'floors' && w.b.how !== 'finger'));
@@ -649,8 +655,8 @@
     else if (plan.site.facesHow === 'chip') add({ key: 'faces', what: 'facing', label: 'House facing', how: 'approximate direction, within ' + MARGIN.chip + '°', margin: MARGIN.chip, shade: true, at: { faces: 1 } });
     const H = W.house;
     if (H && H.b.pts) {
-      const miss = H.b.pts.map((_, i) => i).filter((i) => !(H.b.m && H.b.m['e' + i]));
-      if (miss.length) add({ key: 'walls', id: H.id, what: 'walls', label: PL.isRect(H.b.pts) ? [0, 1].filter((i) => miss.some((k) => k % 2 === i)).map((i) => PL.sizeName(H, i)).join(' and ').replace('and Side', 'and side') + ' of the roof' : cap(PL.wallsName(H, miss)) + ' of the house', how: H.b.how === 'traced' ? HOW_WORD.traced : 'not measured', n: PL.isRect(H.b.pts) ? [0, 1].filter((i) => miss.some((k) => k % 2 === i)).length : miss.length /* (7.0.0: of a rectangle two numbers are asked, not four) */, margin: H.b.how === 'traced' ? PL.HOW_ERR.traced : MARGIN.size, fit: true, at: { block: H.id, cell: 'size' } });
+      const open = PL.wallsOpen(H);
+      if (open) add({ key: 'walls', id: H.id, what: 'walls', label: open.label, how: H.b.how === 'traced' ? HOW_WORD.traced : 'not measured', n: open.n, margin: H.b.how === 'traced' ? PL.HOW_ERR.traced : MARGIN.size, fit: true, at: { block: H.id, cell: 'size' } });
       if (q && H.b.par && !(H.b.m && H.b.m.par)) add({ key: 'parapet:' + H.id, id: H.id, what: 'parapet', label: 'Parapet of the house', how: 'not measured', margin: MARGIN.parapet, shade: true, fit: true, at: { block: H.id, cell: 'edge' } });
     }
     // 7.0.0: nothing stands on this roof and nobody has gone through that step (plan.made, adding.js): the checklist said "6 of 6 done" of a roof whose headroom was forgotten
@@ -899,7 +905,7 @@
       const s = i.ref && i.ref.table ? 'panels' : i.ref && i.ref.block ? 'on' : 'roof';
       put(s, 'bad', i.short || i.text, i.ref ? { block: i.ref.block, table: i.ref.table } : null);
     }
-    for (const i of toReview(res)) put('check', 'todo', i.short, i.ref.door ? { block: i.ref.block } : { table: i.ref.table });
+    for (const i of toReview(res)) put('check', 'todo', i.short, i.ref.door ? { block: i.ref.block } : i.ref.dish ? { block: i.ref.dish } : { table: i.ref.table });
     if (!res.count) put('panels', 'todo', 'No panels placed: select the system size in Solar', { tab: 'solar' });
     else if (res.want !== Infinity && res.count < res.want) put('panels', 'todo', res.count + ' of ' + res.want + ' panels placed', { tab: 'solar' });
     if (!res.shade) put('check', 'todo', 'Shadow analysis in progress', null);
