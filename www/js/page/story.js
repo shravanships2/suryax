@@ -93,9 +93,11 @@
     const order = ['Front', 'Right', 'Rear', 'Left'];
     gaps.sort((q, r) => (two ? 0 : order.indexOf(way(q)) - order.indexOf(way(r))));
     const area = res.ours.reduce((a, t) => a + t.Wu * t.Dv, 0), roofs = [...new Map(res.ours.filter((t) => t.surf && t.surf.inner).map((t) => [t.surf.id, t.surf])).values()], part = roofs.some((s) => s.cont), roof = roofs.reduce((a, s) => a + (s.cont ? RP.plan.measured(s).area : Math.abs(G.area(s.inner))), 0);   // (a part of a roof: the area that was measured, not the roof as it is drawn)
+    // "Distance to the parapet, at the rear to the upper floor:"
+    const toWhat = () => { const l = gaps.filter((q) => q.room).map((q) => ({ Front: 'at the front', Rear: 'at the rear', Left: 'on the left', Right: 'on the right' }[name(q)] || name(q).toLowerCase()) + ' to the ' + q.room); const on = roofs.length > 1 && main.surf && main.surf.parent ? ' On the ' + RP.plan.low(main.surf.label) + ', distance' : roofs.length > 1 ? ' On the main roof, distance' : ' Distance'; return on + ' to the parapet' + (l.length ? ', ' + l.join(', ').replace(/, ([^,]*)$/, ' and $1') : '') + ':'; };
     const where = res.ours.length > 1 ? res.ours.length + ' tables of panels' : 'One table of ' + res.count + ' panels';
     return long('position', 'Position on the roof',
-      h('p', { text: where + ', facing ' + facing() + '.' + (over.length ? ' The panels reach past the parapet by up to ' + mmt(Math.max(...over.map((o) => o.mm))) + ' (' + feet(Math.max(...over.map((o) => o.mm))) + ').' : gaps.length ? ' Distance to the parapet:' : '') }),
+      h('p', { text: where + ', facing ' + facing() + '.' + (over.length ? ' The panels reach past the parapet by up to ' + mmt(Math.max(...over.map((o) => o.mm))) + ' (' + feet(Math.max(...over.map((o) => o.mm))) + ').' : gaps.length ? toWhat() : '') }),
       gaps.length ? h('dl', { class: 'four' }, gaps.map((q) => h('div', {}, h('dt', { text: name(q) }), h('dd', {}, h('span', { text: mmt(q.mm) }), h('small', { text: feet(q.mm) }))))) : null,
       h('p', { class: 'fine', text: 'The panels take ' + sqm(area) + ' (' + sqft(area) + ') of the ' + sqm(roof) + ' (' + sqft(roof) + ') ' + (part ? 'of the roof in use.' : 'inside the parapet.') }));
   }

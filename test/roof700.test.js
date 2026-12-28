@@ -305,8 +305,11 @@ test('7.0.0: what is printed of a roof is what was measured: a part of a terrace
   const d = PL.fromWalls(g.blockFoot, g.surf);
   assert.deepStrictEqual(d.map((x) => [x.i, !!x.line]), [[0, false], [1, false]]);
   assert.deepStrictEqual(d.map((x) => PL.sideName(x, W.house)), ['the front wall', 'the right wall']);
-  // with one real wall the second is the line where the part ends, and it says so
+  // with one real wall the second is the wall of the headroom that stands beside the part: a tape reaches it. Without one it is the line where the part ends, and it says so
   const q = JSON.parse(JSON.stringify(p)); q.blocks[0].cont = [0, 1, 1, 1];
+  const d1 = PL.fromWalls(g.blockFoot, PL.world(q, S).house);
+  assert.deepStrictEqual(d1.map((x) => [!!x.line, PL.sideName(x, PL.world(q, S).house)]), [[false, 'the front wall'], [false, 'the staircase headroom']]);
+  q.blocks = q.blocks.filter((b) => b.kind !== 'mumty');
   const W2 = PL.world(q, S), d2 = PL.fromWalls(g.blockFoot, W2.house);
   assert.deepStrictEqual(d2.map((x) => !!x.line), [false, true]);
   assert.match(PL.sideName(d2[1], W2.house), /^the (right|rear|left) side$/);

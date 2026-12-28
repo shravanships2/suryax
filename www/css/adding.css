@@ -164,7 +164,10 @@
 .ad-c.five button{padding:4px 6px;font-size:12px;line-height:15px;letter-spacing:-.1px}
 /* 7.0.0: the second line of the pad's head: the link is never broken into lines, the words beside it give way */
 .sheet.kpad .kp-row2 .small{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.kpad .kp-row2 .kp-link{flex:1 0 auto}
+.kpad .kp-row2 .kp-link{flex:0 0 auto;margin-left:auto}
+.kpad .kp-row2 .kp-pre{justify-content:flex-start}
+.kp-row2 .kp-pre:not(.grid) > :first-child{margin-left:auto}
+.kp-row2.bad > :not(.small){display:none}
 .kpad .kp-link button{white-space:nowrap}
 .ad-t .gap{flex:none;position:relative;height:20px;padding:0 4px;color:var(--tint);font-size:13.5px;font-weight:600;white-space:nowrap}
 .ad-t .gap::after{content:"";position:absolute;inset:-12px -6px}

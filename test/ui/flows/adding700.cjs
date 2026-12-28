@@ -99,7 +99,7 @@ const flow = async (T, KIT) => {
   ok('a tank goes onto the headroom at once, with the way to another position on its first number', t.on === m.id && /Other position/.test(link), [t.on, link]);
   // a size taken by its chip is an answer: the next number comes by itself, no dimension of the one before is left on the model
   await tapOn('.sheet.kpad.in .kp-pre .chip:nth-child(3)'); await pad(); const t3 = await title(), tag = await ev(() => (document.querySelector('#view .dimt') || {}).textContent); await num(500); await num(800); await padOver(); await calm(); t = await own('tank');
-  ok('its size by one tap on 1,500: the next number comes by itself, with its own dimension on the model', t.b.litres === 1500 && t.h > 1200 && t.h < 1600 && /^From the \w+ wall/.test(t3) && !/L$/.test(tag) && t.d.slice().sort((x, y) => x - y).join() === '500,800', [t.b.litres, t.h, t.b.d, t3, tag, t.d]);
+  ok('its size by one tap on 1,500: the next number comes by itself, with its own dimension on the model', t.b.litres === 1500 && t.h > 1200 && t.h < 1600 && /^From the \w+ edge/.test(t3) && !/L$/.test(tag) && t.d.slice().sort((x, y) => x - y).join() === '500,800', [t.b.litres, t.h, t.b.d, t3, tag, t.d]);
   // a duct against the right wall, somewhere along it
   await tapOn('#tray .tile[data-kind="duct"]'); await wait(700); await T.tap(...(await at('in', [0.985, 0.42])));
   const names = []; for (const v of [1200, 900, 3650]) { await pad(); names.push(await title()); await num(v); } await padOver(); await calm();

@@ -566,15 +566,22 @@
     if (!sf || !sf.inner) return [];
     const mates = u.res.ours.filter((t) => t.on === g.on), pts = [].concat(...mates.map((t) => t.steelFoot || t.foot)).map((q) => g.local(q));
     const a0 = Math.min(...pts.map((q) => q[0])), a1 = Math.max(...pts.map((q) => q[0])), b0 = Math.min(...pts.map((q) => q[1])), b1 = Math.max(...pts.map((q) => q[1]));
-    const inner = sf.inner.map((q) => g.local(q)), out = [];
+    const inner = sf.inner.map((q) => g.local(q)), rooms = (sf.rooms || []).map((y) => ({ name: RP.plan.low(y.label), q: RP.plan.wallsOf(y).map((q) => g.local(q)) })), out = [];
     // the least way out over a side: from its middle and from points along it
-    const ray = (o, d) => { let best = Infinity, on = -1; for (let i = 0; i < inner.length; i++) { const p = inner[i], q = inner[(i + 1) % inner.length], ex = q[0] - p[0], ey = q[1] - p[1], den = d[0] * ey - d[1] * ex; if (Math.abs(den) < 1e-9) continue; const t = ((p[0] - o[0]) * ey - (p[1] - o[1]) * ex) / den, s = ((p[0] - o[0]) * d[1] - (p[1] - o[1]) * d[0]) / den; if (t > 0 && s >= -1e-6 && s <= 1 + 1e-6 && t < best) { best = t; on = i; } } return [best, on]; };
+    const ray = (o, d, inner) => { let best = Infinity, on = -1; for (let i = 0; i < inner.length; i++) { const p = inner[i], q = inner[(i + 1) % inner.length], ex = q[0] - p[0], ey = q[1] - p[1], den = d[0] * ey - d[1] * ex; if (Math.abs(den) < 1e-9) continue; const t = ((p[0] - o[0]) * ey - (p[1] - o[1]) * ex) / den, s = ((p[0] - o[0]) * d[1] - (p[1] - o[1]) * d[0]) / den; if (t > 0 && s >= -1e-6 && s <= 1 + 1e-6 && t < best) { best = t; on = i; } } return [best, on]; };
     for (const [side, d, line] of [['front', [0, -1], (k) => [mix(a0, a1, k), b0]], ['rear', [0, 1], (k) => [mix(a0, a1, k), b1]], ['left', [-1, 0], (k) => [a0, mix(b0, b1, k)]], ['right', [1, 0], (k) => [a1, mix(b0, b1, k)]]]) {
       let pick = null;
-      for (const k of [0.5, 0.3, 0.7, 0.12, 0.88]) { const o = line(k); if (!G.inPoly(inner, o[0], o[1])) { pick = null; break; } const [t, i] = ray(o, d); if (isFinite(t) && (!pick || t < pick.t - 40)) pick = { o, t, i }; }
+      // 7.0.0: a parapet that stands behind a headroom or an upper floor all the way is not what one sees from the panels ("Rear 8,050 mm", through the upper floor): the distance ends at that room
+      let shut = null, n = 0;
+      for (const k of [0.5, 0.3, 0.7, 0.12, 0.88]) {
+        const o = line(k); if (!G.inPoly(inner, o[0], o[1])) { pick = shut = null; break; }
+        const [t, i] = ray(o, d, inner), r = rooms.map((y) => ({ t: ray(o, d, y.q)[0], y })).filter((x) => isFinite(x.t) && x.t < t).sort((x, y) => x.t - y.t)[0];
+        if (r) { n++; if (!shut || r.t < shut.t - 40) shut = { o, t: r.t, i: -1, room: r.y.name }; } else if (isFinite(t) && (!pick || t < pick.t - 40)) pick = { o, t, i };
+      }
+      if (n === 5) pick = shut;
       if (!pick || pick.t < 60 || (sf.cont && sf.cont[pick.i])) continue;
       const a = g.at(pick.o[0], pick.o[1]), b = g.at(pick.o[0] + d[0] * pick.t, pick.o[1] + d[1] * pick.t);
-      out.push({ side, a, b, mm: Math.round(pick.t / 10) * 10, z: sf.top + 60 });
+      out.push({ side, a, b, mm: Math.round(pick.t / 10) * 10, z: sf.top + 60, room: pick.room || null });
     }
     return out;
   };
@@ -584,7 +591,7 @@
     if (!lab) return;
     const s = SC.size(), b = box();
     if (lab.w !== s[0] || lab.h !== s[1]) { lab.w = s[0]; lab.h = s[1]; lab.svg.setAttribute('viewBox', '0 0 ' + s[0] + ' ' + s[1]); }
-    const parts = [];
+    const parts = [], taken = [];
     for (const m of marks) {
       const i = m.ch ? partOf(m.ch) : -1;
       let op = m.ch == null ? 1 : mode === 'free' || i < 0 ? 0 : 1 - smooth((Math.abs(at - i) - 0.12) / 0.22);
@@ -602,10 +609,12 @@
         const dx = z[0] - a[0], dy = z[1] - a[1], L = Math.hypot(dx, dy) || 1, nx = -dy / L, ny = dx / L, k = 5;
         m.line.setAttribute('d', 'M' + a[0] + ' ' + a[1] + 'L' + z[0] + ' ' + z[1] + 'M' + (a[0] - nx * k) + ' ' + (a[1] - ny * k) + 'L' + (a[0] + nx * k) + ' ' + (a[1] + ny * k) + 'M' + (z[0] - nx * k) + ' ' + (z[1] - ny * k) + 'L' + (z[0] + nx * k) + ' ' + (z[1] + ny * k));
         // beside a standing line, over the middle of a lying one; inside the window
-        const up2 = Math.abs(dy) > Math.abs(dx) * 1.6;
-        let x = (a[0] + z[0]) / 2 - m.w / 2, y = (a[1] + z[1]) / 2 - m.h / 2;
-        if (up2) { const mx = (a[0] + z[0]) / 2, away = m.out ? (mx < win.l + b.w / 2 ? -1 : 1) : 1; x = mx + away * (m.w / 2 + 10) - m.w / 2; } else if (L < m.w + 16) y = (a[1] + z[1]) / 2 + 9;
-        put(m, x, y, b);
+        // 7.0.0: and never over another number (two short distances side by side lay on each other): the other side of its line, then a step along it. It keeps the place it has while that is free
+        const up2 = Math.abs(dy) > Math.abs(dx) * 1.6, mx = (a[0] + z[0]) / 2, my = (a[1] + z[1]) / 2, x0 = mx - m.w / 2, y0 = my - m.h / 2, away = m.out ? (mx < win.l + b.w / 2 ? -1 : 1) : 1, side = away * (m.w / 2 + 10), st = m.h + 5;
+        const at0 = up2 ? [[x0 + side, y0], [x0 - side, y0], [x0 + side, y0 - st], [x0 + side, y0 + st], [x0 - side, y0 - st], [x0 - side, y0 + st]] : [L < m.w + 16 ? [x0, my + 9] : [x0, y0], [x0, my + 9], [x0, my - 9 - m.h], [x0, my + 9 + st], [x0, my - 9 - m.h - st]];
+        const spot = (q) => [clamp(q[0], win.l + 8, win.l + b.w - m.w - 8), clamp(q[1], win.t + 6, win.t + b.h - m.h - 6)], free = (q) => !taken.some((r) => q[0] < r[2] + 3 && q[0] + m.w > r[0] - 3 && q[1] < r[3] + 3 && q[1] + m.h > r[1] - 3);
+        let k0 = m.alt || 0; if (!free(spot(at0[k0]))) { k0 = at0.findIndex((q) => free(spot(q))); if (k0 < 0) k0 = 0; }
+        m.alt = k0; put(m, at0[k0][0], at0[k0][1], b); taken.push([m.x, m.y, m.x + m.w, m.y + m.h]);
       } else if (m.kind === 'part') parts.push([m, a]);
       else {
         // a direction stays clear of the clock and the compass at the foot of the window

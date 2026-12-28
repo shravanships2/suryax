@@ -907,6 +907,8 @@
       }
       w.own = P ? W.by.get(w.root).own : b.own != null ? b.own : w.k.own != null ? w.k.own : w.k.group !== 'around';
       if (P) P.kids.push(w.id);
+      // 7.0.0: what has walls of its own on this roof (roomFace)
+      if (P && w.k.room && w.shape === 'prism' && !w.round && !b.att && w.h >= 1000) (P.rooms = P.rooms || []).push(w);
     };
     for (const w of W.by.values()) place(w, 0);
     for (const w of W.by.values()) { W.list.push(w); if (!w.parent) W.roots.push(w); }
@@ -1126,12 +1128,44 @@
     const P = w.parent ? W.by.get(w.parent) : null;
     const ref = P ? P.inner : W.home && W.home.id !== w.id ? W.home.poly : null;
     if (!ref) return [];
-    const out = distsFrom(w.poly, ref, !!P, P && P.cont ? P : null), goes = !P && W.home.cont;
+    const out = distsFrom(w.poly, ref, !!P, P && P.cont ? P : null, P ? { P, not: w.id, known: (w.b && w.b.m && w.b.m.at) || [] } : null), goes = !P && W.home.cont;
     // (a building beyond a side where the roof goes on: from the line where the part in use ends)
     return goes ? out.map((d) => (goes[d.i] ? Object.assign(d, { line: true }) : d)) : out;
   }
   /* 7.0.0: a table, its blocks or a pillar from the walls of the roof they stand on: the walls first, then the lines where the part in use ends (d.line) */
-  const fromWalls = (pts, surf) => (surf ? distsFrom(pts, surf.inner, true, surf.cont ? surf : null) : []);
+  const fromWalls = (pts, surf) => (surf ? distsFrom(pts, surf.inner, true, surf.cont ? surf : null, { P: surf, last: true }) : []);
+  /* 7.0.0 (the first improvement round, a corner house in Jaipur): a distance is taken from what stands in sight. Where a headroom, a room or an upper floor stands between a thing and the wall of the roof, the
+     distance is to that room ("From the upper floor"): "From the rear wall: 4,150", through the upper floor, was asked for and nobody can tape it. The wall of a room has the index "<its block>:<its edge>", a
+     wall of the roof its number; its normal looks into the room, as that of a wall looks out of the roof. Our tables are set out from the walls of the roof, from a room only where no wall is in sight (last) */
+  const roomOf = (P, i) => (typeof i === 'string' && P && P.rooms ? P.rooms.find((y) => y.id === i.split(':')[0]) : null) || null;
+  function roomFace(P, i) {
+    const y = roomOf(P, i), q = y && wallsOf(y), k = y ? Number(i.split(':')[1]) : 0;
+    if (!q || !q[k]) return null;
+    const e = G.edge(q, k);
+    return { a: e.b, b: e.a, d: [-e.d[0], -e.d[1]], n: [-e.n[0], -e.n[1]], len: e.len };
+  }
+  // the line a distance on the roof P is taken from: wall i of it, the line where the part in use ends, or the wall of a room
+  const refEdge = (P, i) => { if (typeof i === 'string') return roomFace(P, i); const q = P.cont && P.cont[i] ? P.part : P.inner; return q && q[i] ? G.edge(q, i) : null; };
+  function inSight(walls, pts, P, not) {
+    const mid = G.centroid(pts), rooms = (P.rooms || []).filter((y) => y.id !== not && !G.inPoly(wallsOf(y), mid[0], mid[1]));
+    if (!rooms.length) return walls;
+    // how far an outline reaches along a line (a to b) and how far it is in from it (near to far)
+    const span = (q, e) => { const s = { a: Infinity, b: -Infinity, near: Infinity, far: -Infinity }; for (const v of q) { const t = (v[0] - e.a[0]) * e.d[0] + (v[1] - e.a[1]) * e.d[1], d = -((v[0] - e.a[0]) * e.n[0] + (v[1] - e.a[1]) * e.n[1]); s.a = Math.min(s.a, t); s.b = Math.max(s.b, t); s.near = Math.min(s.near, d); s.far = Math.max(s.far, d); } return s; };
+    // hidden: less than 300 of the way from the thing to that line is free for a tape
+    const hidden = (e, own) => {
+      const me = span(pts, e), wide = me.b - me.a, cuts = rooms.filter((y) => y !== own).map((y) => span(wallsOf(y), e)).filter((r) => r.far <= me.near + 60 && r.near > -400 && r.far > 0).map((r) => [Math.max(r.a, me.a), Math.min(r.b, me.b)]).filter((r) => r[1] > r[0]).sort((x, y) => x[0] - y[0]);
+      let free = wide, to = me.a;
+      for (const [a, b] of cuts) { free -= Math.max(0, b - Math.max(a, to)); to = Math.max(to, b); }
+      return cuts.length > 0 && free < Math.min(300, wide / 2);
+    };
+    const out = walls.filter((x) => x.line || !hidden(x.e));
+    for (const y of rooms) wallsOf(y).forEach((_, k) => {
+      const i = y.id + ':' + k, e = roomFace(P, i), me = span(pts, e), on = Math.min(me.b, e.len) - Math.max(me.a, 0);
+      if (me.near < -60 || on < Math.min(200, (me.b - me.a) / 2) || hidden(e, y)) return;
+      out.push({ i, d: Math.round(me.near), e, inside: true, full: me.a > -300 && me.b < e.len + 300, room: true });
+    });
+    return out;
+  }
   /* 7.0.0 ("a person on a roof knows front, right, rear and left"): a wall of w by the side it is on, as the house is seen from the road: "rear wall". With the number it has on the model only
      where two walls of this outline are on one side (an L, a T, a U): "right wall 2". line: there is no wall, the roof goes on: "rear side". Every title, label and sentence that names a wall
      asks here. theWall: inside a sentence ("the rear wall", but "right wall 2"); wallTag: on a screen whose model shows the numbers ("3 Rear"); wallBoth: in the document, which the
@@ -1140,25 +1174,28 @@
   const sidesOf = (w) => w.sided || (w.sided = w.poly.map((_, i) => wayOf(w, G.edge(w.poly, i).n)));
   const twice = (w, i) => sidesOf(w).filter((x) => x === sidesOf(w)[i]).length > 1;
   function wallName(w, i, line) {
+    if (typeof i === 'string') { const y = roomOf(w, i); return y ? bareName(y.label) : 'room'; }
     const word = w && w.poly && w.poly[i] ? sidesOf(w)[i] : '', k = line ? 'side' : 'wall';
     return !word ? k + ' ' + (i + 1) : word + ' ' + k + (twice(w, i) ? ' ' + (i + 1) : '');
   }
-  const theWall = (w, i, line) => { const t = wallName(w, i, line); return /\d$/.test(t) ? t : 'the ' + t; };
+  const theWall = (w, i, line) => { const t = wallName(w, i, line); if (typeof i === 'string') return theName(t); return /\d$/.test(t) ? t : 'the ' + t; };
   const upper = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-  const wallTag = (w, i) => (i + 1) + ' ' + upper(sidesOf(w)[i]);
-  const wallBoth = (w, i, line) => (line ? 'Side ' : 'Wall ') + (i + 1) + ', ' + sidesOf(w)[i];
+  const wallTag = (w, i) => (typeof i === 'string' ? upper(wallName(w, i)) : (i + 1) + ' ' + upper(sidesOf(w)[i]));
+  const wallBoth = (w, i, line) => (typeof i === 'string' ? upper(wallName(w, i)) : (line ? 'Side ' : 'Wall ') + (i + 1) + ', ' + sidesOf(w)[i]);
   function wallsName(w, list) {
     if (list.length === w.poly.length) return 'all walls';
     if (list.length < 2 || list.some((i) => twice(w, i))) return list.map((i) => wallName(w, i)).join(', ').replace(/, ([^,]*)$/, ' and $1');
     return list.map((i) => sidesOf(w)[i]).join(', ').replace(/, ([^,]*)$/, ' and $1') + ' walls';
   }
   // what a distance d (wallDists, fromWalls) is taken from, by its name; P: the roof it is on (refOf), or our house for a building beside it
-  const sideName = (d, P) => theWall(P, d.i, d.line);
+  // (the roof of a headroom has no parapet: a distance on it is taken from its edge, "From the right wall" was read as the wall of the house)
+  const onEdge = (t, i, P) => (typeof i === 'number' && P && P.parent && !P.par && P.kind !== 'part' && P.kind !== 'floor' ? t.replace('wall', 'edge') : t);
+  const sideName = (d, P) => onEdge(theWall(P, d.i, d.line), d.i, P);
   const refOf = (W, w) => (w && w.parent ? W.by.get(w.parent) : W.home);
   /* where there is little room, 87 px in a cell at 360 px: under Position a distance has the name of its wall alone, "Rear wall", "Right wall 2", of a building beside the house "Gap, rear", "Gap, right 2" (sideCell);
      several walls: "all walls", "right wall 2", "front, right", "3 walls" (wallsCell) */
   const sideOnly = (w, i) => wallName(w, i).replace(' wall', '');
-  const sideCell = (d, P) => (d.inside === false ? 'Gap, ' + sideOnly(P, d.i) : upper(wallName(P, d.i, d.line)));
+  const sideCell = (d, P) => (d.inside === false ? 'Gap, ' + sideOnly(P, d.i) : upper(onEdge(wallName(P, d.i, d.line), d.i, P)));
   const wallsCell = (w, list) => (list.length === w.poly.length ? 'all walls' : list.length > 2 ? list.length + ' walls' : list.length < 2 ? wallName(w, list[0]) : list.map((i) => sideOnly(w, i)).join(', '));
   /* the full name of a distance, one and the same on Next, in the title of the pad and in the run: "From the rear wall to the water tank"; of a building beside the house "Gap, left neighbour to left wall"; of what
      stands further off "Distance, house to tree". One line of the pad at 360 px, with the longest names there are */
@@ -1173,8 +1210,9 @@
     return { poly, part, inside: !!w.ins, area: Math.abs(G.area(poly)), sides: poly.map((_, i) => { const e = G.edge(poly, i); return { i, e, len: e.len, goes: !!(part && w.cont[i]) }; }) };
   }
   /* the same for any outline against any reference outline (inside it, or outside it) */
-  function distsFrom(pts, ref, inside, part) {
-    const n = ref.length, out = [];
+  function distsFrom(pts, ref, inside, part, o) {
+    const n = ref.length;
+    let out = [];
     for (let i = 0; i < n; i++) {
       // 7.0.0: where the roof goes on, from the line where the part we use ends (line: a person measures from the walls first)
       const line = !!(part && part.cont[i]), e = G.edge(line ? part.part : ref, i);
@@ -1200,9 +1238,12 @@
       const best = out.filter((x) => x.d > -50).sort((a, b) => a.d - b.d)[0];
       return best ? [best] : [];
     }
+    if (o && o.P) out = inSight(out, pts, o.P, o.not);
     // the nearest wall that the whole block faces comes before a nearer one it faces only in part (the
-    // inner corner of an L): a mason measures square from a wall that runs past every column
-    out.sort((a, b) => (a.line ? 1 : 0) - (b.line ? 1 : 0) || (a.full === b.full ? a.d - b.d : a.full ? -1 : 1));
+    // inner corner of an L): a mason measures square from a wall that runs past every column.
+    // 7.0.0: first of all the walls the person measured from: he typed 1,300 from the front, and 1,050 from the rear stood on the model
+    const rank = (x) => (x.line ? 2 : x.room && o && o.last ? 1 : 0), typed = (x) => (o && o.known && o.known.includes(x.i) ? 0 : 1);
+    out.sort((a, b) => rank(a) - rank(b) || typed(a) - typed(b) || (a.full === b.full ? a.d - b.d : a.full ? -1 : 1));
     const first = out[0];
     if (!first) return [];
     const second = out.find((x) => Math.abs(x.e.d[0] * first.e.d[0] + x.e.d[1] * first.e.d[1]) < 0.5);
@@ -1454,7 +1495,7 @@
     const from = wallsFrom(oldPts, b.pts), n0 = oldPts.length, list = (o, k, none) => { if (!o || !Array.isArray(o[k])) return; const l = o[k].length === n0 ? from.map((i) => (i < 0 ? none : o[k][i])) : []; if (l.some((v) => v != null && v !== 0)) o[k] = l; else delete o[k]; };
     list(b.par, 'hs', null); list(b.par, 'ts', null); list(b.par, 'ks', null); list(b, 'cont', 0);
     if (b.ch && Array.isArray(b.ch.es)) { if (b.ch.es.length === n0) b.ch.es = from.map((i) => (i < 0 ? 1 : b.ch.es[i])); else delete b.ch.es; }
-    for (const x of plan.blocks) if (x.on === id && x.m && x.m.at) { const at = x.m.at.map((i) => from.indexOf(i)).filter((i) => i >= 0); x.m = Object.assign({}, x.m); if (at.length) x.m.at = at; else delete x.m.at; }
+    for (const x of plan.blocks) if (x.on === id && x.m && x.m.at) { const at = x.m.at.map((i) => (typeof i === 'string' ? i : from.indexOf(i))).filter((i) => typeof i === 'string' || i >= 0); x.m = Object.assign({}, x.m); if (at.length) x.m.at = at; else delete x.m.at; }
     if (H && H.id === id) {
       const was = (plan.site && plan.site.sides) || [];
       if (was.length) plan.site.sides = from.map((i, wall) => { const s = was.find((y) => y && y.wall === i); return i >= 0 && s ? Object.assign({}, s, { wall }) : null; }).filter(Boolean);
@@ -1505,9 +1546,8 @@
   }
   /* 7.0.0: how far a thing stands from wall i of what it stands on (its inside face; the line where the roof goes on), or a building from our house: mm, below zero past it */
   function gapTo(W, w, i) {
-    const P = w.parent ? W.by.get(w.parent) : null, ref = P ? (P.cont && P.cont[i] ? P.part : P.inner) : W.home && W.home.id !== w.id ? W.home.poly : null;
-    if (!ref || !ref[i]) return null;
-    const e = G.edge(ref, i);
+    const P = w.parent ? W.by.get(w.parent) : null, ref = P ? null : W.home && W.home.id !== w.id ? W.home.poly : null, e = P ? refEdge(P, i) : ref && ref[i] ? G.edge(ref, i) : null;
+    if (!e) return null;
     let d = Infinity;
     for (const v of w.poly) { const s = (v[0] - e.a[0]) * e.n[0] + (v[1] - e.a[1]) * e.n[1]; d = Math.min(d, P ? -s : s); }
     return { i, d, e, inside: !!P };
@@ -1536,6 +1576,25 @@
     if (keep.side) x.side = keep.side;
     return true;
   }
+  /* 7.0.0: what is measured from the wall of a room goes along when that room gets its true size or its true place. leaning: every such thing with its distances, before the change; lean: put at them again after it.
+     Not when the room was turned, drawn anew or taken away, and not what was moved by the change itself */
+  function leaning(plan, S) {
+    const has = plan.blocks.filter((b) => b.on && b.m && b.m.at && b.m.at.some((i) => typeof i === 'string'));
+    if (!has.length) return null;
+    const W = world(plan, S);
+    return has.map((b) => { const w = W.by.get(b.id); return w && { id: b.id, c: w.c, at: b.m.at.map((i) => { const g = gapTo(W, w, i); return g && { i, d: g.d, n: g.e.n }; }).filter(Boolean) }; }).filter(Boolean);
+  }
+  function lean(plan, S, was) {
+    let n = 0;
+    // (a tank beside a room beside the upper floor: in turn, until nothing moves)
+    for (let k = 0, had = -1; k < 4 && n !== had; k++) { had = n; for (const x of was || []) {
+      const W = world(plan, S), w = W.by.get(x.id);
+      if (!w || Math.hypot(w.c[0] - x.c[0], w.c[1] - x.c[1]) > 1) continue;
+      const now = x.at.map((a) => ({ a, g: gapTo(W, w, a.i) })).filter((y) => y.g && y.g.e.n[0] * y.a.n[0] + y.g.e.n[1] * y.a.n[1] > 0.99);
+      if (now.some((y) => typeof y.a.i === 'string' && Math.abs(y.g.d - y.a.d) > 1)) { holdTo(plan, S, x.id, now.map((y) => ({ i: y.a.i, d: y.a.d }))); n++; }
+    } }
+    return n;
+  }
   /* the two distances the card of a thing names, to be held while something else of it changes */
   const heldBy = (W, w) => (w && w.parent && !(w.b && w.b.att) ? wallDists(W, w).slice(0, 2).map((d) => ({ i: d.i, d: d.d })) : []);
   /* 7.0.0: the walls a thing on a roof is measured from (b.m.at): each distance that was typed (wall i now) and each wall it stands against. Its place is known (b.m.pos) when two of them
@@ -1545,7 +1604,7 @@
     const W = world(plan, S), w = W.by.get(id), b = plan.blocks.find((x) => x.id === id), P = w && w.parent ? W.by.get(w.parent) : null;
     if (!b) return;
     if (!P || !P.inner) { b.m = Object.assign({}, b.m, { pos: 1 }); return; }
-    const e = (k) => G.edge(P.inner, k), at = ((b.m && b.m.at) || []).filter((k) => k !== i && P.inner[k]).concat(i == null ? [] : i);
+    const e = (k) => refEdge(P, k), at = ((b.m && b.m.at) || []).filter((k) => k !== i && e(k)).concat(i == null ? [] : i);
     for (const z of wallDists(W, w)) if (Math.abs(z.d) <= 30 && !at.includes(z.i)) at.push(z.i);
     b.m = Object.assign({}, b.m, { at });
     if (at.some((k) => at.some((j) => j !== k && crosses(e(k), e(j))))) b.m.pos = 1;
@@ -1639,6 +1698,6 @@
     p.site.sides = rest.sort((a, b) => a.wall - b.wall);
     return p;
   }
-  RP.plan = { RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, wallName, theWall, wallTag, wallBoth, wallsName, wallsCell, sideCell, distName, farName, dirName, bareName, wayOf, refOf, nameNow, measuredFrom, crossing, faces, reachOf, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
+  RP.plan = { RULES, pin, rulesOf, wallsFrom, reWall, cutOf, sideWord, sideOfWay, wallName, theWall, wallTag, wallBoth, wallsName, wallsCell, sideCell, distName, farName, dirName, bareName, wayOf, refOf, nameNow, measuredFrom, crossing, faces, reachOf, leaning, lean, refEdge, roomOf, inSight, measured, fromWalls, sideName, gapTo, holdTo, heldBy, upperAt, stubGrid, mates, toRoofOnly, toFullHouse, ROOFS, ROOF_KEYS, roofOf, roofLine, takesPanels, contOf, openOf, fromOurs, houseBlock, ourTopOf, syncAbove, goesOn, pitchOf, besideWall, keepSides, setFaces, scopeFor, edgeOffsets, LINES, LINE_KEYS, lineOf, parSpot, PRESETS, WALL_COLOURS, sideOf, setSide, chajjaBlocked, low, INSIDE, INSIDE1, insideOf, toInside, peOf, soft, walled, bodyOf, wallsOf, clash, limitOf, misfit, misfitText, pastWall, settle, kidsOf, overlaps, freeSpot, bearingOf, vecOf, exitOf, fromHouse, atFromHouse, theName, wallPts, onWall, wallOf, legsOf, LEG, doorOf, DOOR, SETTINGS, KINDS, LITRES, TREES, LEAVES, TOWERS, treeOf, towerOf, panelSize, parOf, parPieces, parAt, RAIL, railOf, PIPE, pipeOf, pipeSpot, SHEETS, sheetOf, DSHADE, DCLEAR, dshadeOf, followWalls, clearPlan, kindOf, makeBlock, newPlan, samplePlan, normalise, world, outline, heightOf, floorHOf, descendants, moveBy, turnBy, stretchPts, edgeLenPts, isRect, wallDists, distsFrom, newId, clone, mergeDeep, HOW_ERR };
   if (typeof module !== 'undefined' && module.exports) module.exports = RP.plan;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

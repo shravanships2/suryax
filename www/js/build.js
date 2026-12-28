@@ -317,7 +317,7 @@
     // is seen from above (at the ground it lies behind the walls)
     const H = A.state.res.W.house, top = w.base + (w.h || 0);
     const f = [best.v[0] - d.e.n[0] * best.s, best.v[1] - d.e.n[1] * best.s], z = w.parent || !H ? w.base + 60 : Math.min(H.top, top);
-    return { a: [f[0], f[1], z], b: [best.v[0], best.v[1], z], wall: { a: [d.e.a[0], d.e.a[1], z], b: [d.e.b[0], d.e.b[1], z], n: d.i != null ? d.i + 1 : 0 }, frame: frameOf(w).concat([[d.e.a[0], d.e.a[1], z], [d.e.b[0], d.e.b[1], z]]) };
+    return { a: [f[0], f[1], z], b: [best.v[0], best.v[1], z], wall: { a: [d.e.a[0], d.e.a[1], z], b: [d.e.b[0], d.e.b[1], z], n: typeof d.i === 'number' ? d.i + 1 : 0 }, frame: frameOf(w).concat([[d.e.a[0], d.e.a[1], z], [d.e.b[0], d.e.b[1], z]]) };
   }
   function dimGap(w) {
     // the shortest gap from the house to a thing around it: the nearest pair of points of the two outlines
@@ -719,7 +719,7 @@
         if (bbx[2] - bbx[0] > word.length * 6.6 + 4 && bbx[3] - bbx[1] > 14) svg += '<text x="' + f(cx) + '" y="' + f(cy + 4.2) + '" text-anchor="middle" font-family="Inter" font-weight="600" font-size="12" fill="#5C5446">' + word.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</text>';
       }
       const nb = PL.vecOf(Wd, 0), a0 = P([0, 0]), a1 = P([nb[0] * 1000, nb[1] * 1000]), L = Math.hypot(a1[0] - a0[0], a1[1] - a0[1]) || 1, u = [(a1[0] - a0[0]) / L, (a1[1] - a0[1]) / L];
-      const nx = W2 - 22, ny = 28, t0 = [nx - u[0] * 11, ny - u[1] * 11], t1 = [nx + u[0] * 11, ny + u[1] * 11];
+      const nx = W2 - 30, ny = 30, t0 = [nx - u[0] * 11, ny - u[1] * 11], t1 = [nx + u[0] * 11, ny + u[1] * 11];
       svg += '<line x1="' + f(t0[0]) + '" y1="' + f(t0[1]) + '" x2="' + f(t1[0]) + '" y2="' + f(t1[1]) + '" stroke="#C0392B" stroke-width="2.2" stroke-linecap="round"/><circle cx="' + f(t1[0]) + '" cy="' + f(t1[1]) + '" r="2.6" fill="#C0392B"/><text x="' + f(nx + u[0] * 21) + '" y="' + f(ny + u[1] * 21 + 4) + '" text-anchor="middle" font-family="Inter" font-weight="700" font-size="12" fill="#C0392B">N</text>';
     }
     if (o.front) svg += '<text x="' + f(W2 / 2) + '" y="' + (H2 - 2) + '" text-anchor="middle" font-family="Inter" font-weight="600" font-size="12" letter-spacing=".6" fill="#6B6F78">FRONT</text>';
@@ -824,7 +824,7 @@
         // 7.0.0, a part of a roof: where the roof goes on there is no edge to set
         if (M.sides[i].goes) { out.push(h('div', { class: 'lbl edgel', data: { goes: i } }, h('span', { text: PL.wallTag(w, i) + ' · ' + face + ' · the roof continues' }))); continue; }
         const val = kd === 'rail' ? U.mm(R.h) : kd === 'par' || kd === 'open' ? U.mm(E[i].wall) + (E[i].secs ? ' · section' : '') : E && E[i].secs ? 'section' : 'None';
-        out.push(h('div', { class: 'lbl edgel' }, h('span', { text: PL.wallTag(w, i) + ' · ' + face + ' · ' + U.mm(Math.round(M.part ? M.sides[i].len : e.len)) + ' long' }),
+        out.push(h('div', { class: 'lbl edgel' }, h('span', { text: PL.wallTag(w, i) + ' · ' + face + ' · ' + U.mm(Math.round(M.sides[i].len)) + (M.inside && !M.part ? ' inside' : ' long') }),
           kd === 'par' || kd === 'open' ? h('button', { class: 'lk', text: val, onclick: () => pad({ back: api, title: 'Parapet, ' + PL.wallName(w, i), usual: [300, 1500], usualName: 'a parapet height', sub: 'Roof surface to the top of the parapet.', value: E[i].wall, min: 50, max: 3000, presets: PAR_H, onDone: (x) => setPar((par, nn) => { par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); par.hs[i] = x === par.h ? null : x; }) }) }) : h('span', { class: 'ev', text: val })));
         out.push(h('div', { class: 'chips', data: { wall: i } },
           chip('Parapet', kd === 'par', () => setPar((par, nn) => { par.ks = Array.isArray(par.ks) && par.ks.length === nn ? par.ks.slice() : new Array(nn).fill(null); par.ks[i] = null; par.hs = Array.isArray(par.hs) && par.hs.length === nn ? par.hs.slice() : new Array(nn).fill(null); if (par.hs[i] === 0) par.hs[i] = null; if (!(par.h > 0)) par.h = low ? 200 : A.S.parapetH; }), 'par'),
@@ -1205,12 +1205,26 @@
   function typeSide(w, i, title, run) {
     const pts = G.ccw(w.b.pts), e = G.edge(pts, i), house = w.kind === 'house';
     pad({ run, dim: () => dimSide(A.block(w.id) || w, i), usual: house ? [2000, 40000] : w.k.room ? [1000, 30000] : null, usualName: house ? 'a wall of the house' : 'a wall of a room or a staircase headroom', title: (title || (w.ins ? (i === 0 ? 'Inside length' : 'Inside width') : i === 0 ? 'Length' : 'Width')) + ' of ' + RP.plan.theName(w.label), sub: (w.ins ? 'Inside the parapet, along the ' : 'Along the ') + PL.wallsName(w, [i, i + 2]).replace(/walls$/, w.k.room ? 'walls' : 'sides') + '.', value: Math.round(e.len), min: 50, max: 300000,
+      link: () => restLink(w, i, run),
       check: fitCheck(w, Math.round(e.len), (x, p, v) => sized(w, x, p, i, v)),
       onDone: (v) => setBlock(w.id, (x, p) => {
       sized(w, x, p, i, v);
       x.m = Object.assign({}, x.m, { ['e' + i]: 1, ['e' + (i + 2)]: 1 }); delete x.usual;
       if (x.m.walls) delete x.m.walls;
     }, run && run.then ? { after: run.then } : undefined) });
+  }
+  /* 7.0.0 (the first improvement round): a person on the roof cannot tape how deep an upper floor is, it stands on the rest of the roof. He tapes what is left before it: from the opposite wall. Its depth follows */
+  function restLink(w, i, run) {
+    const x = w.b; if (w.kind !== 'part' || x.along == null || !PL.isRect(x.pts)) return null;
+    const d0 = PL.gapTo(A.state.res.W, w, x.along), o = d0 && across(w, { i: x.along, e: d0.e }), e = G.edge(G.ccw(x.pts), i);
+    if (!o || typeof o.i !== 'number' || Math.abs(e.d[0] * d0.e.n[0] + e.d[1] * d0.e.n[1]) < 0.9) return null;
+    const P = PL.refOf(A.state.res.W, w), name = 'From ' + PL.sideName(o, P) + ' to ' + PL.theName(w.label);
+    return { text: '', label: 'From ' + PL.sideName(o, P), run: (api) => {
+      pad({ run: run ? Object.assign({}, run, { name, how: '', link: null }) : null, dim: () => { const y = A.block(w.id) || w, g = PL.gapTo(A.state.res.W, y, o.i); return g && dimDist(y, { i: o.i, d: g.d, e: g.e, inside: true }); }, title: name, value: Math.max(0, o.d), min: 0, max: Math.round(o.d + e.len - 1000),
+        check: fitCheck(w, Math.max(0, o.d), (y, p, v) => sized(w, y, p, i, e.len + o.d - v)),
+        onDone: (v) => setBlock(w.id, (y, p) => { sized(w, y, p, i, e.len + o.d - v); y.m = Object.assign({}, y.m, { ['e' + i]: 1, ['e' + (i + 2)]: 1 }); }, run && run.then ? { after: run.then } : undefined) });
+      setTimeout(() => api.close(), 0);
+    } };
   }
   /* 7.0.0: side i of a rectangle at its new length. A thing on a roof grows away from the two walls it is measured from (a headroom in a corner stays in it, its true size is never
      refused there); 6.11: what stands on it keeps its distances from its walls */
@@ -1318,7 +1332,7 @@
   const howLink = () => ({ text: 'Tape, laser or Google Maps', label: 'How to measure', run: (api) => { api.close(); RP.trainui.measure(); } });
   function distancePad(w, fh, run) {
     const t = RP.plan.low(w.label);
-    pad({ run, dim: () => dimGap(A.block(w.id) || w), title: PL.farName(w.label), sub: 'Shortest gap, outer wall of the house to its nearest side.', unit: 'm', value: fh.d, min: 0, max: 500000, link: howLink, onDone: (v) => { placeFromHouse(w, v, fh.bearing); if (run && run.then) RP.ui.later(run.then, 120); } });
+    pad({ run, dim: () => dimGap(A.block(w.id) || w), title: PL.farName(w.label), sub: 'Shortest gap from the outer wall', unit: 'm', value: fh.d, min: 0, max: 500000, link: howLink, onDone: (v) => { placeFromHouse(w, v, fh.bearing); if (run && run.then) RP.ui.later(run.then, 120); } });
   }
   function directionSheet(w, fh, run) {
     const pts = [['N', 0], ['NE', 45], ['E', 90], ['SE', 135], ['S', 180], ['SW', 225], ['W', 270], ['NW', 315]];
@@ -1363,9 +1377,9 @@
   function across(w, d) {
     const W = A.state.res.W, P = w.parent ? W.by.get(w.parent) : null;
     if (!P || !P.inner) return null;
-    let best = null;
-    P.inner.forEach((_, i) => { if (i === d.i || (P.cont && P.cont[i])) return; const g = PL.gapTo(W, w, i); if (g && g.e.n[0] * d.e.n[0] + g.e.n[1] * d.e.n[1] < -0.7 && g.d > -400 && (!best || g.d < best.d)) best = { i, d: Math.round(g.d), e: g.e, inside: true }; });
-    return best;
+    // (of those in sight: a headroom may stand before it)
+    const walls = P.inner.map((_, i) => (P.cont && P.cont[i] ? null : PL.gapTo(W, w, i))).filter((g) => g && g.d > -400).map((g) => ({ i: g.i, d: Math.round(g.d), e: g.e, inside: true }));
+    return PL.inSight(walls, w.poly, P, w.id).filter((g) => g.i !== d.i && g.e.n[0] * d.e.n[0] + g.e.n[1] * d.e.n[1] < -0.7).sort((a, b) => a.d - b.d)[0] || null;
   }
   /* the parapet: one height for all walls, and any wall its own (or none). 6.3.1: the sheet stays open
      under the number pad of a row and comes back with the new value (it is drawn from the block as it is

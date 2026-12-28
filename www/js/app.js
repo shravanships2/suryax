@@ -411,8 +411,10 @@
     if (!state.plan) return;
     // 7.0.0: a plan from before it writes down the rules it was made with (this phone's of that day) with its first change, so that it stays the same on every phone
     if (!state.plan.rules) PL.pin(state.plan, A.S);
-    const before = JSON.stringify(state.plan);
+    const before = JSON.stringify(state.plan), leaning = PL.leaning(state.plan, A.S);
     fn(state.plan);
+    // 7.0.0: what is measured from the wall of a headroom, a room or an upper floor goes along when that gets its true size or place
+    if (leaning) PL.lean(state.plan, A.S, leaning);
     // 7.0.0: a building at a wall of the house goes with that wall; its floors from the ground stand beside its height over the roof
     PL.keepSides(state.plan, A.S); PL.syncAbove(state.plan, A.S);
     // 6.17.0: the mode kept in the plan is a copy of what its tables say (a table of ours locked: 'hand')

@@ -284,10 +284,12 @@
       conv.textContent = len && v != null && isFinite(v) ? (unit === 'mm' ? '= ' + as + U.ft(av) + (av >= 1000 ? '  ·  ' + as + U.m(av) : '') : '= ' + as + U.mm(av) + ' mm') : '';
       let msg = o.hint || (len && unit === 'ft' ? "Feet, then ' and inches: 12'6 is 12 ft 6 in" : '');
       const bad = raw && (v == null || (o.min != null && v < o.min) || (o.max != null && v > o.max));
+      // 7.0.0: a limit in the unit the number is typed in ("At most 5,00,000 mm" stood over a number in metres)
+      const lim = (x) => (!len ? x + (o.unit ? ' ' + o.unit : '') : unit === 'm' ? String(Math.round(x / 10) / 100) + ' m' : unit === 'ft' ? U.ft(x) : U.mm(x) + ' mm');
       const range = 'From ' + U.mmSigned(o.min) + ' to ' + U.mmSigned(o.max) + ' mm';
       if (raw && v == null) msg = len && unit === 'ft' ? 'Not a valid length. Inches: 0 to 11.' : 'Not a valid number.';
-      else if (raw && o.min != null && v < o.min) msg = o.signed ? range : 'At least ' + (len ? U.mm(o.min) + ' mm' : o.min + (o.unit ? ' ' + o.unit : ''));
-      else if (raw && o.max != null && v > o.max) msg = o.signed ? range : 'At most ' + (len ? U.mm(o.max) + ' mm' : o.max + (o.unit ? ' ' + o.unit : ''));
+      else if (raw && o.min != null && v < o.min) msg = o.signed ? range : 'At least ' + lim(o.min);
+      else if (raw && o.max != null && v > o.max) msg = o.signed ? range : 'At most ' + lim(o.max);
       // 6.14.1: o.check(v) says why a number cannot be kept ("At most 975: wall 2"), or nothing when it can. 7.0.0: it is worked out on a copy of the site, so not between two keys:
       // when the fingers rest, and always when the number is confirmed
       let refused = '';
@@ -297,7 +299,8 @@
       if (artNow && typeof o.art === 'function') artNow.innerHTML = o.art(v != null && isFinite(v) && !bad ? v : o.value);
       const isBad = !!bad || !!refused;
       // 7.0.0: in a run what is wrong stands over the number, in the place of "2 of 5", which is a whole line wide (beside the number the last words lay under the units: "At least 1,693: the water ...")
-      if (place) { place.textContent = isBad ? msg : place._own || ''; place.classList.toggle('bad', isBad); }
+      // (it has the line for itself: beside chips, a hint and a link "At most 500 m" was cut to "At m..", and over a row of floors it was not shown at all)
+      if (place) { place.textContent = isBad ? msg : place._own || ''; place.hidden = !place.textContent; place.classList.toggle('bad', isBad); row.classList.toggle('bad', isBad); }
       note.textContent = (place && isBad) || (row && !isBad && len && unit !== 'ft') ? '' : msg;   // in a run the line under the number has one height: the length in feet, or what is wrong with it
       note.classList.toggle('bad', isBad);
       if (row) conv.hidden = !!note.textContent;
@@ -476,6 +479,8 @@
         const hd = api.el.querySelector('.sheet-head h2'); if (hd) { hd.textContent = run.name || o.title; if (list.length > 4 && run.of > 1) hd.append(' ', h('small', { class: 'kp-at', text: run.at + ' of ' + run.of })); fitTitle(hd); }
         place._own = place.textContent = list.length > 4 ? '' : runSub() || (o.prov ? '' : own());
         place.hidden = !place.textContent;
+        // the place in the run and the link: a hint of the link would be the third in one line (how it is measured stands behind the link)
+        if (line && !beside && place._own && lk.text) line.firstChild.remove();
         row.replaceChildren(...[place, presets, beside ? null : line].filter(Boolean));
         top.replaceChildren(...[h('div', { class: 'kp-val' }, disp, conv, note), beside ? line : null, len ? segEl : null].filter(Boolean));
         above.replaceChildren(...[artNow, top].filter(Boolean));

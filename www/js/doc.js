@@ -82,7 +82,7 @@
   const wayAt = (w, i) => PL.wayOf(w, G.edge(w.poly, i).n);
   const wallAt = (w, i, line) => (line ? 'side ' : 'wall ') + (i + 1) + ' (' + wayAt(w, i) + ')';
   // in a table whose head says "from the walls": "4 right"
-  const wallIn = (w, i) => (i + 1) + ' ' + wayAt(w, i);
+  const wallIn = (w, i) => (typeof i === 'string' ? PL.wallName(w, i) : (i + 1) + ' ' + wayAt(w, i));   // (or the headroom, the upper floor that stands before the wall)
   const wallsAt = (w, list, line) => (list.length === w.poly.length ? 'all walls' : list.length === 1 ? wallAt(w, list[0], line) : (line ? 'sides ' : 'walls ') + list.map((i) => i + 1).join(', ') + ' (' + list.map((i) => wayAt(w, i)).join(', ') + ')');
   function overhangText(res, none) {
     const out = [];
@@ -872,7 +872,7 @@
     let kx = MX;
     for (const [k, t] of key) { ctx.fillStyle = SC.CODE[k]; ctx.fillRect(kx, y, 26, 12); kx += 36; kx += text(ctx, t, kx, y + 12, { px: 18, c: C.ink2 }) + 28; }
     y += 40;
-    if (g0) y = caption(ctx, 'F: front (low) columns. R: rear (high) columns. Numbered from the left, seen from the front. Block centres from the inside face of the walls' + (plans.some((q) => q.refs.some((d) => d.line)) ? ', or from the end of the area in use where the roof continues (side)' : '') + '. Check diagonal F1 to R2: ' + mm(g0.kg.diagBay) + ' mm. Civil block ' + mm(g0.kg.civil.l) + ' × ' + mm(g0.kg.civil.w) + ' × ' + mm(g0.kg.civil.h) + ' mm.' + (rows.length > UNDER_PLAN ? ' Civil block positions: next page.' : ''), y + 6) + 6;
+    if (g0) y = caption(ctx, 'F: front (low) columns. R: rear (high) columns. Numbered from the left, seen from the front. Block centres from the inside face of the walls' + (plans.some((q) => q.refs.some((d) => d.line)) ? ', or from the end of the area in use where the roof continues (side)' : '') + (plans.some((q) => q.refs.some((d) => d.room)) ? ', or from the outer face of the room that is named' : '') + '. Check diagonal F1 to R2: ' + mm(g0.kg.diagBay) + ' mm. Civil block ' + mm(g0.kg.civil.l) + ' × ' + mm(g0.kg.civil.w) + ' × ' + mm(g0.kg.civil.h) + ' mm.' + (rows.length > UNDER_PLAN ? ' Civil block positions: next page.' : ''), y + 6) + 6;
     marks.blocks = rows.length > UNDER_PLAN ? 0 : rows.length;
     if (rows.length > UNDER_PLAN) return;
     if (rows.length) grid(ctx, MX, y, PW - 2 * MX, FRAMES, rows, { rh: Math.min(38, Math.floor((BOT - y - 10) / (rows.length + 1))), px: 17 });

@@ -234,7 +234,7 @@
   function facesPad(then, step, at, on) {
     const back = () => step(at);
     return { kind: 'int', unit: '\u00b0', title: 'House facing', dim: frontDim, value: plan().site.faces == null ? null : Math.round(plan().site.faces), min: 0, max: 360,
-      hint: 'Direction of the front, degrees from north', live: (v) => (v == null ? '' : Math.round(v) + '\u00b0 \u00b7 ' + RP.sun.compass(v % 360)),
+      hint: '0 north, 90 east, 180 south, 270 west', live: (v) => (v == null ? '' : Math.round(v) + '\u00b0 \u00b7 ' + RP.sun.compass(v % 360)),
       fn: { label: 'Compass', icon: 'compass', run: () => RP.tools.compass({ title: 'House facing', sub: 'Hold the phone flat, away from steel. Point its top edge straight out from the front of the house.', onDone: (v) => { setFaces(v, 'compass'); then(); }, onCancel: back }) },
       // the eight directions, the shadow of the sun, the satellite image
       link: () => ({ text: '', label: 'Other ways \u203a', run: (api) => { B().direction({ then, skip: then, stop: back }); setTimeout(() => { api.close(); on(); }, 0); } }),
@@ -428,7 +428,27 @@
         if (W.list.some((y) => y.parent === w.id && y.id !== P.moving && y.poly && (G.inPoly(y.poly, v[0], v[1]) || G.distToPoly(y.poly, v) < 60))) return;
         const s = SC.toScreen(v[0], v[1], z); if (s) out.push({ w, corner: i, c: v.slice(), s });
       });
+      if (P.kind !== 'part') for (const c of nooks(W, w, q, P.moving)) { const s = SC.toScreen(c[0], c[1], w.top + 60); if (s) out.push({ w, corner: 'n', c, s }); }
     }
+    // two dots under one finger: the one of the lower roof stays (the other place is tapped on its roof, or the view turned)
+    return out.filter((o, i) => !out.some((x, j) => j < i && Math.hypot(o.s[0] - x.s[0], o.s[1] - x.s[1]) < 30));
+  }
+  /* 7.0.0 (the first improvement round, a corner house in Jaipur): the corners beside what has walls of its own on this roof: where a headroom, a room or an upper floor meets a wall of the roof, or another
+     room. Most headrooms stand in one: beside the upper floor. q: the roof's outline, moving: the thing that is being moved */
+  function nooks(W, w, q, moving) {
+    const out = [], rooms = (w.rooms || []).filter((y) => y.id !== moving), full = W.list.filter((x) => x.parent === w.id && x.id !== moving && x.poly && !PL.soft(x));
+    const lines = q.map((_, i) => (w.cont && w.cont[i] ? null : { of: null, e: G.edge(q, i) })).filter(Boolean).concat(...rooms.map((y) => PL.wallsOf(y).map((_, k) => ({ of: y, e: PL.refEdge(w, y.id + ':' + k) }))));
+    for (const y of rooms) { const p = PL.wallsOf(y); p.forEach((v, k) => { for (const l of lines) {
+      if (l.of === y) continue;
+      const e = l.e, t = (v[0] - e.a[0]) * e.d[0] + (v[1] - e.a[1]) * e.d[1], off = -((v[0] - e.a[0]) * e.n[0] + (v[1] - e.a[1]) * e.n[1]);
+      if (off > 60 || off < -400 || t < -10 || t > e.len + 10) continue;
+      // the wall of the room that runs away from that line here: the corner is on its free side
+      for (const j of [k, (k + p.length - 1) % p.length]) {
+        const f = G.edge(p, j); if (Math.abs(f.d[0] * e.n[0] + f.d[1] * e.n[1]) < 0.7) continue;
+        const c = [e.a[0] + e.d[0] * t, e.a[1] + e.d[1] * t], at = [c[0] + (f.n[0] - e.n[0]) * 400, c[1] + (f.n[1] - e.n[1]) * 400];
+        if (G.inPoly(q, at[0], at[1]) && !full.some((x) => G.inPoly(x.poly, at[0], at[1])) && !out.some((o) => Math.hypot(o[0] - c[0], o[1] - c[1]) < 300)) out.push(c);
+      }
+    } }); }
     return out;
   }
   /* the top a finger points at and the point on it: a wall, a parapet or the ground close by counts as the nearest place inside; past the part we use the roof goes on */
@@ -497,8 +517,10 @@
       // the walls near it, the nearest first; past the part we use nothing is taken for a wall
       // (a wall counts only where it faces the thing and runs beside it: the wall of the cut of an L is none for a room in the far corner, which went to the line of that wall)
       const beside = (e) => { const s = (c[0] - e.a[0]) * e.d[0] + (c[1] - e.a[1]) * e.d[1], r = half(e.d); return s > -r && s < e.len + r && (c[0] - e.a[0]) * e.n[0] + (c[1] - e.a[1]) * e.n[1] < half(e.n); };
-      const gaps = q.map((_, i) => { const e = G.edge(q, i); return { i, e, g: -((c[0] - e.a[0]) * e.n[0] + (c[1] - e.a[1]) * e.n[1]) - half(e.n), line: !!(P.cont && P.cont[i]) }; }).filter((x) => !x.line && beside(x.e)).sort((x, y) => x.g - y.g);
-      for (const x of gaps) if (x.g < (built ? 900 : 0) && !flush.some((y) => Math.abs(y.e.n[0] * x.e.n[0] + y.e.n[1] * x.e.n[1]) > 0.7)) { const g = -((c[0] - x.e.a[0]) * x.e.n[0] + (c[1] - x.e.a[1]) * x.e.n[1]) - half(x.e.n); c = [c[0] + x.e.n[0] * g, c[1] + x.e.n[1] * g]; if (built) flush.push(x); }
+      // (7.0.0: and the walls of a headroom, a room or an upper floor beside it, from nearer by: between two rooms a person walks)
+      const from = (e) => -((c[0] - e.a[0]) * e.n[0] + (c[1] - e.a[1]) * e.n[1]) - half(e.n), faces = (P.rooms || []).filter((y) => y.id !== id).map((y) => PL.wallsOf(y).map((_, k) => ({ i: y.id + ':' + k, e: PL.refEdge(P, y.id + ':' + k), room: true }))).flat().filter((x) => { const s = (c[0] - x.e.a[0]) * x.e.d[0] + (c[1] - x.e.a[1]) * x.e.d[1], r = half(x.e.d) * 0.6, k = Math.max(200, Math.min(x.e.len - 200, s)); return s > -r && s < x.e.len + r && G.inPoly(q, x.e.a[0] + x.e.d[0] * k - x.e.n[0] * 300, x.e.a[1] + x.e.d[1] * k - x.e.n[1] * 300); });
+      const gaps = q.map((_, i) => { const e = G.edge(q, i); return { i, e, line: !!(P.cont && P.cont[i]) }; }).concat(faces).filter((x) => !x.line && beside(x.e)).map((x) => Object.assign(x, { g: from(x.e) })).sort((x, y) => x.g - y.g);
+      for (const x of gaps) if (x.g < (built ? (x.room ? 500 : 900) : 0) && !flush.some((y) => Math.abs(y.e.n[0] * x.e.n[0] + y.e.n[1] * x.e.n[1]) > 0.7)) { const g = -((c[0] - x.e.a[0]) * x.e.n[0] + (c[1] - x.e.a[1]) * x.e.n[1]) - half(x.e.n); c = [c[0] + x.e.n[0] * g, c[1] + x.e.n[1] * g]; if (built) flush.push(x); }
       // (two walls that are not square to each other: the point where it touches both)
       if (flush.length > 1) { const [m, n] = flush.map((x) => x.e), D = m.n[0] * n.n[1] - m.n[1] * n.n[0], k = m.n[0] * m.a[0] + m.n[1] * m.a[1] - half(m.n), j = n.n[0] * n.a[0] + n.n[1] * n.a[1] - half(n.n); if (Math.abs(D) > 0.3) c = [(k * n.n[1] - j * m.n[1]) / D, (m.n[0] * j - n.n[0] * k) / D]; }
       if (b.pts) {
@@ -535,7 +557,7 @@
     const W = PL.world(p, A.S), w = W.by.get(id), o = { room: !!w.k.room, wallsOnly: PL.soft(w), step: 100 }, ids = [id].concat(PL.descendants(p, id)), foot = PL.wallsOf(w).map((v) => v.slice());
     if (!PL.clash(W, foot, w.parent, ids, o)) return false;
     let d = null;
-    if (known.length === 1) { const e = G.edge(W.by.get(w.parent).inner, known[0]); for (let k = 1; k < 80 && !d; k++) for (const s of [1, -1]) { const t = [e.d[0] * s * k * 100, e.d[1] * s * k * 100]; if (!d && !PL.clash(W, foot.map((v) => [v[0] + t[0], v[1] + t[1]]), w.parent, ids, o)) d = t; } }
+    if (known.length === 1) { const e = PL.refEdge(W.by.get(w.parent), known[0]); for (let k = 1; k < 80 && !d; k++) for (const s of [1, -1]) { const t = [e.d[0] * s * k * 100, e.d[1] * s * k * 100]; if (!d && !PL.clash(W, foot.map((v) => [v[0] + t[0], v[1] + t[1]]), w.parent, ids, o)) d = t; } }
     d = d || PL.freeSpot(W, foot, w.parent, ids, o);
     if (d) PL.moveBy(p, ids, Math.round(d[0]), Math.round(d[1]));
     return !!d;
@@ -567,14 +589,14 @@
   function steps(id, walls, moved) {
     const w = A.block(id), b = w.b, P = B().pads, out = [], of = ' of ' + PL.theName(w.label), one = () => A.block(id);
     // keys: what the pad needs to know of a number before it is its turn, where it is no length in mm
-    const add = (short, open, name, keys) => out.push({ name: name || short + of, short, keys, open: (run) => (one() ? open(one(), run) : false) });
+    const add = (short, open, name, keys, how) => out.push({ name: name || short + of, short, keys, how, open: (run) => (one() ? open(one(), run) : false) });
     const P0 = w.parent ? world().by.get(w.parent) : null, side = (i) => PL.sideName({ i, line: !!(P0 && P0.cont && P0.cont[i]) }, P0);
     // the second distance: from the wall the pad before has named, also when the opposite one is nearer by now (a duct in the middle of a roof: "From the rear wall" was read, and the number went
     // to the front wall; found by tools/dev/process.cjs, 28 Dec). Only where that wall does not face the thing any more, on a roof with a cut, from the nearest one that does
-    const dist = (i0, nth) => add('From ' + side(i0), (x, run) => { const at = (x.b.m && x.b.m.at) || [], cur = nth && at.length && !PL.faces(world(), x, i0) ? PL.wallDists(world(), x).find((z) => !at.includes(z.i) && at.every((k) => { const g = PL.gapTo(world(), x, k); return g && Math.abs(g.e.n[0] * z.e.n[1] - g.e.n[1] * z.e.n[0]) > 0.2; })) : null, i = cur ? cur.i : i0, d = PL.gapTo(world(), x, i); return d ? P.dist(x, Object.assign({ i, d: Math.round(d.d), e: d.e, inside: d.inside }, P0 && P0.cont && P0.cont[i] ? { line: true } : {}), run) : false; }, 'From ' + side(i0) + ' to ' + PL.theName(w.label));
+    const dist = (i0, nth) => add('From ' + side(i0), (x, run) => { const at = (x.b.m && x.b.m.at) || [], cur = nth && at.length && !PL.faces(world(), x, i0) ? PL.wallDists(world(), x).find((z) => !at.includes(z.i) && at.every((k) => { const g = PL.gapTo(world(), x, k); return g && Math.abs(g.e.n[0] * z.e.n[1] - g.e.n[1] * z.e.n[0]) > 0.2; })) : null, i = cur ? cur.i : i0, d = PL.gapTo(world(), x, i); return d ? P.dist(x, Object.assign({ i, d: Math.round(d.d), e: d.e, inside: d.inside }, P0 && P0.cont && P0.cont[i] ? { line: true } : {}), run) : false; }, 'From ' + side(i0) + ' to ' + PL.theName(w.label), null, P0 && P0.id !== (house() || {}).id ? 'on ' + (P0.kind === 'mumty' ? 'the headroom' : PL.theName(P0.label)) : '');
     const size = (a, c) => { add(a || 'Length', (x, run) => P.side(x, 0, null, run)); add(c || 'Width', (x, run) => P.side(x, 1, null, run)); }, tall = () => add('Height', (x, run) => P.height(x, run));
     if (!moved) {
-      if (w.kind === 'part') { const k = (Number(Object.keys(b.m).find((q) => /^e[01]$/.test(q)).slice(1)) + 1) % 2; add('Depth', (x, run) => P.side(x, k, 'Depth', run)); tall(); }
+      if (w.kind === 'part') { const k = (Number(Object.keys(b.m).find((q) => /^e[01]$/.test(q)).slice(1)) + 1) % 2; add('Depth', (x, run) => P.side(x, k, 'Depth', run), null, null, w.ins ? 'inside its parapet' : ''); tall(); }
       else if (w.kind === 'tank' || w.kind === 'stand') { add('Capacity', (x, run) => litresPad(x, run)); if (w.parent === (house() || {}).id || w.kind === 'stand' || (A.block(w.parent) || {}).kind === 'part') add('Stand height', (x, run) => standPad(x, run)); }
       else if (['mumty', 'room', 'liftroom', 'slope', 'shed', 'tattar', 'box', 'mtank', 'wall', 'cooler', 'stub'].includes(w.kind)) { size(); tall(); if (w.kind === 'slope') add('Ridge', (x, run) => risePad(x, run)); }
       else if (w.kind === 'duct' || w.shape === 'zone' || w.kind === 'pots' || w.kind === 'piperun') size();
