@@ -299,16 +299,16 @@
   const nearestTo = (pts, q) => pts.reduce((a, v) => (Math.hypot(v[0] - q[0], v[1] - q[1]) < Math.hypot(a[0] - q[0], a[1] - q[1]) ? v : a), pts[0]);
   const ringOf = (w) => (w.shape === 'round' || !w.poly || w.poly.length < 3 ? G.circle(w.c[0], w.c[1], Math.max(50, (w.b.d || 1000) / 2), 16) : w.poly);
   const frameOf = (w) => ringOf(w).flatMap((v) => [[v[0], v[1], w.base], [v[0], v[1], w.base + Math.min(w.h || 0, 12000)]]);
-  function dimSide(w, i) { const q = G.ccw(w.b.pts), e = G.edge(q, i), z = w.z1 != null ? w.z1 : w.base + (w.h || 0); return { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z], frame: frameOf(w) }; }
+  function dimSide(w, i) { const q = G.ccw(w.b.pts), e = G.edge(q, i), z = w.z1 != null ? w.z1 : w.base + (w.h || 0); return { a: [e.a[0], e.a[1], z], b: [e.b[0], e.b[1], z], frame: frameOf(w), body: frameOf(w) }; }
   // 7.0.0: the ridge over the top of the walls, at the end of the ridge nearest to the eye
   function dimRidge(w) {
     const P = w && PL.pitchOf(w, A.state.res.W), pts = P ? P.faces.tops.flatMap((f) => f.pts) : [], z = Math.max(...pts.map((q) => q[2]));
     if (!pts.length) return null;
     const v = nearestTo(pts.filter((q) => q[2] > z - 1), camXY());
-    return { a: [v[0], v[1], w.z1], b: [v[0], v[1], z], frame: frameOf(w) };
+    return { a: [v[0], v[1], w.z1], b: [v[0], v[1], z], frame: frameOf(w), body: frameOf(w) };
   }
-  function dimHeight(w) { const v = nearestTo(ringOf(w), camXY()), top = w.base + (w.h || 0); return { a: [v[0], v[1], w.base], b: [v[0], v[1], top], frame: frameOf(w) }; }
-  function dimDia(w) { const u = RP.cam.state().yaw, r = (w.b.d || 1000) / 2, dx = Math.cos(u) * r, dy = Math.sin(u) * r, z = w.base + (w.h || 0); return { a: [w.c[0] - dx, w.c[1] - dy, z], b: [w.c[0] + dx, w.c[1] + dy, z], frame: frameOf(w) }; }
+  function dimHeight(w) { const v = nearestTo(ringOf(w), camXY()), top = w.base + (w.h || 0); return { a: [v[0], v[1], w.base], b: [v[0], v[1], top], frame: frameOf(w), body: frameOf(w) }; }
+  function dimDia(w) { const u = RP.cam.state().yaw, r = (w.b.d || 1000) / 2, dx = Math.cos(u) * r, dy = Math.sin(u) * r, z = w.base + (w.h || 0); return { a: [w.c[0] - dx, w.c[1] - dy, z], b: [w.c[0] + dx, w.c[1] + dy, z], frame: frameOf(w), body: frameOf(w) }; }
   function dimDist(w, d) {
     // from the wall to the nearest side: the corner of the thing nearest the wall, and its foot on the wall's line
     let best = null;
@@ -317,7 +317,7 @@
     // is seen from above (at the ground it lies behind the walls)
     const H = A.state.res.W.house, top = w.base + (w.h || 0);
     const f = [best.v[0] - d.e.n[0] * best.s, best.v[1] - d.e.n[1] * best.s], z = w.parent || !H ? w.base + 60 : Math.min(H.top, top);
-    return { a: [f[0], f[1], z], b: [best.v[0], best.v[1], z], wall: { a: [d.e.a[0], d.e.a[1], z], b: [d.e.b[0], d.e.b[1], z], n: typeof d.i === 'number' ? d.i + 1 : 0 }, frame: frameOf(w).concat([[d.e.a[0], d.e.a[1], z], [d.e.b[0], d.e.b[1], z]]) };
+    return { a: [f[0], f[1], z], b: [best.v[0], best.v[1], z], wall: { a: [d.e.a[0], d.e.a[1], z], b: [d.e.b[0], d.e.b[1], z], n: typeof d.i === 'number' ? d.i + 1 : 0 }, body: frameOf(w), frame: frameOf(w).concat([[d.e.a[0], d.e.a[1], z], [d.e.b[0], d.e.b[1], z]]) };
   }
   function dimGap(w) {
     // the shortest gap from the house to a thing around it: the nearest pair of points of the two outlines
@@ -329,7 +329,7 @@
     const tryAll = (A1, B1, flip) => { for (const p of A1) for (let i = 0; i < B1.length; i++) { const q = foot(p, B1[i], B1[(i + 1) % B1.length]), dd = Math.hypot(p[0] - q[0], p[1] - q[1]); if (!best || dd < best.d) best = { d: dd, a: flip ? q : p, b: flip ? p : q }; } };
     tryAll(P, Q, false); tryAll(Q, P, true);
     const z = Math.min(H.z1 != null ? H.z1 : 3000, 3000);
-    return { a: [best.a[0], best.a[1], z], b: [best.b[0], best.b[1], z], frame: frameOf(w).concat(P.map((v) => [v[0], v[1], z])) };
+    return { a: [best.a[0], best.a[1], z], b: [best.b[0], best.b[1], z], body: frameOf(w), frame: frameOf(w).concat(P.map((v) => [v[0], v[1], z])) };
   }
   /* the width across a round thing (a tank, a tree's crown, a tower's base), in a run */
   function typeDia(w, run) {

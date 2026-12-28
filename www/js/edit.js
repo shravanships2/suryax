@@ -871,7 +871,7 @@
     const f = (v) => Math.round(v * 10) / 10, seg = (p, q) => 'M' + f(p[0]) + ' ' + f(p[1]) + 'L' + f(q[0]) + ' ' + f(q[1]);
     let d = seg(a, b) + seg([a[0] - nx, a[1] - ny], [a[0] + nx, a[1] + ny]) + seg([b[0] - nx, b[1] - ny], [b[0] + nx, b[1] + ny]);
     // the wall a distance is taken from (From wall 3): its line and its number, so the wall is known at a distance of 0 too
-    let wall = '';
+    let wall = '', disc = null;
     if (dimNow.wall) {
       const p = scr(dimNow.wall.a[0], dimNow.wall.a[1], dimNow.wall.a[2]), q = scr(dimNow.wall.b[0], dimNow.wall.b[1], dimNow.wall.b[2]);
       if (p && q) {
@@ -879,7 +879,7 @@
         let t = 0.5;
         const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], at = (k) => [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k];
         if (Math.hypot(at(t)[0] - mid[0], at(t)[1] - mid[1]) < 46) t = Math.hypot(at(0.25)[0] - mid[0], at(0.25)[1] - mid[1]) > Math.hypot(at(0.75)[0] - mid[0], at(0.75)[1] - mid[1]) ? 0.25 : 0.75;
-        const m = at(t);
+        const m = at(t); if (dimNow.wall.n) disc = m;
         wall = '<path class="w" d="' + seg(p, q) + '"/>' + (dimNow.wall.n ? '<g class="wn" transform="translate(' + f(m[0]) + ' ' + f(m[1]) + ')"><circle r="10.5"/><text y="4" text-anchor="middle">' + dimNow.wall.n + '</text></g>' : '');
       }
     }
@@ -888,16 +888,29 @@
     dimSvg.innerHTML = wall + '<path class="o" d="' + d + '"/><path class="' + (dimNow.bad ? 'bad' : '') + '" d="' + d + '"/>';
     dimTag.textContent = dimNow.text || '';
     dimTag.className = 'dimt num' + (dimNow.bad ? ' bad' : '');
-    // the number beside the middle of the line: above a line that runs across, beside one that runs up. 7.0.0: at the first of these places that is clear of every button over the view and of its
-    // edges, the middle first, then towards the ends; where none is, at the one least covered
-    const vw = view.clientWidth, vh = view.clientHeight, tw = dimTag.offsetWidth / 2 + 3, th = 14, over = busy();
-    const at = (k, o) => [Math.max(tw, Math.min(vw - tw, a[0] + dx * k + o[0])), Math.max(th, Math.min(vh - th, a[1] + dy * k + o[1]))];
+    // the number beside its line, whichever way that runs, clear of every button over the view and of its edges. 7.0.0 (28 Dec, a tank of 1.8 m on a headroom: its number lay over the tank and
+    // over half of the line): on the side of the line where the thing is not, the middle first, then towards the ends and past them; where no place is free, the one that covers least.
+    // Once chosen it stays there while the view glides, unless another place is clearly better
+    const vw = view.clientWidth, vh = view.clientHeight, tw = dimTag.offsetWidth / 2 + 3, th = 14, over = busy(), ux = dx / L, uy = dy / L;
+    const off = tw * Math.abs(uy) + th * Math.abs(ux) + 6, past = (tw * Math.abs(ux) + th * Math.abs(uy) + 9) / L, body = dimNow.body ? hullOf(dimNow.body.map((q) => scr(q[0], q[1], q[2])).filter(Boolean)) : null;
+    if (disc) over.push([disc[0] - 12, disc[1] - 12, disc[0] + 12, disc[1] + 12]);
     const under = (q) => over.reduce((n, r) => n + Math.max(0, Math.min(r[2], q[0] + tw) - Math.max(r[0], q[0] - tw)) * Math.max(0, Math.min(r[3], q[1] + th) - Math.max(r[1], q[1] - th)), 0);
-    const sides = Math.abs(dx) > Math.abs(dy) ? [[0, -16], [0, 18]] : nx > 0 ? [[tw + 8, 0], [-tw - 8, 0]] : [[-tw - 8, 0], [tw + 8, 0]];
-    let best = null, least = Infinity;
-    for (const k of [0.5, 0.2, 0.8, 0, 1]) { for (const o of sides) { const q = at(k, o), n = under(q); if (n < least - 1) { least = n; best = q; } } if (!least) break; }
+    const covers = (q) => { let n = 0; if (body && body.length > 2) for (let i = 0; i < 7; i++) for (let j = 0; j < 3; j++) if (G.inPoly(body, q[0] + tw * ((i + 0.5) / 3.5 - 1), q[1] + th * ((j + 0.5) / 1.5 - 1))) n++; return n / 21; };
+    let best = null, least = Infinity, way = '';
+    for (const [k, s] of [[0.5, 1], [0.5, -1], [0.2, 1], [0.2, -1], [0.8, 1], [0.8, -1], [0, 1], [0, -1], [1, 1], [1, -1], [1 + past, 0], [-past, 0]]) {
+      const w = [a[0] + dx * k - uy * off * s, a[1] + dy * k + ux * off * s], q = [Math.max(tw, Math.min(vw - tw, w[0])), Math.max(th, Math.min(vh - th, w[1]))], moved = Math.hypot(w[0] - q[0], w[1] - q[1]);
+      const n = under(q) / 60 + covers(q) * 12 + moved * 0.6 + Math.abs(k - 0.5) * 6 + (dimNow.way === k + ',' + s ? -5 : 0);
+      if (n < least) { least = n; best = q; way = k + ',' + s; }
+    }
+    dimNow.way = way;
     dimTag.style.left = best[0] + 'px';
     dimTag.style.top = best[1] + 'px';
+  }
+  /* the outline of points on the screen: their hull */
+  function hullOf(pts) {
+    const s = pts.slice().sort((p, q) => p[0] - q[0] || p[1] - q[1]); if (s.length < 3) return s;
+    const half = (l) => { const o = []; for (const q of l) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (q[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (q[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(q); } o.pop(); return o; };
+    return half(s).concat(half(s.slice().reverse()));
   }
   function place() {
     const st = A.state;

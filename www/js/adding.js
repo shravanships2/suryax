@@ -487,7 +487,9 @@
     labels(label, scr) {
       for (const d of dots()) label(d.s, '', 'pdot');
       // (7.0.0: which side is the front, at the moment a place is looked for)
-      const H = home(), P = st.add; if (H && P && !onGround(P.kind)) { const e = G.edge(H.poly, 0), z = H.top + (H.par ? H.par.h : 0), s = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * 120, (e.a[1] + e.b[1]) / 2 + e.n[1] * 120, z); if (s) label([s[0], s[1] + 6], 'Front', 'fr').setAttribute('aria-hidden', 'true'); }
+      // (and on the ground every side by its name: a tree behind the house was looked for on a model that did not say where the rear is)
+      const H = home(), P = st.add; if (!H || !P) return true;
+      const z = H.top + (H.par ? H.par.h : 0); for (const x of onGround(P.kind) ? sides().filter((y) => y.all.length < 2) : [{ i: 0, e: G.edge(H.poly, 0), all: [0] }]) { const c = sideMid(H, x.all), s = scr(c[0] + x.e.n[0] * 120, c[1] + x.e.n[1] * 120, z); if (s) label([s[0], s[1] + 6], sideName(x.all), 'fr').setAttribute('aria-hidden', 'true'); }
       return true;
     },
     marks() { const P = st.add, w = P && P.moving ? A.block(P.moving) : null, H = house(); return (w ? [{ poly: w.poly, z: w.z1, w: 80 }] : []).concat(H && H.part && H.cont ? [{ poly: H.part, z: H.top + 14, w: 55 }] : []); },
