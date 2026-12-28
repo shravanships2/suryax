@@ -73,8 +73,9 @@
   function look(n, o) {
     if (!SC.ok || !st.res || !house()) return;
     if (n === 0 || n === 3) { RP.views.go({ now: o && o.now }); return; }
-    // 4: a place on the ground is asked for: the ground 7 m round the house is in sight
-    const s = CAM.state(), box = RP.views.box(st.res, n === 4 ? { pad: 7000 } : { walls: 900 });
+    // 4: a place on the ground is asked for: the ground 7 m round the house is in sight. While a place on the roof is asked for, all of the roof that is drawn: of a part of a large roof the headroom and
+    // the tanks that shade it stand past that part (from 28 Dec, morning, only the part was in sight, and the far headroom could not be tapped)
+    const s = CAM.state(), box = RP.views.box(st.res, n === 4 ? { pad: 7000 } : { walls: 900, rest: n === 1 && st.mode === 'add' });
     if (n === 2) { CAM.go(aroundPose(box, s.yaw), { ms: 420, now: o && o.now }); return; }
     CAM.go(CAM.frame(box, { yaw: s.yaw, pitch: n === 1 ? 1.12 : 1.05, margin: n === 1 ? 0.14 : 0.02 }), { ms: 420, now: o && o.now });
   }

@@ -389,7 +389,11 @@
       if (typed() && askBox.hidden) {
         const v = parse(), name = (run && run.name) || o.title || 'Number', was = o.value, bad = outside(v) || (o.check && o.check(v)) || '';
         if (bad) toast(name + ' not changed. ' + bad.replace(/\.$/, '') + '.');
-        else { done(!!run); if (kept) toast(name + ': ' + valueText(v) + ' saved.' + (was != null && isFinite(was) && was !== v ? ' Undo restores ' + valueText(Math.round(was * 10) / 10) + '.' : '')); return; }
+        else {
+          // (a number of the company's settings has no Undo: then the line only says what stood there)
+          const top = () => { const u = RP.app && RP.app.state && RP.app.state.undo; return u && u.length ? u[u.length - 1] : null; }, u0 = top();
+          done(!!run); if (kept) toast(name + ': ' + valueText(v) + ' saved.' + (was != null && isFinite(was) && was !== v ? (top() !== u0 ? ' Undo restores ' : ' Before: ') + valueText(Math.round(was * 10) / 10) + '.' : '')); return;
+        }
       }
       shutPad(r);
     };

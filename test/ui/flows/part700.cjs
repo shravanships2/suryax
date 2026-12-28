@@ -19,6 +19,11 @@ const flow = async (T, KIT) => {
   const line = await ev(() => { RP.app.setTab('build'); RP.app.select(null); const S = RP.scene, seen = () => { let n = 0; S.three.scene.traverse((x) => { if (x.isMesh && x.renderOrder === 5) { let on = true; for (let q = x; q; q = q.parent) if (!q.visible) on = false; if (on) n++; } }); return n; }; const now = seen(); let shot = -1; S.shot(64, 64, () => { shot = seen(); }); return { now, shot, after: seen() }; });
   ok('the line round the part is in the working view and in no picture', line.now > 0 && line.shot === 0 && line.after === line.now, line);
 
+  // while a place is asked for all of the drawn roof is in sight: the headroom that shades the part stands past it (from 28 Dec, morning, only the part was framed and a far corner could not be tapped); else the part fills the view
+  const inSight = () => ev(async () => { await new Promise((r) => setTimeout(r, 700)); const H = RP.app.state.res.W.house, v = document.getElementById('view').getBoundingClientRect(), on = (q) => q.every((c) => { const s = RP.scene.toScreen(c[0], c[1], H.top); return s && s[0] > 0 && s[0] < v.width && s[1] > 0 && s[1] < v.height; }), w = (q) => { const x = q.map((c) => RP.scene.toScreen(c[0], c[1], H.top)[0]); return Math.max(...x) - Math.min(...x); }; return { all: on(H.poly), part: Math.round(w(H.part || H.poly)), view: v.width }; });
+  await ev(() => { RP.app.setTab('build'); RP.adding.go(1); }); const idle = await inSight(); await ev(() => RP.adding.choose('mumty')); const asked = await inSight(); await ev(() => { RP.app.setMode(null); RP.adding.go(0); }); await wait(500);
+  ok('a place on the roof is asked for with all of the drawn roof in sight; else the view is that of the part, a fifth larger or more', asked.all && !idle.all && idle.part > asked.part * 1.2, [idle, asked]);
+
   // every word of the document
   const doc = await ev(async () => {
     const P = CanvasRenderingContext2D.prototype, was = P.fillText, said = []; P.fillText = function (s, x, y) { said.push(String(s)); return was.apply(this, arguments); };

@@ -19,7 +19,8 @@
 
   /* What a view must show, mm [x0, y0, z0, x1, y1, z1]: our building with what stands on its roof,
      and the panels. o.walls: mm of wall below the roof to show (default the whole house);
-     o.tables: the panels and their steel only (o.table: one table); o.pad: mm more on each side. */
+     o.tables: the panels and their steel only (o.table: one table); o.pad: mm more on each side; o.rest: of a roof that
+     was mapped in part all of it that is drawn. */
   VW.box = function (res, o) {
     o = o || {};
     const W = res.W, H = W.house, pts = [];
@@ -27,7 +28,7 @@
     if (H && !o.tables && !o.table) {
       for (const w of W.list) {
         if (!w.own || w.shape === 'zone' || w.shape === 'hole') continue;
-        for (const q of FR.outline(w)) pts.push(q);
+        for (const q of o.rest ? w.poly : FR.outline(w)) pts.push(q);
         z1 = Math.max(z1, parTop(w));
       }
       z0 = o.walls != null ? Math.max(0, H.top - o.walls) : 0;

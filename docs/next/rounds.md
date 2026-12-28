@@ -119,6 +119,7 @@ pictures from behind the headroom; dimensions under civil blocks in the marking 
 **And his smaller ones**: a concrete tank on four columns with its stand height; Panels above, Yes or No, on a duct opening, so that a courtyard stays under the sky without a second object; a tap on a tank that stands there takes it instead of putting another into it; What changed in Preview; no "Table 2" on the page;
 in the document the neighbour's own height before that of its tank, a headline inside its margin, short distances readable beside their wall, open roof counted without the courtyard; "Now" on the sheet of a tree's direction; the line of a table that does not fit clear of the compass; "barsati" finds Room; 2450 on a pad in
 feet.
+**Found when the three houses were counted once more**: on a part of a large roof the far headroom could not be tapped any more, because since the morning only the part was framed (24 taps became none); all of the drawn roof is in sight while a place is asked for, and the count is 24 again.
 **Nothing else moved**: of 120 random houses of any facing 118 are laid out as in build 235, 871 panels both, 549,481 units in place of 549,512, in the same time.
 Held by `test/fifth700.test.js` (9) and the finger flows `fifth700` (14 checks) and `corner700` (11 checks).
 Left from this round: "Duct opening" is no word for a courtyard; a design by phone goes out though nobody measured, and what it may do is Bharat's to say (`open-points.md`); two ways are counted as if each had its own input at the inverter.

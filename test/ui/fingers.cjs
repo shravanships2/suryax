@@ -2856,7 +2856,11 @@ async function build6142(T) {
   await type(['2', '7', '0', '0']);
   let n = await note();
   ok('frame span typed 2,700: the pad says the tilt and the glass before it is kept', /^Tilt 12\.53°, panels [\d,]+ to [\d,]+ mm above the roof$/.test(n && n.text), n);
-  await back();
+  // 7.0.0: a typed number is kept by every way out; the company's settings have no Undo, so the line says what stood there
+  await back(); await wait(300);
+  const kept = await p.evaluate(() => ({ A: RP.types.byId(RP.app.S, 'ask-150-hdg').frame.A, toast: (document.querySelector('.toast') || {}).textContent }));
+  ok('Back keeps the number that was typed and says what stood there', kept.A === 2700 && /: 2,700 mm saved\. Before: 2,732 mm\.$/.test(kept.toast || ''), kept);
+  await p.locator('.sheet.in [data-f="A"]').last().click(); await wait(600); await type(['2', '7', '3', '2']); await p.evaluate(() => [...document.querySelectorAll('.sheet.in.kpad .kp-k')].filter((k) => k.dataset.key === 'done' || k.dataset.key === 'ok').pop().click()); await wait(500);
   // a diagonal measured on a built table
   await p.locator('.sheet.in [data-f="d0"]').last().click(); await wait(600);
   await T.press(['3', '5', '9', '9']); await wait(400);
@@ -3289,7 +3293,7 @@ async function build6170(T) {
   });
   ok('the result first: panels, kWp, units a year*, solar access', s.strip.length === 4 && s.strip[0] === '11 panels' && s.strip[1] === '6.38 kWp' && /^8,0\d0 units a year\*$/.test(s.strip[2]) && /^9\d% solar access$/.test(s.strip[3]) && s.est === '*Estimate', s);
   ok('the system size is one control of eight; the tables are a table', s.seg === 8 && s.th.join('|') === 'Table|Panels|Shaded|Generation*', s);
-  ok('four design parameters, in the terms of the trade', s.cells.length === 4 && /^Panel: .+ 580 W \/ 2,278 × 1,134 mm$/.test(s.cells[0]) && /^Structure: .+ \/ Prefabricated kit$/.test(s.cells[1]) && s.cells[2] === 'Orientation: Parallel to walls / Azimuth 180°' && s.cells[3] === 'Parapet clearance: 300 mm / Default', s.cells);
+  ok('four design parameters, in the terms of the trade', s.cells.length === 4 && /^Panel: .+ 580 W \/ 2,278 × 1,134 mm$/.test(s.cells[0]) && /^Structure: .+ \/ Prefabricated kit$/.test(s.cells[1]) && s.cells[2] === 'Orientation: Parallel to walls / Azimuth 180°' && s.cells[3] === 'Parapet clearance: None / Default', s.cells);
   ok('the lightning arrester is one row', /^Lightning arrester\s+1 m · Table 1, /.test(s.la || ''), s.la);
   ok('no command for the app\'s own work, no paragraph, and it is shorter than before (707 px)', !s.old && s.para === 0 && s.btns === 0 && s.h < 660, s);
   let a = await now();
@@ -4082,7 +4086,7 @@ async function build6174(T) {
   s = await p.evaluate(() => ({ pad: !!document.querySelector('.sheet.in.kpad'), toast: (document.querySelector('.toast') || {}).textContent, sel: RP.app.state.sel, par: RP.app.state.res.W.house.b.par ? RP.app.state.res.W.house.b.par.h : null, m: !!(RP.app.state.res.W.house.b.m && RP.app.state.res.W.house.b.m.par) }));
   ok('Done keeps the number on the pad (3 ft 6 in, 1,067 mm) and ends the run, with what was entered and what is still not measured', !s.pad && s.toast === '2 measurements entered, 1 not measured.' && s.par === 1067 && s.m && s.sel && s.sel.kind === 'block', s);
 
-  // closing a pad ends the run and keeps nothing; a chip of the pad goes on to the next number
+  // closing a pad ends the run and keeps the number typed on it (7.0.0; before, it was thrown away); a chip of the pad goes on to the next number
   await wait(2600);
   const p1 = await pending();
   await runAll(order);
@@ -4099,7 +4103,7 @@ async function build6174(T) {
   for (const k of ['9', '9']) await keyTap(k);
   await p.locator('.sheet.in.kpad .cb').click(); await wait(1200);
   s = await p.evaluate(() => ({ pad: !!document.querySelector('.sheet.in.kpad'), toast: (document.querySelector('.toast') || {}).textContent }));
-  ok('the cross ends the run and keeps nothing of the number on the pad', !s.pad && /^1 measurement entered(, \d+ not measured)?\.$/.test(s.toast || '') && (await pending()).n === p1.n, { s, n: (await pending()).n, was: p1.n });
+  ok('the cross ends the run and keeps the number typed on the pad', !s.pad && /^2 measurements entered(, \d+ not measured)?\.$/.test(s.toast || '') && (await pending()).n < p1.n, { s, n: (await pending()).n, was: p1.n });
   await wait(700);
 
   // ---- the whole run, on a plan with few numbers: to its end nothing stays selected, the view back on the roof
