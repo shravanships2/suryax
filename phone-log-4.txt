@@ -1,0 +1,150 @@
+== 61b-openings (app 2498, drawn: yes)
+alive: 2498 | MemAvailable: 2633368 kB
+== 61c-appearance-next (app 2920, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{41f8a82 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t8 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 2556:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i0 (adj 0): isolated not needed
+alive: 2920 | MemAvailable: 2657256 kB
+== 62-road (app 3440, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{88c48fc u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t9 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 2951:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i1 (adj 0): isolated not needed
+alive: 3440 | MemAvailable: 2628084 kB
+== 63-training-guides (app 3795, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{a46806a u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t10 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 3475:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i2 (adj 0): isolated not needed
+alive: 3795 | MemAvailable: 2663144 kB
+== 64-sample-plan-brief (app 4082, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{24d6875 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t11 f}}: app died, no saved state
+E/chromium( 4082): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/webui_js: No such file or directory (2)
+E/chromium( 4082): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+E/chromium( 4082): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+I/ActivityManager(  517): Killing 3839:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i3 (adj 0): isolated not needed
+alive: 4082 | MemAvailable: 2666620 kB
+== 65-guide-shade (app 4385, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{5aa8d8d u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t12 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 2078:com.android.camera2/u0a105 (adj 995): empty #20
+I/ActivityManager(  517): Killing 1964:com.android.packageinstaller/u0a66 (adj 999): empty #21
+I/ActivityManager(  517): Killing 2054:com.android.calendar/u0a101 (adj 999): empty #22
+I/ActivityManager(  517): Killing 1786:com.android.managedprovisioning/u0a68 (adj 999): empty #23
+I/ActivityManager(  517): Killing 1554:com.android.carrierdefaultapp/u0a83 (adj 999): empty #24
+I/ActivityManager(  517): Killing 2021:com.android.localtransport/1000 (adj 999): empty #25
+I/ActivityManager(  517): Killing 1982:com.android.traceur/u0a92 (adj 999): empty #26
+I/ActivityManager(  517): Killing 1664:com.android.sdksetup/u0a110 (adj 999): empty #27
+I/ActivityManager(  517): Killing 1601:com.android.printspooler/u0a82 (adj 999): empty #28
+I/ActivityManager(  517): Killing 1206:com.android.cellbroadcastreceiver/u0a63 (adj 999): empty #29
+I/ActivityManager(  517): Killing 1716:com.android.keychain/1000 (adj 999): empty #30
+I/ActivityManager(  517): Killing 1372:com.android.carrierconfig/u0a111 (adj 999): empty #31
+I/ActivityManager(  517): Killing 1652:com.android.music/u0a103 (adj 999): empty #32
+I/ActivityManager(  517): Killing 1900:com.android.imsserviceentitlement/u0a93 (adj 985): empty #17
+alive: 4385 | MemAvailable: 2725796 kB
+== 66-tray-lowered (app 4684, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{99b6b21 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t13 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 4410:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i5 (adj 0): isolated not needed
+alive: 4684 | MemAvailable: 2729364 kB
+== 67-tray-lowered-sun (app 4998, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{f6885ba u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t14 f}}: app died, no saved state
+E/chromium( 4998): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/webui_js: No such file or directory (2)
+I/ActivityManager(  517): Killing 4711:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i6 (adj 0): isolated not needed
+I/ActivityManager(  517): Killing 1528:com.android.devicelockcontroller/u0a126 (adj 985): empty #17
+alive: 4998 | MemAvailable: 2744172 kB
+== 68-measure-run (app 5327, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{8f7d484 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t15 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 5023:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i7 (adj 0): isolated not needed
+alive: 5327 | MemAvailable: 2738152 kB
+== 69-existing-panels (app 5619, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{4e9e9b4 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t16 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 5352:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i8 (adj 0): isolated not needed
+alive: 5619 | MemAvailable: 2725020 kB
+== 70-existing-panels-plan (app 5920, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{f92d394 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t17 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 5646:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i9 (adj 0): isolated not needed
+alive: 5920 | MemAvailable: 2733544 kB
+== 71-objects (app 6243, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{36902a3 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t18 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 5952:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i10 (adj 0): isolated not needed
+alive: 6243 | MemAvailable: 2719996 kB
+== 72-objects-plan (app 6636, drawn: yes)
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/60e59f43c8bb2ed9_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/7e69f488007de3ea_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/6840e2d3dc19ac83_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/11c627903a6c95cc_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/19f64032f29d4250_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/fd8248a133c1c81d_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/884f35bda0e28ea4_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/544c9f6844f3e1a6_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/d7b8be2ccefca72d_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/11580b69fe5c16fb_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/e6e4e2896c7e55fc_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/8dd8d3c1aa48cb4e_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/e230c9e7b5c972bf_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/c5b08ec13a719559_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/d06ff0f4caaf8fa4_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/92a0a35822ffdcaf_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/9c1e1e890dd36752_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/e04673d6dad96049_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/820b494c14cdba8f_0
+E/chromium( 6636): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/6e59ba18c1689ee5_0
+I/ActivityManager(  517): Killing 6274:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i11 (adj 0): isolated not needed
+alive: 6636 | MemAvailable: 2709972 kB
+== 73-thumb-probe (app 7016, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{d5ee084 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t20 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 6662:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i12 (adj 0): isolated not needed
+alive: 7016 | MemAvailable: 2745936 kB
+== 74-rendered-files (app 7331, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{dbe88e7 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t21 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 7043:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i13 (adj 0): isolated not needed
+alive: 7331 | MemAvailable: 2753916 kB
+== 75-chat-probe (app 7619, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{958200c u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t22 f}}: app died, no saved state
+E/chromium( 7619): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+E/chromium( 7619): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/webui_js: No such file or directory (2)
+E/chromium( 7619): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+I/ActivityManager(  517): Killing 7371:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i14 (adj 0): isolated not needed
+alive: 7619 | MemAvailable: 2738472 kB
+== 79-full-view (app 7908, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{6a678b4 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t23 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 7645:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i15 (adj 0): isolated not needed
+alive: 7908 | MemAvailable: 2752828 kB
+== 79b-full-view-selected (app 8216, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{abbca7e u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t24 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 7953:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i16 (adj 0): isolated not needed
+alive: 8216 | MemAvailable: 2727980 kB
+== 80-step-roof (app 8534, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{2d0c537 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t25 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 8257:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i17 (adj 0): isolated not needed
+alive: 8534 | MemAvailable: 2735732 kB
+== 80b-step-on (app 8842, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{ff7eb4 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t26 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 8575:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i18 (adj 0): isolated not needed
+alive: 8842 | MemAvailable: 2752388 kB
+== 80c-step-around (app 9152, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{714fb3e u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t27 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 8876:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i19 (adj 0): isolated not needed
+alive: 9152 | MemAvailable: 2732048 kB
+== 80d-place (app 9452, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{4e247fd u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t28 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 9177:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i20 (adj 0): isolated not needed
+alive: 9452 | MemAvailable: 2747960 kB
+== 81-new-plan (app 9757, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{c7fec5d u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t29 f}}: app died, no saved state
+I/ActivityManager(  517): Killing 9498:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i21 (adj 0): isolated not needed
+alive: 9757 | MemAvailable: 2750592 kB
+== 82-cities (app 10062, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{6fdca0a u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t30 f}}: app died, no saved state
+E/chromium(10062): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/webui_js: No such file or directory (2)
+E/chromium(10062): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js: No such file or directory (2)
+E/chromium(10062): [ERROR:simple_file_enumerator.cc(21)] opendir /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/wasm: No such file or directory (2)
+I/ActivityManager(  517): Killing 9790:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i22 (adj 0): isolated not needed
+alive: 10062 | MemAvailable: 2737232 kB
+== 19-before-slide (app 10413, drawn: yes)
+W/ActivityTaskManager(  517): Force removing ActivityRecord{587d4f9 u0 in.stgreenenergy.roofplanner.test/in.stgreenenergy.roofplanner.MainActivity t31 f}}: app died, no saved state
+E/chromium(10413): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/0b8c210b2b859680_0
+E/chromium(10413): [ERROR:simple_file_enumerator.cc(58)] Could not get file info for /data/user/0/in.stgreenenergy.roofplanner.test/cache/WebView/Default/HTTP Cache/Code Cache/js/cfe00b26951726a5_0
+I/ActivityManager(  517): Killing 10088:com.android.webview:sandboxed_process0:org.chromium.content.app.SandboxedProcessService0:0/u0a141i23 (adj 0): isolated not needed
+alive: 10413 | MemAvailable: 2730072 kB
+== 31-video (said: no)
+alive:  | 
+08e-size-comparison: no answer from the emulator; the bridge is started anew
+08e-size-comparison: the emulator ended after the screen 19-before-slide; started again (1)
+== 08e-size-comparison (app 2098, drawn: no)
+alive:  | 
+not in front (), brought back
