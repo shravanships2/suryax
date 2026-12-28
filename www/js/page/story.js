@@ -58,7 +58,8 @@
     const sl = u.plan.solar, m = u.d.panel, L = m ? K.lookOf(m) : null;
     return [(m && m.make ? m.make + ' ' : '') + sl.watt + ' W', long && L && L.cells === 'hjt' ? 'HJT cells' : long && L && L.cells === 'topcon' ? 'TOPCon cells' : '', long && L && L.rear === 'glass' ? 'bifacial' : ''].filter(Boolean).join(', ');
   }
-  const facing = () => { const all = [...new Set(u.res.ours.map((g) => LK.facesWord(g.facing)))]; return list(all); };
+  // (south-west is not broken at its hyphen)
+  const facing = () => { const all = [...new Set(u.res.ours.map((g) => LK.facesWord(g.facing).replace('-', '\u2011')))]; return list(all); };
   /* the height of the panels over the roof as the design PDF gives it: the lower side at the low edge, the top at the high one */
   const heights = () => { const f = u.res.ours.map((g) => g.front), b = u.res.ours.map((g) => g.back); return [Math.min(...f), Math.max(...b)]; };
   SY.heights = heights;

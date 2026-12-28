@@ -483,7 +483,8 @@
     const top = ourTopOf(plan, s);
     for (const b of plan.blocks) if (b !== H && fromOurs(b)) {
       const h = topFromOurs(b, s, top), fh = floorHOf(b, s), n = Math.round(h / fh);
-      if (n >= 1 && Math.abs(n * fh - h) < 1) { b.floors = n; delete b.h; } else { delete b.floors; b.h = Math.round(h); }
+      // (7.0.0: a tree, a tower or a pole has no floors)
+      if (n >= 1 && Math.abs(n * fh - h) < 1 && KINDS[b.kind] && KINDS[b.kind].floors) { b.floors = n; delete b.h; } else { delete b.floors; b.h = Math.round(h); }
     }
     return plan;
   }
@@ -920,8 +921,10 @@
     for (const w of nbs) { w.at = sideOfN(w); nSide[w.at] = (nSide[w.at] || 0) + 1; }
     const counts = {};
     // (7.0.0: a coconut palm is a tree by its form, and a thing of its own by its name)
-    const isPalm = (w) => w.kind === 'tree' && w.b.form === 'palm', keyOf = (w) => (w.own ? 'o' : 'n') + w.kind + (isPalm(w) ? '-palm' : '');
+    const isPalm = (w) => w.kind === 'tree' && w.b.form === 'palm', keyOf = (w) => (w.own ? 'o' : 'n') + w.kind + (isPalm(w) ? '-palm' : w.kind === 'tank' || w.kind === 'stand' ? '-' + (w.b.litres || 1000) : '');
     for (const w of W.list) { const key = keyOf(w); counts[key] = (counts[key] || 0) + 1; }
+    // (7.0.0: two tanks of different litres have no number: their litres tell them apart, also where one alone is "the water tank". So they keep them in a sentence too: theName leaves out litres with a plain space)
+    const tanks = {}; for (const k of Object.keys(counts)) { const m = /^([on](?:tank|stand))-/.exec(k); if (m) tanks[m[1]] = (tanks[m[1]] || 0) + 1; }
     const seen = {};
     for (const w of W.list) {
       const b = w.b;
@@ -930,7 +933,7 @@
       const key = keyOf(w);
       seen[key] = (seen[key] || 0) + 1;
       // 6.14.2 (fifth paper, 3.7: "the tank 1,000 L"): the litres as a number is written
-      let l = (isPalm(w) ? 'Coconut palm' : w.k.label) + (w.kind === 'tank' || w.kind === 'stand' ? ' ' + (b.litres || 1000).toLocaleString('en-IN') + ' L' : '');
+      let l = (isPalm(w) ? 'Coconut palm' : w.k.label) + (w.kind === 'tank' || w.kind === 'stand' ? ' ' + (b.litres || 1000).toLocaleString('en-IN') + (tanks[key.split('-')[0]] > 1 ? '\u00a0L' : ' L') : '');
       if (counts[key] > 1) l += ' ' + seen[key];
       w.label = l;
     }
@@ -991,7 +994,7 @@
   /* 'the house', 'the left neighbour', but 'Water tank 2': a thing by its name in a sentence */
   /* 6.14.1: a label inside a sentence or a title: small letters, but "AC" and the L of litres stay ("Length of the
      AC", "the tank 1,000 L") */
-  const low = (label) => String(label).toLowerCase().replace(/\bac\b/g, 'AC').replace(/(\d) l\b/g, '$1 L');
+  const low = (label) => String(label).toLowerCase().replace(/\bac\b/g, 'AC').replace(/(\d)(\s)l\b/g, '$1$2L');
   // 7.0.0: a tank without its litres here: they are no part of its name, and a title of a number pad has one line
   const theName = (label) => (/\d$/.test(label) ? label : 'the ' + low(String(label).replace(/ [\d,]+ L\b/, '')));
   function wallPts(poly, i, s, L, P) {

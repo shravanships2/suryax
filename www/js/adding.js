@@ -370,7 +370,7 @@
   function addStep(t) {
     const P = st.add, k = P.kind, tiles = onGround(k) ? AROUND.slice(0, 3) : AD.first(plan());
     t.appendChild(h('div', { class: 'ad-g', data: { ask: 1 } }, tiles.map((x) => tile(x, { on: x === k })), allTile(onGround(k) ? { ground: 1 } : null)));
-    t.appendChild(h('div', { class: 'ad-say', data: { say: 1 } }, h('span', { text: P.moving ? 'New position of ' + (A.block(P.moving) ? PL.theName(A.block(P.moving).label) : 'the existing panels') : tiles.includes(k) ? askText(k) : nameOf(k) + ': ' + askText(k).toLowerCase() }), h('button', { class: 'bt pl', text: 'Cancel', onclick: () => A.setMode(null) })));
+    t.appendChild(h('div', { class: 'ad-say', data: { say: 1 } }, h('span', { text: P.moving ? 'New position of ' + (A.block(P.moving) ? PL.theName(A.block(P.moving).label).replace(/(\d) L\b/, '$1\u00a0L').replace(/ (\d+)$/, '\u00a0$1') : 'the existing panels') : tiles.includes(k) ? askText(k) : nameOf(k) + ': ' + askText(k).toLowerCase() }), h('button', { class: 'bt pl', text: 'Cancel', onclick: () => A.setMode(null) })));
   }
   const askText = (k) => (k === 'part' ? 'Tap the side it is built along' : BUILT.has(k) ? 'Tap its corner, or its position' : WALLS.has(k) ? 'Tap the wall' : onGround(k) ? 'Tap its position on the ground' : k === 'theirs' ? 'Tap their position on the roof' : 'Tap its position on the roof');
 
@@ -484,7 +484,12 @@
   }
   RP.modes.add = {
     tap(hit, f) { const P = st.add, at = P && pointAt(f.x, f.y, P.kind); if (!at) { RP.edit.buzz(20); return; } place(P.kind, at); },
-    labels(label, scr) { for (const d of dots()) label(d.s, '', 'pdot'); return true; },
+    labels(label, scr) {
+      for (const d of dots()) label(d.s, '', 'pdot');
+      // (7.0.0: which side is the front, at the moment a place is looked for)
+      const H = home(), P = st.add; if (H && P && !onGround(P.kind)) { const e = G.edge(H.poly, 0), z = H.top + (H.par ? H.par.h : 0), s = scr((e.a[0] + e.b[0]) / 2 + e.n[0] * 120, (e.a[1] + e.b[1]) / 2 + e.n[1] * 120, z); if (s) label([s[0], s[1] + 6], 'Front', 'fr').setAttribute('aria-hidden', 'true'); }
+      return true;
+    },
     marks() { const P = st.add, w = P && P.moving ? A.block(P.moving) : null, H = house(); return (w ? [{ poly: w.poly, z: w.z1, w: 80 }] : []).concat(H && H.part && H.cont ? [{ poly: H.part, z: H.top + 14, w: 55 }] : []); },
     tray(t) { if (!st.add) return false; AD.tray(t); return true; },
     stop() { A.setMode(null); },
@@ -492,6 +497,16 @@
   AD.modeOff = () => { st.add = null; };
 
   const wallAng = (P, c) => { const q = inner(P), k = PL.onWall(q, c), e0 = G.edge(q, 0), near = Math.atan2(k.e.d[1], k.e.d[0]), a0 = Math.atan2(e0.d[1], e0.d[0]); let a = near; while (a - a0 > Math.PI / 4 + 1e-9) a -= Math.PI / 2; while (a - a0 < -Math.PI / 4 - 1e-9) a += Math.PI / 2; return a; };
+  /* 7.0.0 (the second improvement round): a quarter turn more for what has a back or a front: an outdoor unit stands with its back to the wall next to it (at the left wall it stood crosswise and every one needed
+     Rotate), a solar water heater with its length across the south, as near as the walls of the roof allow */
+  function turnFor(kind, P, W, c) {
+    if (kind !== 'ac' && kind !== 'heater') return 0;
+    const a = wallAng(P, c), d = [Math.cos(a), Math.sin(a)];
+    if (kind === 'heater') { if (plan().site.faces == null) return 0; const s = PL.vecOf(W, 180); return Math.abs(d[0] * s[0] + d[1] * s[1]) > 0.72 ? Math.PI / 2 : 0; }
+    const q = inner(P), walls = q.map((_, i) => ({ e: G.edge(q, i), line: P.cont && P.cont[i] })).filter((x) => !x.line).concat(...(P.rooms || []).map((y) => PL.wallsOf(y).map((_, k) => ({ e: PL.refEdge(P, y.id + ':' + k) }))));
+    const near = walls.map((x) => ({ e: x.e, d: G.distSeg(c, x.e.a, x.e.b) })).sort((x, y) => x.d - y.d)[0];
+    return near && near.d < 1500 && Math.abs(d[0] * near.e.d[0] + d[1] * near.e.d[1]) < 0.7 ? Math.PI / 2 : 0;
+  }
   /* the thing put there: square to the wall next to it, a built part against the walls its sides come within 900 of; then its numbers */
   function place(kind, at) {
     const W = world(), P = at.on ? W.by.get(at.on) : null, moving = st.add && st.add.moving, fresh = !!(st.add && st.add.fresh), pre = PL.PRESETS[kind], real = pre ? pre.kind : kind === 'palm' ? 'tree' : kind;
@@ -513,7 +528,7 @@
       if (kind === 'part') { const t = P.par ? P.par.t : 0, d0 = PL.gapTo(W, { poly: [G.centroid(inner(P))], parent: P.id }, at.side), clear = (d) => { const q = PL.upperAt(P, at.side, d, t); return !q || !PL.clash(W, q, P.id, [id], { room: true }); }; let depth = Math.round((d0 ? d0.d : 3000) / 10) * 10; for (let d = depth; d >= 1500; d -= 50) if (clear(d)) { depth = d; break; } b.pts = PL.upperAt(P, at.side, depth, t) || b.pts; b.floors = 1; delete b.h; if (P.b.par) b.par = { h: P.b.par.h, t: P.b.par.t }; b.along = at.side; walls = []; b.m = Object.assign({}, b.m, { pos: 1, ['e' + acrossOf(b, P, at.side)]: 1 }); return; }
       if (kind === 'floor') { b.pts = G.round(P.inner.map((v) => v.slice())); return; }
       if (!P) { if (real === 'powerline') lineAt(p, W, b, at.c); else if (real === 'neighbour') { b.how = 'floors'; b.above = 1; delete b.floors; b.par = { h: A.S.parapetH, t: A.S.parapetT }; } if (b.pts && real !== 'powerline') square(b, W.house, at.c); return; }
-      const a = wallAng(P, at.c), q = inner(P);
+      const q = inner(P), a = wallAng(P, at.c) + (moving ? 0 : turnFor(kind, P, W, at.c));
       let [l, d] = b.pts ? [G.edge(G.ccw(b.pts), 0).len, G.edge(G.ccw(b.pts), 1).len] : [b.d, b.d];
       if (!moving && b.pts) { const bb = G.bbox(q.map((v) => G.rot(v, [0, 0], -a))), s = Math.min(1, ((bb[2] - bb[0]) * 0.7) / l, ((bb[3] - bb[1]) * 0.7) / d); l = Math.round((l * s) / 10) * 10; d = Math.round((d * s) / 10) * 10; }
       const u = [Math.cos(a), Math.sin(a)], half = (n) => (Math.abs(n[0] * u[0] + n[1] * u[1]) * l + Math.abs(-n[0] * u[1] + n[1] * u[0]) * d) / 2, built = BUILT.has(kind), flush = [];
@@ -586,9 +601,15 @@
     st.bare = id; st.sel = { kind: 'block', id };
     A.sceneSync(); A.redraw();
     const list = steps(id, walls, moved);
-    if (list.length) setTimeout(() => { if (A.block(id)) B().runOf(list, { end: back, link }); }, 240);
+    if (list.length) setTimeout(() => { if (A.block(id)) B().runOf(list, { end: () => { back(); seeBoth(id); }, link }); }, 240);
   }
   const back = () => { A.redraw(); };
+  /* 7.0.0: what stands on the ground, once its numbers are in: the house and the whole of it in one view (of a mobile tower 45 m away only the foot was seen) */
+  function seeBoth(id) {
+    const w = A.block(id); if (!w || w.parent || w.kind === 'powerline' || !SC.ok || st.sel == null) return;
+    const b = RP.views.box(st.res, { walls: 900 }), r = G.bbox(w.poly && w.poly.length > 2 ? w.poly : G.circle(w.c[0], w.c[1], (w.b.d || 1000) / 2, 8)), s = CAM.state();
+    CAM.go(CAM.frame([Math.min(b[0], r[0]), Math.min(b[1], r[1]), Math.min(b[2], w.base || 0), Math.max(b[3], r[2]), Math.max(b[4], r[3]), Math.max(b[5], w.z1)], { yaw: s.yaw, pitch: Math.min(s.pitch, 0.75), margin: 0.1 }), { ms: 420 });
+  }
   /* the numbers of a thing just placed, in the order a tape gives them. walls: the walls its distance is asked from; moved: only its place */
   function steps(id, walls, moved) {
     const w = A.block(id), b = w.b, P = B().pads, out = [], of = ' of ' + PL.theName(w.label), one = () => A.block(id);
@@ -598,7 +619,7 @@
     // the second distance: from the wall the pad before has named, also when the opposite one is nearer by now (a duct in the middle of a roof: "From the rear wall" was read, and the number went
     // to the front wall; found by tools/dev/process.cjs, 28 Dec). Only where that wall does not face the thing any more, on a roof with a cut, from the nearest one that does
     const dist = (i0, nth) => add('From ' + side(i0), (x, run) => { const at = (x.b.m && x.b.m.at) || [], cur = nth && at.length && !PL.faces(world(), x, i0) ? PL.wallDists(world(), x).find((z) => !at.includes(z.i) && at.every((k) => { const g = PL.gapTo(world(), x, k); return g && Math.abs(g.e.n[0] * z.e.n[1] - g.e.n[1] * z.e.n[0]) > 0.2; })) : null, i = cur ? cur.i : i0, d = PL.gapTo(world(), x, i); return d ? P.dist(x, Object.assign({ i, d: Math.round(d.d), e: d.e, inside: d.inside }, P0 && P0.cont && P0.cont[i] ? { line: true } : {}), run) : false; }, 'From ' + side(i0) + ' to ' + PL.theName(w.label), null, P0 && P0.id !== (house() || {}).id ? 'on ' + (P0.kind === 'mumty' ? 'the headroom' : PL.theName(P0.label)) : '');
-    const size = (a, c) => { add(a || 'Length', (x, run) => P.side(x, 0, null, run)); add(c || 'Width', (x, run) => P.side(x, 1, null, run)); }, tall = () => add('Height', (x, run) => P.height(x, run));
+    const size = (a, c) => { add(a || 'Length', (x, run) => P.side(x, 0, null, run)); add(c || 'Width', (x, run) => P.side(x, 1, null, run)); }, tall = () => add('Height', (x, run) => P.height(x, run), B().seenFromRoof(w) ? cap(PL.low(w.label)) + ' above this roof' : null);
     if (!moved) {
       if (w.kind === 'part') { const k = (Number(Object.keys(b.m).find((q) => /^e[01]$/.test(q)).slice(1)) + 1) % 2; add('Depth', (x, run) => P.side(x, k, 'Depth', run), null, null, w.ins ? 'inside its parapet' : ''); tall(); }
       else if (w.kind === 'tank' || w.kind === 'stand') { add('Capacity', (x, run) => litresPad(x, run)); if (w.parent === (house() || {}).id || w.kind === 'stand' || (A.block(w.parent) || {}).kind === 'part') add('Stand height', (x, run) => standPad(x, run)); }

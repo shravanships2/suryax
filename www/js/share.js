@@ -432,7 +432,9 @@
   H.toMeasure = function () {
     const st = A.state;
     if (!st.res.shade) R.shadeOf(st.plan, A.S, st.res);
-    const P = R.pending(st.plan, A.S, st.res), o = P.standard;
+    const P = R.pending(st.plan, A.S, st.res), o = [];
+    // (7.0.0: one line for the same measurement of several things of a kind: "Size of AC unit 1 to 4")
+    for (const x of P.standard) { const m = /^(.*\D) (\d+)$/.exec(x.label), k = m && [m[1], x.what, x.how, x.margin].join('|'), y = k && o.find((z) => z.k === k); if (y) { y.to = m[2]; y.label = m[1] + ' ' + y.from + ' to ' + y.to; } else o.push(Object.assign({}, x, m ? { k, from: m[2] } : {})); }
     sheet({ title: 'Standard values used', sub: o.length ? 'Not measured. Their usual error changes neither the shading nor the fit of this plan.' : 'All measurements of this plan are complete.', tall: true, content: (api) => [
       P.n ? h('div', { class: 'acts pad', style: { marginBottom: '12px' } }, h('button', { class: 'bt f bl', data: { act: 'run' }, onclick: () => { api.close(); RP.adding.measure(); } }, ic('ruler', 18), 'Measure now · ' + P.n + ' required')) : null,
       o.length ? h('div', { class: 'g' }, o.map((x) => h('button', { class: 'c', data: { measure: x.key }, onclick: () => { api.close(); A.goTo(x.at); } },

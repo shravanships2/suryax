@@ -1271,7 +1271,8 @@
     const fh = () => A.fhOf(now().b);
     let presets = null;
     // 7.0.0: a building beside the house by its height over this roof (b.above, b.over): as it is seen from there, whatever number of floors the house has
-    if (PL.fromOurs(b)) { aboveHeight(w, run); return; }
+    if (PL.fromOurs(b) && k.floors) { aboveHeight(w, run); return; }
+    if (seenFromRoof(w)) { groundHeight(w, run); return; }
     if (k.floors) presets = () => (w.parent ? [1, 2, 3] : [1, 2, 3, 4, 5, 6]).map((n) => ({ label: floorsWord(n, !!w.parent), value: -n, on: now().b.floors === n }));
     else if (k.h) { const usual = (b.form && PL.TREES[b.form] && PL.TREES[b.form].h) || k.h; presets = [{ label: 'Standard · ' + U.mm(usual), value: usual }]; }
     // measured with the phone: a thing on our roof from two aims, a building around from its distance
@@ -1297,6 +1298,22 @@
         // 7.0.0: columns placed as a grid have one height
         for (const m of PL.mates(p, id)) { const y = p.blocks.find((q) => q.id === m); y.h = v; y.m = Object.assign({}, y.m, { h: 1 }); }
       }, run && run.then ? { after: run.then } : undefined) });
+  }
+  /* 7.0.0 (the second improvement round): how high a tree, a palm, a tower or a pole beside the house is. A person on the roof sees how far it rises over the roof; the pad asked its height and did not say from
+     where, and from the ground it hangs on the number of floors: one floor wrong moved every shadow of it by 3 m. So it is asked from our roof, as a building beside the house (b.over), or from the ground by the
+     link in the pad, for a tower whose height is known */
+  const seenFromRoof = (w) => !w.parent && !w.own && w.k.group === 'around' && !w.k.floors && w.kind !== 'powerline' && !!A.state.res.W.house;
+  B.seenFromRoof = (w) => seenFromRoof(w);
+  function groundHeight(w, run, way) {
+    const id = w.id, b = w.b, now = () => A.block(id) || w, top = () => A.state.res.W.house.top, after = run && run.then ? { after: run.then } : undefined;
+    const ground = way ? way === 'ground' : b.over == null && !!(b.m && b.m.h), name = cap(PL.low(w.label)) + (ground ? ' from the ground' : ' above this roof'), usual = (b.form && PL.TREES[b.form] && PL.TREES[b.form].h) || w.k.h;
+    const set = (v, how, gr) => setBlock(id, (x, p) => { delete x.floors; delete x.above; if (gr) { delete x.over; x.h = Math.round(v); } else { x.over = Math.round(v); PL.syncAbove(p, A.S); } x.how = how; x.m = Object.assign({}, x.m, { h: 1 }); delete x.usual; }, after);
+    pad({ run: run ? Object.assign({}, run, { name }) : null, title: name, sub: ground ? 'Ground to its top.' : 'Roof surface to its top. Below the roof: minus.', signed: !ground, value: Math.round(ground ? now().h : now().z1 - top()), min: ground ? 50 : 50 - top(), max: 200000,
+      dim: () => { const x = now(), v = nearestTo(ringOf(x), camXY()); return { a: [v[0], v[1], ground ? x.base : top()], b: [v[0], v[1], x.z1], frame: frameOf(x) }; },
+      presets: ground && usual ? [{ label: 'Standard \u00b7 ' + U.mm(usual), value: usual }] : null,
+      link: () => ({ text: '', label: ground ? 'Above this roof' : 'From the ground', run: (api) => { groundHeight(now(), run, ground ? 'roof' : 'ground'); setTimeout(() => api.close(), 0); } }),
+      extra: { label: 'Measure with the phone', icon: 'camera', run: () => RP.tools.height({ kind: 'far', title: 'Height of ' + PL.theName(w.label), distance: distanceTo(w), onDone: (v) => set(v, 'phone'), onCancel: run ? () => { const x = A.block(id); if (x) groundHeight(x, run, way); else if (run.stop) run.stop(); } : null }) },
+      onDone: (v) => set(v, 'typed', ground) });
   }
   function aboveHeight(w, run) {
     const id = w.id, now = () => A.block(id) || w, H = () => A.state.res.W.house, after = run && run.then ? { after: run.then } : undefined;
@@ -1512,7 +1529,7 @@
     ], onDone: (v) => { if (v === 'sq') { let d = G.norm180(wall - base); while (d > 45) d -= 90; while (d < -45) d += 90; turn(d); } else if (v) turn(v); } });
   }
   function copy(w) {
-    let id = null;
+    let id = null, row = null;
     // beside the original: across its width, or on the ground right next to it
     const e0 = w.b.pts ? G.edge(G.ccw(w.b.pts), 0) : { d: [1, 0], len: w.b.d || 1000 };
     let shift0 = [e0.d[0] * (e0.len + (w.parent ? 300 : 0)), e0.d[1] * (e0.len + (w.parent ? 300 : 0))];
@@ -1522,7 +1539,11 @@
       const W = A.state.res.W, foot = PL.wallsOf(w), o = { room: !!w.k.room, wallsOnly: PL.soft(w), step: 100, clear: [{ poly: foot, w }] };
       const at = (s) => foot.map((v) => [v[0] + s[0], v[1] + s[1]]);
       const span = (d) => { let lo = Infinity, hi = -Infinity; for (const v of w.poly) { const t = v[0] * d[0] + v[1] * d[1]; lo = Math.min(lo, t); hi = Math.max(hi, t); } return hi - lo; };
-      const sides = [e0.d, [-e0.d[0], -e0.d[1]], [-e0.d[1], e0.d[0]], [e0.d[1], -e0.d[0]]].map((d) => { const L = span(d) + 300; return [Math.round(d[0] * L), Math.round(d[1] * L)]; });
+      // (7.0.0: along the wall it stands at first, away from the other one it is measured from: four AC units in a row stood one behind the other into the roof)
+      const ds = PL.wallDists(W, w), by = ds[0] && ds[0].d < 1000 ? ds[0] : null, ways = [e0.d, [-e0.d[0], -e0.d[1]], [-e0.d[1], e0.d[0]], [e0.d[1], -e0.d[0]]];
+      if (by) { const rank = (d) => (Math.abs(d[0] * by.e.n[0] + d[1] * by.e.n[1]) > 0.3 ? 2 : ds[1] && d[0] * ds[1].e.n[0] + d[1] * ds[1].e.n[1] > 0 ? 1 : 0); ways.sort((a, b) => rank(a) - rank(b)); }
+      const sides = ways.map((d) => { const L = span(d) + 300; return [Math.round(d[0] * L), Math.round(d[1] * L)]; });
+      const inRow = by && ((w.b.m && w.b.m.at) || []).includes(by.i) ? by : null;
       let found = sides.find((s) => !PL.clash(W, at(s), w.parent, [], o)) || null;
       if (!found) { const d = PL.freeSpot(W, at(shift0), w.parent, [], o); if (d) found = [shift0[0] + d[0], shift0[1] + d[1]]; }
       if (!found) { say(w, 'No free space on ' + PL.theName(w.where) + ' for a duplicate.', 'copy'); return; }
@@ -1530,6 +1551,7 @@
       const P = W.by.get(w.parent), over = P && P.inner ? PL.pastWall(P.inner, w.poly.map((v) => [v[0] + found[0], v[1] + found[1]])) : null;
       if (over && over.by <= 400) { const n = G.edge(P.inner, over.i).n, s = [Math.round(found[0] - n[0] * over.by), Math.round(found[1] - n[1] * over.by)]; if (!PL.clash(W, at(s), w.parent, [], o)) found = s; }
       shift0 = found;
+      if (inRow && Math.abs(found[0] * inRow.e.n[0] + found[1] * inRow.e.n[1]) < 2) row = inRow.i;
     }
     A.change((p) => {
       const ids = [w.id].concat(PL.descendants(p, w.id));
@@ -1544,7 +1566,8 @@
         if (c.pts) c.pts = c.pts.map((v) => [Math.round(v[0] + shift[0]), Math.round(v[1] + shift[1])]);
         else { c.cx = Math.round(c.cx + shift[0]); c.cy = Math.round(c.cy + shift[1]); }
         // 7.0.0: the sizes of a copy are those that were measured, its place is not: it stood as measured, and a copy of the building at a side went back into the first one (b.side)
-        if (oldId === w.id) { id = newId; if (c.m) { c.m = Object.assign({}, c.m); delete c.m.pos; delete c.m.at; } delete c.side; delete c.dir; }
+        // (in a row along a wall it is as far from that wall as the first one)
+        if (oldId === w.id) { id = newId; if (c.m) { c.m = Object.assign({}, c.m); delete c.m.pos; delete c.m.at; if (row != null) c.m.at = [row]; } delete c.side; delete c.dir; }
       }
       for (const t of p.tables.filter((x) => ids.includes(x.on) && x.ours === false)) {
         const c = PL.clone(t); c.id = PL.newId(p, 't'); c.on = map.get(t.on); c.cx = Math.round(c.cx + shift[0]); c.cy = Math.round(c.cy + shift[1]); p.tables.push(c);

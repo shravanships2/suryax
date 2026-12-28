@@ -44,6 +44,21 @@ const flow = async (T, KIT) => {
   await tapOn('#tray button', '^Capacity'); await wait(500); await tapOn('.sheet.in button', '^2,000 L'); await calm(); const k2 = await of('tank');
   ok('a tank of 2,000 L in place of 1,000: as far from its walls as before', k1.size !== k2.size && k1.at === k2.at && /900|2600/.test(k1.at), [k1, k2]);
 
+  // ---------- the second round: a row of outdoor units along a wall; heights as they are seen from this roof ----------
+  await ev(() => RP.app.select(null)); await wait(200); await tapOn('#tray .tile[data-kind="ac"]'); await wait(700);
+  const mark = await ev(() => [...document.querySelectorAll('#view .wl.fr')].filter((n) => n.getClientRects().length).map((n) => n.textContent).join());
+  ok('while a place is asked the front of the house stays marked', mark === 'Front', mark);
+  await T.tap(...(await in3d(0.02, 0.42))); await num(100); await num(4800); await over(); await calm();
+  const u1 = await of('ac'); for (let i = 0; i < 2; i++) { await tapOn('#view .ad-q [data-act="copy"]'); await calm(); }
+  const units = await ev(() => { const W = RP.app.state.res.W; return W.list.filter((w) => w.kind === 'ac').map((w) => { const b = RP.geo.bbox(w.poly), g = (i) => Math.round(RP.plan.gapTo(W, w, i).d); return { along: b[3] - b[1] > b[2] - b[0], left: g(3), front: g(0), at: (w.b.m.at || []).join() }; }); });
+  ok('an outdoor unit at the left wall stands with its back to it; its duplicates go along the wall and are as far from it, that distance known', /^(850|860|780)|x/.test(u1.size) && units.length === 3 && units.every((x) => x.along && x.left === 100) && units[1].front - units[0].front > 900 && units[2].front - units[1].front > 900 && units[1].at === '3', units);
+  await tapOn('#tray [data-step="2"], #tray .steps button:nth-child(3)').catch(() => ev(() => RP.adding.go(2))); await wait(900);
+  await ev(() => RP.adding.choose('palm')); await wait(1200); await ev(() => { const H = RP.app.state.res.W.house, b = RP.geo.bbox(H.poly); RP.adding.place('palm', { on: null, c: [b[0] + 800, b[3] + 2600] }); }); await pad();
+  const p1 = await head(); await num(2500); await pad(); await press(['skip']); await pad(); await press(['skip']); await pad(); await press(['skip']); await over(); await calm();
+  const palm = () => ev(() => { const W = RP.app.state.res.W, w = W.list.find((x) => x.kind === 'tree'); return { over: w.b.over, up: Math.round(w.z1 - W.house.top), h: Math.round(w.h) }; });
+  const g1 = await palm(); await ev(() => RP.app.change((q) => { q.blocks[0].floors = 3; })); await calm(); const g2 = await palm();
+  ok('a palm is asked by how far it rises above this roof; with another number of floors it still does', /^Coconut palm above this roof$/.test(p1) && g1.over === 2500 && g1.up === 2500 && g2.up === 2500 && g2.h - g1.h > 2500, [p1, g1, g2]);
+
   // ---------- a wrong number put right ----------
   await ev(() => {
     const { plan: PL, cities: C } = RP, S = RP.app.S, q = PL.newPlan(S, { l: 6700, w: 11800, floors: 2, faces: 250, measured: true, target: { kw: 5 } }), H = q.blocks[0]; C.put(q, C.get('pune', S)); H.par = { h: 900, t: 115 }; const b = RP.geo.bbox(PL.world(q, S).house.inner);

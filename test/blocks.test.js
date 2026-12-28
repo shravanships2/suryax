@@ -714,7 +714,7 @@ test('6.10: the door of the mumty, where it is set, and what stands where it ope
   const house = plan.blocks.find((x) => x.kind === 'house').id;
   plan.blocks.push({ id: 'bt', kind: 'tank', on: house, cx: 1700, cy: 8500, d: 700, h: 900, litres: 500, m: {}, lift: 0 });
   res = R.evaluate(plan, SK);
-  assert.match(doorIssues()[0].text, /Water tank 500 L 1 is in its swing area/);
+  assert.match(doorIssues()[0].text, /the water tank 500\s?L is in its swing area/);
   plan.blocks.pop();
   plan.la = [{ id: 'la1', on: 'pillar', at: [1500, 8400], s: house, h: 1000 }];
   res = R.evaluate(plan, SK);
