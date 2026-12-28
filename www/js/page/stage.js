@@ -97,11 +97,15 @@
     };
     const eq = [side, -side].flatMap((s) => [0.86, 0.62, 1.1].map((k) => close(s, k))).reduce((a, b) => (b.score > a.score + 1e-6 ? b : a));
     partSide = eq.s;
+    // 7.0.0 (the fifth improvement round: a solar water heater lay before the raised structure): of the places round its open side the one from which most of its columns are seen, the usual one where that is hardly less
+    const steel = main.kg ? VW.steelSeen(W, main) : null, crowd = main.kg ? VW.crowd(W, main) : null, from = (yaw, pitch) => { const p = fit(table, yaw, pitch, 0.12, FR.NEAR), d = Math.exp(p.zoom), c = Math.cos(pitch) * d; return [(p.x + Math.sin(yaw) * c) * 1000, -(p.z + Math.cos(yaw) * c) * 1000, (p.y + Math.sin(pitch) * d) * 1000]; };
+    const st = [1.2, 0.95, 1.45, 0.7, -1.2, -0.95, -1.45, -0.7].map((k, i) => { const yaw = y0 + k * side, pitch = over(yaw); return { k, yaw, pitch, score: (steel ? steel(from(yaw, pitch)) - 0.5 * crowd(from(yaw, pitch)) : 1) + (seen ? 0.4 * seen(from(yaw, pitch)) : 0) - i * 0.03 }; }).reduce((a, b) => (b.score > a.score + 0.1 ? b : a));
+    if (st.k < 0) seatSide = -side;   // (its heights stand at the end it is seen from)
     CH = [
       { key: 'cover', yaw: b0.yaw, pitch: b0.pitch, pts: house, whole, margin: 0.03, hour: 10.6, sway: 0.1 },
       { key: 'position', yaw: front, pitch: 1.44, pts: roof, margin: 0.1, hour: 12.2, tele: 0.75, sway: 0 },
       // from the open side of the table, a little to its front: the slope, both heights and the room under it are seen
-      { key: 'structure', yaw: y0 + 1.2 * side, pitch: over(y0 + 1.2 * side), pts: table, margin: 0.12, hour: 11, person: true, tele: FR.NEAR, sway: 0.05 },
+      { key: 'structure', yaw: st.yaw, pitch: st.pitch, pts: table, margin: 0.12, hour: 11, person: true, tele: FR.NEAR, sway: 0.05 },
       { key: 'sun', yaw: sun.yaw, pitch: sun.pitch || 0.5, pts: sunPts, margin: 0.1, hour: 12, path: 1, sway: 0 },
       { key: 'access', yaw: near(b0.yaw, sun.yaw), pitch: 1.02, pts: roof, margin: 0.06, hour: 12, map: 1, clear: 1, sway: 0.05 },
       { key: 'generation', yaw: near(b0.yaw, sun.yaw) + 0.16 * side, pitch: 0.62, pts: house, whole, margin: 0.03, hour: 13.4, sway: 0.08 },

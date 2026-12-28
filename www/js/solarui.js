@@ -520,7 +520,8 @@
     const takePast = () => { const own = M.past.res.r.ours.map((g) => Object.assign(PL.clone(g.t), { locked: 'pos' })); M.api.close(); A.change((p) => { p.tables = p.tables.filter((t) => t.ours === false).concat(own); delete p.solar.sets; SO.syncMode(p); }, { keepPanels: true }); };
     const apply = (fn) => { M.api.close(); A.change((p) => { SO.unlock(p, null); fn(p); }, { placeAgain: true }); };
     // 7.0.0 (the fourth improvement round): what a person would have to live with stands on the option itself, before it is taken
-    const points = (o) => R.toReview(o.r).slice(0, 2).map((i) => i.short);
+    // (only what the layout itself brings: a lift room before the door is the same in all of them, and stood under each)
+    const points = (o) => R.toReview(o.r).filter((i) => i.ref.table || i.ref.by).slice(0, 2).map((i) => i.short);
     const row = (o, name, sub, cur, run, key) => {
       // 7.0.0: without units per kW the options are compared by their solar access
       const none = o.units == null || M.cur.units == null, val = (x) => (none ? Math.round(x.access * 100) : Math.round(x.units / 10) * 10), d = cur ? null : val(o) - val(M.cur);

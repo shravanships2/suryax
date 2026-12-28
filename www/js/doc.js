@@ -127,6 +127,12 @@
   const seg = (ctx, a, b) => { ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); };
   function path(ctx, pts, close) { ctx.beginPath(); pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); if (close !== false) ctx.closePath(); }
   function shape(ctx, pts, o) { path(ctx, pts); if (o.fill) { ctx.fillStyle = o.fill; ctx.fill(); } if (o.stroke) { ctx.strokeStyle = o.stroke; ctx.lineWidth = o.lw || 2; ctx.setLineDash(o.dash || []); ctx.stroke(); ctx.setLineDash([]); } }
+  /* where along the line p to q a number w wide stands on none of the boxes: the share of the line, from its middle outwards, or null */
+  function slot(p, q, w, px, boxes) {
+    const dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy) || 1, ux = Math.abs(dx) / L, uy = Math.abs(dy) / L, hx = (w / 2 + 6) * ux + px * 0.7 * uy, hy = (w / 2 + 6) * uy + px * 0.7 * ux;
+    const free = (k) => { const x = p[0] + dx * k, y = p[1] + dy * k; return !boxes.some((r) => x - hx < r[2] && x + hx > r[0] && y - hy < r[3] && y + hy > r[1]); }, k = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].find((v) => Math.min(v, 1 - v) * L > w / 2 + 4 && free(v));
+    return k == null ? null : k;
+  }
   /* a dimension between two page points, its line `off` pixels along the unit normal n */
   function dim(ctx, a, b, n, off, label, o) {
     o = o || {};
@@ -144,7 +150,7 @@
     const w = ctx.measureText(label).width;
     // (7.0.0: o.shy: boxes the number does not stand on, the civil blocks of another table: it slides along its line)
     let mid = 0.5;
-    if (o.shy) { const hx = (w / 2 + 6) * Math.abs(ux) + px * 0.7 * Math.abs(uy), hy = (w / 2 + 6) * Math.abs(uy) + px * 0.7 * Math.abs(ux), free = (k) => { const x = a2[0] + dx * k, y = a2[1] + dy * k; return !o.shy.some((q) => x - hx < q[2] && x + hx > q[0] && y - hy < q[3] && y + hy > q[1]); }; mid = [0.5, 0.4, 0.6, 0.3, 0.7, 0.2, 0.8].find((k) => Math.min(k, 1 - k) * L > w / 2 + 4 && free(k)) || 0.5; }
+    if (o.shy) mid = slot(a2, b2, w, px, o.shy) || 0.5;
     ctx.translate(a2[0] + dx * mid, a2[1] + dy * mid); ctx.rotate(ang);
     // a number wider than its line, between two others: a row further out (the short bay where two sets join)
     if (o.step && w + 12 > L) { const sn = Math.sin(-ang), cs = Math.cos(-ang), k = Math.sign(off) * o.step; ctx.translate((n[0] * cs - n[1] * sn) * k, (n[0] * sn + n[1] * cs) * k); }
@@ -250,6 +256,7 @@
     return y + 2 * rh;
   }
   /* a table with columns: cols [{ t, w (share), al }], rows of cells; returns the y under it */
+  const rowHeight = (n, rh) => rh + (n - 1) * 24;
   function grid(ctx, x, y, w, cols, rows, o) {
     o = o || {};
     const rh = o.rh || 44, px = o.px || 20, xs = [];
@@ -262,6 +269,14 @@
     ctx.strokeStyle = C.ink; ctx.lineWidth = 2; seg(ctx, [x, y], [x + w, y]);
     y += rh;
     for (const r of rows) {
+      // (7.0.0: a cell of more than one line, { lines }: the row is as high as it takes)
+      const n = Math.max(...r.map((v) => (v && v.lines ? v.lines.length : 1)));
+      if (n > 1) {
+        const hh = rowHeight(n, rh);
+        r.forEach((v, i) => { const l = v && v.lines ? v.lines : [v == null ? '' : v]; l.forEach((s, k) => text(ctx, s, xs[i] + 12, y + hh / 2 + 1 + (k - (l.length - 1) / 2) * (px + 5), { px: fits(s, i, i === 1), w: i === 1 && o.bold !== false ? 600 : 400, bl: 'middle' })); });
+        y += hh; ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; seg(ctx, [x, y], [x + w, y]);
+        continue;
+      }
       r.forEach((v, i) => { if (v && v.tag) tag(ctx, [xs[i] + 28, y + rh / 2], v.tag, { r: 15, fill: v.fill }); else text(ctx, v == null ? '' : v, cols[i].al === 'right' ? xs[i] + w * cols[i].w - 12 : xs[i] + 12, y + rh / 2 + 1, { px: fits(v == null ? '' : v, i, i === 1), w: i === 1 && o.bold !== false ? 600 : 400, bl: 'middle', al: cols[i].al || 'left' }); });
       y += rh;
       ctx.strokeStyle = C.line; ctx.lineWidth = 1.5; seg(ctx, [x, y], [x + w, y]);
@@ -666,11 +681,50 @@
     let r = Math.atan2(b[1] - a[1], b[0] - a[0]); if (r > Math.PI / 2 + 0.01) r -= Math.PI; else if (r < -Math.PI / 2 + 0.01) r += Math.PI;
     return () => { ctx.save(); ctx.translate(q[0], q[1]); ctx.rotate(r); text(ctx, t, 0, 1, { px: 19, w: 600, c: C.ink, al: 'center', bl: 'middle', halo: true }); ctx.restore(); };
   }
-  function roofDims(ctx, x) {
-    const { res, S } = x, W = res.W, H = W.house, box = { x: MX, y: TOP, w: PW - 2 * MX, h: 900 };
+  /* what stands on our roof, with its number, for the plan and its list. 7.0.0 (the fifth improvement round: the list ended after fourteen things without a word; a solar water heater and two tanks of a house in Noida
+     were not in the document at all): all of them. Copies of one thing in a line along a wall (six AC units) are one row, with the distance of each */
+  function roofItems(res) {
+    const W = res.W, H = W.house;
     // 6.3.2: existing panels on our roof are listed with what stands on it
     const theirs = res.tables.filter((g) => !g.ours && W.by.get(g.on) && W.by.get(g.on).own).map((g) => ({ id: g.id, poly: g.foot, c: G.centroid(g.foot), parent: g.on === H.id ? null : g.on, label: g.name, g }));
-    const late = [], T = roofPlan(ctx, W, box, { res, late }), M = PL.measured(H), items = W.list.filter((w) => onRoof(W, w)).concat(theirs).slice(0, 14);
+    const items = W.list.filter((w) => onRoof(W, w)).concat(theirs), rows = [];
+    const dists = (w) => (w.g || (w.parent && w.parent !== H.id) ? null : PL.wallDists(W, w).slice(0, 2).map((d) => ({ i: d.i, d: Math.round(Math.max(0, d.d)), t: wallIn(PL.refOf(W, w), d.i) })));
+    const rowOf = (w, i) => {
+      if (w.g) {
+        const g = w.g, on = W.by.get(g.on), ds = on && on.id === H.id ? PL.fromWalls(g.foot, on).slice(0, 2) : [];
+        // 6.18.0: by their number, as the Plan view tags them
+        const n = g.panels.filter((q) => !q.skip).length;
+        return [{ tag: String(i + 1) }, 'Existing · ' + n + (n === 1 ? ' panel' : ' panels'), mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On ' + PL.theName(on.label) : ds.map((d) => wallIn(on, d.i) + ': ' + mm(Math.max(0, d.d))).join(', ')];
+      }
+      return [{ tag: String(i + 1) }, w.label, sizeText(w) + (w.k.slab ? ', no columns' : ''), w.parent && w.parent !== H.id ? 'On ' + PL.theName(W.by.get(w.parent).label) : dists(w).map((d) => d.t + ': ' + mm(d.d)).join(', ')];
+    };
+    for (let i = 0; i < items.length; i++) {
+      // the things after this one that differ from it in one distance only
+      const w = items[i], a = dists(w), name = String(w.label).replace(/ \d+$/, '');
+      let j = i, same = null;
+      while (a && a.length === 2 && j + 1 < items.length) {
+        const q = items[j + 1], b = q.kind === w.kind && !q.g && String(q.label).replace(/ \d+$/, '') === name && sizeText(q) === sizeText(w) ? dists(q) : null;
+        const s = b && b.length === 2 ? [0, 1].find((k) => b.some((y) => y.i === a[k].i && Math.abs(y.d - a[k].d) < 2) && b.some((y) => y.i === a[1 - k].i) && (same == null || same === k)) : null;
+        if (s == null) break;
+        same = s; j++;
+      }
+      if (j - i < 2) { rows.push(rowOf(w, i)); continue; }
+      const l = items.slice(i, j + 1).map((q) => dists(q).find((y) => y.i === a[1 - same].i).d), nums = l.map(mm), lines = [];
+      for (let k = 0; k < nums.length; k += 4) lines.push((k ? '' : a[1 - same].t + ': ') + nums.slice(k, k + 4).join(', ') + (k + 4 < nums.length ? ',' : ''));
+      rows.push([(i + 1) + ' to ' + (j + 1), name + ' ' + /\d+$/.exec(w.label) + ' to ' + /\d+$/.exec(items[j].label), sizeText(w), { lines: [a[same].t + ': ' + mm(a[same].d)].concat(lines) }]);
+      i = j;
+    }
+    return { items, rows };
+  }
+  const OBJ = [{ t: 'No.', w: 0.08 }, { t: 'On the roof', w: 0.27 }, { t: 'Size (mm)', w: 0.33 }, { t: 'From the walls (mm)', w: 0.32 }];
+  // how many rows a list takes: one of three lines stands for less than three
+  const units = (rows) => rows.reduce((a, r) => a + 1 + (Math.max(...r.map((v) => (v && v.lines ? v.lines.length : 1))) - 1) * 0.7, 0);
+  const LIST_UNDER = 12.5, LIST_PAGE = 34;
+  // a list that does not stand under its plan has pages of its own
+  const listPages = (title, cols, rowsOf) => { const rows = rowsOf(), out = []; if (units(rows) <= LIST_UNDER) return []; let page = []; for (const r of rows) { if (units(page.concat([r])) > LIST_PAGE) { out.push(page); page = []; } page.push(r); } out.push(page); return out.map((l) => [title, (ctx) => { grid(ctx, MX, TOP + 6, PW - 2 * MX, cols, l, { rh: 42, px: 19 }); marks.rows = l.length; }]); };
+  function roofDims(ctx, x) {
+    const { res, S } = x, W = res.W, H = W.house, late = [], { items, rows } = roofItems(res), below = units(rows) <= LIST_UNDER, box = { x: MX, y: TOP, w: PW - 2 * MX, h: below ? 900 : 1250 };
+    const T = roofPlan(ctx, W, box, { res, late }), M = PL.measured(H);
     late.push(diagonal(ctx, T, M, items));
     items.forEach((w) => (w.g ? shape(ctx, w.poly.map(T.P), { fill: '#E3E9F0', stroke: '#4E6276', lw: 2, dash: [9, 5] }) : drawBlock(ctx, T, w, {})));
     for (const f of late) f();
@@ -690,25 +744,30 @@
     // (7.0.0: only where that is true: R.surveyed)
     if (tol && R.surveyed(A.state.plan, A.S, res)) { y = caption(ctx, 'Dimensions from the site survey, tolerance ±' + mm(tol) + ' mm.', y + 2); marks.tolerance = tol; }
     y += 12;
-    const rowOf = (w, i) => {
-      if (w.g) {
-        const g = w.g, on = W.by.get(g.on), ds = on && on.id === H.id ? PL.fromWalls(g.foot, on).slice(0, 2) : [];
-        // 6.18.0: by their number, as the Plan view tags them
-        const n = g.panels.filter((q) => !q.skip).length;
-        return [{ tag: String(i + 1) }, 'Existing · ' + n + (n === 1 ? ' panel' : ' panels'), mm(G.edge(g.foot, 0).len) + ' × ' + mm(G.edge(g.foot, 1).len) + ', ' + mm(g.back) + ' h', on && on.id !== H.id ? 'On ' + PL.theName(on.label) : ds.map((d) => wallIn(on, d.i) + ': ' + mm(Math.max(0, d.d))).join(', ')];
-      }
-      return [{ tag: String(i + 1) }, w.label, sizeText(w) + (w.k.slab ? ', no columns' : ''), w.parent && w.parent !== H.id ? 'On ' + PL.theName(W.by.get(w.parent).label) : PL.wallDists(W, w).slice(0, 2).map((d) => wallIn(PL.refOf(W, w), d.i) + ': ' + mm(Math.max(0, d.d))).join(', ')];
-    };
-    if (items.length) grid(ctx, MX, y, PW - 2 * MX, [{ t: 'No.', w: 0.08 }, { t: 'On the roof', w: 0.27 }, { t: 'Size (mm)', w: 0.33 }, { t: 'From the walls (mm)', w: 0.32 }],
-      items.map(rowOf), { rh: Math.min(44, Math.floor((BOT - y - 50) / (items.length + 1))), px: 19 });
+    marks.items = items.length; marks.rows = below ? rows.length : 0;
+    if (rows.length && below) grid(ctx, MX, y, PW - 2 * MX, OBJ, rows, { rh: Math.min(44, Math.floor((BOT - y - 10) / (units(rows) + 1))), px: 19 });
+    else if (rows.length) caption(ctx, 'The numbered objects: next page.', y + 10);
   }
   /* what stands around the roof. 6.3.1: only what rises above our roof can shade the panels, so only
      that is lettered and listed; anything lower (a hoarding, a low shed) is drawn plain on the plan */
-  function shadowObjects(ctx, x) {
-    const { res } = x, W = res.W, H = W.house, w0 = PW - 2 * MX, roof = H.top;
+  const letter = (i) => (i < 26 ? '' : String.fromCharCode(64 + Math.floor(i / 26))) + String.fromCharCode(65 + (i % 26));
+  const AROUND_UNDER = 10;
+  // (7.0.0: until the fifth improvement round the thirteenth of them was named among those lower than the roof)
+  function aroundOf(res) {
+    const W = res.W, H = W.house, roof = H.top, M = PL.measured(H);
     const topOf = (w) => Math.max(...W.list.filter((k) => k.root === w.id).map((k) => k.z1 + (k.par ? k.par.h : 0)));
-    const around = W.list.filter((w) => !w.own && !w.parent);
-    const things = around.filter((w) => topOf(w) > roof + 50).slice(0, 12), low = around.filter((w) => !things.includes(w));
+    const around = W.list.filter((w) => !w.own && !w.parent), things = around.filter((w) => topOf(w) > roof + 50), low = around.filter((w) => !things.includes(w));
+    const cols = [{ t: '', w: 0.08 }, { t: 'Surroundings', w: 0.27 }, { t: 'Height above the roof (mm)', w: 0.26 }, { t: M.part ? 'Gap to the area in use (mm)' : 'Gap to the house (mm)', w: 0.27 }, { t: 'Side', w: 0.12 }];
+    const rows = things.map((w, i) => {
+      // the gap as it is typed in the app: to the wall of a building, to the trunk of a tree (a palm 4,000 away stood here as 2,240, to its crown)
+      const hc0 = (W.home || H).c, gap = Math.max(0, PL.fromHouse(W, w).d);
+      return [{ tag: letter(i), fill: C.ink2 }, w.label, mm(topOf(w) - roof), w.b.side && w.b.side.auto ? 'Beyond the roof' : gap < 30 ? 'Adjoining' : mm(gap),   // (auto: past a side where the roof goes on, nobody typed how far)
+        RP.sun.compass(bearing(W, [w.c[0] - hc0[0], w.c[1] - hc0[1]]))];
+    });
+    return { around, things, low, cols, rows };
+  }
+  function shadowObjects(ctx, x) {
+    const { res } = x, W = res.W, H = W.house, w0 = PW - 2 * MX, { around, things, low, cols, rows } = aroundOf(res);
     const pts = VW.sitePoints(W, (H ? H.top : 0) + 15000), all = [W.bb[0], W.bb[1], 0, W.bb[2], W.bb[3], Math.max(...pts.map((q) => q[2]))];
     picture(ctx, snap(1100, 560, bestPose(res, { box: all, points: pts, pitch: 0.62 })), { x: MX, y: TOP, w: w0, h: 560 });
     const box = { x: MX, y: TOP + 590, w: w0, h: 500 };
@@ -721,7 +780,7 @@
     for (const w of low) drawBlock(ctx, T, w, { fill: '#F3F3F5', stroke: C.ink3, lw: 1.5 });
     things.forEach((w) => drawBlock(ctx, T, w, { fill: '#E3E4E8' }));
     const at = placeTags(T, things, 15);
-    things.forEach((w, i) => { const q = at.get(w.id); if (q.lead) { ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.5; seg(ctx, q.lead, q.at); } tag(ctx, q.at, String.fromCharCode(65 + i), { r: 15, fill: C.ink2 }); });
+    things.forEach((w, i) => { const q = at.get(w.id); if (q.lead) { ctx.strokeStyle = C.ink2; ctx.lineWidth = 1.5; seg(ctx, q.lead, q.at); } tag(ctx, q.at, letter(i), { r: 15, fill: C.ink2 }); });
     // (after the buildings beside it: on a narrow house they lay over its ends, "roject roo". Narrower than its name it has it in two lines)
     if (slim) text(ctx, 'Area in use', Math.max(box.x + 60, Math.min(box.x + box.w - 60, hc[0])), Math.min(box.y + box.h - 14, pb[3] + 20), { px: 18, w: 600, c: C.greenD, al: 'center', bl: 'middle', halo: true });
     else (pb[2] - pb[0] < 128 ? (M.part ? ['Area', 'in use'] : ['Project', 'roof']) : [M.part ? 'Area in use' : 'Project roof']).forEach((s, k, l) => text(ctx, s, hc[0], hc[1] + (k - (l.length - 1) / 2) * 22, { px: 18, w: 600, c: C.greenD, al: 'center', bl: 'middle', halo: l.length > 1 }));
@@ -729,13 +788,8 @@
     scaleBar(ctx, T, box.x + 20, box.y + box.h - 22);
     let y = box.y + box.h + 34;
     if (!things.length) { caption(ctx, 'No object taller than the roof around it.', y + 10); return; }
-    y = grid(ctx, MX, y, w0, [{ t: '', w: 0.08 }, { t: 'Surroundings', w: 0.27 }, { t: 'Height above the roof (mm)', w: 0.26 }, { t: M.part ? 'Gap to the area in use (mm)' : 'Gap to the house (mm)', w: 0.27 }, { t: 'Side', w: 0.12 }],
-      things.map((w, i) => {
-        // the gap as it is typed in the app: to the wall of a building, to the trunk of a tree (a palm 4,000 away stood here as 2,240, to its crown)
-        const hc0 = (W.home || H).c, gap = Math.max(0, PL.fromHouse(W, w).d);
-        return [{ tag: String.fromCharCode(65 + i), fill: C.ink2 }, w.label, mm(topOf(w) - roof), w.b.side && w.b.side.auto ? 'Beyond the roof' : gap < 30 ? 'Adjoining' : mm(gap),   // (auto: past a side where the roof goes on, nobody typed how far)
-          RP.sun.compass(bearing(W, [w.c[0] - hc0[0], w.c[1] - hc0[1]]))];
-      }), { rh: Math.min(44, Math.floor((BOT - y - 30) / (things.length + 1))), px: 19 });
+    if (rows.length <= AROUND_UNDER) y = grid(ctx, MX, y, w0, cols, rows, { rh: Math.min(44, Math.floor((BOT - y - 30) / (rows.length + 1))), px: 19 });
+    else y = caption(ctx, 'The lettered objects: next page.', y + 10);
     if (low.length && y < BOT - 40) caption(ctx, 'Also on the plan, lower than the roof: ' + low.map((w) => RP.plan.low(w.label)).join(', ') + '.', y + 30);
   }
   /* the part of a segment a to b inside the rectangle r ([x0, y0, x1, y1]), or null */
@@ -865,6 +919,10 @@
         if (cuts(away) && !cuts(-away)) away = -away;
         // (its own line, which goes into the list below, does not keep its number off)
         const busy = others.concat(said, runs);
+        // (the fifth improvement round: "2,825" lay over the 2,250 of the row it crosses: the line goes a step further out, or to the other side, where its number is free)
+        ctx.font = font(600, 18);
+        const wide = ctx.measureText(mm(dist)).width, ways = [away, -away, away * 1.7, -away * 1.7, away * 2.4, -away * 2.4], open = (k) => slot(run(k)[0], run(k)[1], wide, 18, busy) != null, way = ways.find((k) => !cuts(k) && open(k)) || ways.find(open);
+        if (way) away = way;
         const L = run(away), m = Math.ceil(Math.hypot(L[1][0] - L[0][0], L[1][1] - L[0][1]) / 10);
         lines.push(L);
         for (let k = 0; k <= m; k++) { const x = L[0][0] + ((L[1][0] - L[0][0]) * k) / m, y = L[0][1] + ((L[1][1] - L[0][1]) * k) / m; said.push([x - 3, y - 3, x + 3, y + 3]); }
@@ -1018,7 +1076,7 @@
     const y0 = yawTo(g.v), ys = yawTo(g.u), yb = yawTo([-g.u[0], -g.u[1]]);
     // the worker stands under the panels here: the room below them shows
     SC.setPerson(VW.personSpot(res, 'under') || x.person);
-    const name = (yaw) => { const d = Math.abs(Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0))); return '3D view from the ' + (d < 1.15 ? 'front' : d < 2.0 ? 'side' : 'rear'); };   // (7.0.0: "Front view" and "Side view" are drawings to scale; the one of this page stands under them)
+    const name = (yaw) => { const d = Math.abs(Math.atan2(Math.sin(yaw - y0), Math.cos(yaw - y0))); const s = Math.sin(yaw) * g.u[0] - Math.cos(yaw) * g.u[1] > 0 ? 'right' : 'left'; return '3D view from the ' + (d < 0.45 ? 'front' : d < 1.15 ? 'front, ' + s : d < 2.0 ? s : 'rear'); };   // (7.0.0: "Front view" and "Side view" are drawings to scale; the one of this page stands under them)
     const views = [{ yaws: [y0, y0 + 0.4, y0 - 0.4, y0 + 0.8, y0 - 0.8] }, { yaws: [ys, yb, ys - 0.4, yb + 0.4, ys + 0.4, yb - 0.4, y0 + 0.9, y0 - 0.9] }];
     try {
       views.forEach((v, i) => {
@@ -1043,9 +1101,10 @@
     const { p, res } = x, kit = p.solar.kit || K.KIT, set = kit.sets[p.solar.structure.set] || Object.values(kit.sets)[0], w = PW - 2 * MX;
     const parts = RP.types.partsOf(kit, p.solar.structure.set), build = RP.types.buildOf(kit);
     const g0 = firstTable(res);
-    SC.build(res, p, { code: true, noGlass: true, person: VW.personSpot(res, 'under') });
+    // (7.0.0, the fifth improvement round: the roof of the neighbour took half of this picture: our house stands alone in it, and is looked at from where the steel is seen)
+    SC.build(res, p, { code: true, noGlass: true, alone: true, person: VW.personSpot(res, 'under') });
     let img = null;
-    try { img = snap(1100, 760, bestPose(res, { box: VW.box(res, { tables: true, pad: 700 }), table: g0, pitch: 0.5 })); } finally { SC.build(res, p, { person: x.person }); }
+    try { img = snap(1100, 760, bestPose(res, { box: VW.box(res, { tables: true, pad: 700 }), table: g0, pitch: 0.5, alone: true, feet: true })); } finally { SC.build(res, p, { person: x.person }); }
     picture(ctx, img, { x: MX, y: TOP, w, h: 760 });
     const g = res.ours.find((k) => k.kg), f = kit.frame;
     if (!g) { caption(ctx, 'Site-cut structure. Member colours are for the prefabricated kit only.', TOP + 810); return; }
@@ -1395,7 +1454,8 @@
   // 6.8: the Electrical layout's page when it is on for this plan and included in the PDF
   // 6.16.0: the civil blocks of a big plan on pages of their own, after the layout plan
   const blockPages = () => { const n = A.state.res ? blockRows(columnPlans(A.state.res)).length : 0; return n > UNDER_PLAN ? Array.from({ length: Math.ceil(n / A_PAGE) }, (_, k) => ['Civil block positions', (ctx, x) => blocksPage(ctx, x, k)]) : []; };
-  const pagesFor = () => [].concat(...PAGES.filter((q) => (q[1] !== notesPage || approvalNow() === 'last') && (q[1] !== yearPage || yearOn()) && (q[1] !== elecPage || !!elecIn(A.state.res))).map((q) => (q[1] === structurePlan ? [q].concat(blockPages()) : [q])));
+  const aroundPages = () => { const a = aroundOf(A.state.res); return a.rows.length <= AROUND_UNDER ? [] : Array.from({ length: Math.ceil(a.rows.length / 30) }, (_, k) => ['Surroundings', (ctx) => { grid(ctx, MX, TOP + 6, PW - 2 * MX, a.cols, a.rows.slice(k * 30, k * 30 + 30), { rh: 44, px: 19 }); marks.rows = Math.min(30, a.rows.length - k * 30); }]); };
+  const pagesFor = () => [].concat(...PAGES.filter((q) => (q[1] !== notesPage || approvalNow() === 'last') && (q[1] !== yearPage || yearOn()) && (q[1] !== elecPage || !!elecIn(A.state.res))).map((q) => (q[1] === structurePlan ? [q].concat(blockPages()) : !A.state.res || !A.state.res.W.house ? [q] : q[1] === roofDims ? [q].concat(listPages('Objects on the roof', OBJ, () => roofItems(A.state.res).rows)) : q[1] === shadowObjects ? [q].concat(aroundPages()) : [q])));
   D.pageNames = () => pagesFor().map((q) => q[0]);
 
   /* Draws every page; onPage({ n, N, title, blob, url, marks }) as each is ready. Resolves to the

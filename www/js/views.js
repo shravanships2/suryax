@@ -258,15 +258,41 @@
   /* 7.0.0 (the fourth improvement round: a dish antenna stood right before the steel in the picture of the equipment): how many of the points are seen from a place, 0 to 1, past what stands on the roof and
      round it (a tree lets a part through) */
   VW.sight = (W, from, pts, not) => { const list = blockers(W).filter((o) => o.id !== not); return pts.reduce((a, p) => a + 1 - Math.min(1, list.reduce((m, o) => Math.max(m, hits(from, p, o) ? o.op : 0), 0)), 0) / (pts.length || 1); };
+  /* 7.0.0 (the fifth improvement round: a solar water heater lay across the picture of the structure, in the document and on the customer's page): how much of the steel of a table, its columns from foot to top, is seen
+     from a place past what stands on our own roof, 0 to 1 */
+  VW.steelSeen = (W, g) => {
+    const up = new Set(), pts = [];
+    for (let w = g.surf && W.by.get(g.surf.id); w; w = w.parent ? W.by.get(w.parent) : null) up.add(w.id);
+    const list = blockers(W).filter((o) => { const w = W.by.get(o.id); return w && w.own && !up.has(o.id); });
+    if (g.kg) for (const u of g.kg.us) for (const [v, col] of [[g.kg.vF, g.kg.colF], [g.kg.vB, g.kg.colB]]) { const q = g.at(u, v); for (const k of [0.08, 0.5, 0.95]) pts.push([q[0], q[1], g.base + (col || 1800) * k]); }
+    return (from) => (pts.length ? pts.reduce((a, p) => a + 1 - Math.min(1, list.reduce((m, o) => Math.max(m, hits(from, p, o) ? o.op : 0), 0)), 0) / pts.length : 1);
+  };
+  /* and what of our own roof lies large in the foreground of a picture of that table without hiding it: how wide it looks from there, 0 to about 1, for the largest */
+  VW.crowd = (W, g) => {
+    const up = new Set();
+    for (let w = g.surf && W.by.get(g.surf.id); w; w = w.parent ? W.by.get(w.parent) : null) up.add(w.id);
+    const c = [g.t.cx, g.t.cy], list = blockers(W).filter((o) => { const w = W.by.get(o.id); return w && w.own && !up.has(o.id) && o.z1 - o.z0 > 250; }).map((o) => ({ c: G.centroid(o.poly), r: Math.hypot(o.bb[2] - o.bb[0], o.bb[3] - o.bb[1]) / 2 }));
+    return (from) => {
+      const v = [c[0] - from[0], c[1] - from[1]], far = Math.hypot(v[0], v[1]) || 1; let most = 0;
+      for (const o of list) {
+        const q = [o.c[0] - from[0], o.c[1] - from[1]], ahead = (q[0] * v[0] + q[1] * v[1]) / far, off = Math.abs(q[0] * v[1] - q[1] * v[0]) / far;
+        // (before the table, and in the picture: within a third of a right angle of its middle)
+        if (ahead < 300 || ahead > far - g.Dv / 4 || off - o.r > ahead * 0.55) continue;
+        most = Math.max(most, Math.min(1, o.r / Math.max(600, ahead)));
+      }
+      return most;
+    };
+  };
   /* The best pose for the view (aspect: width / height of the picture). o.pitch: the tilt to start
      from; o.side: 1 or -1 for the second side of the house; o.box: what to show; o.margin: share of
      the view kept free round it; o.open: o.table before the open background, where there is a choice.
      Returns { yaw, pitch, pos, seen }. */
   VW.best = function (res, o) {
     o = o || {};
-    const W = res.W, list = blockers(W), aims = targets(res, o.table), stand = framer(res, o);
+    // (o.alone: the picture shows our house alone)
+    const W = res.W, list = blockers(W).filter((x) => !o.alone || (W.by.get(x.id) || {}).own), aims = targets(res, o.table), stand = framer(res, o);
     // 6.21.0: and what others hide of our house, where the whole house is the subject
-    const hidden = o.table || o.box ? null : FR.hidden(res, list, hits), behind = o.open ? FR.behind(res, o.table, list, hits) : null, feet = o.feet && o.table && o.table.kg ? feetSeen(W, o.table) : null;
+    const hidden = o.table || o.box ? null : FR.hidden(res, list, hits), behind = o.open ? FR.behind(res, o.table, list, hits) : null, feet = o.feet && o.table && o.table.kg ? ((a, b, c) => (from) => a(from) * b(from) * (1 - 0.35 * c(from)))(feetSeen(W, o.table), VW.steelSeen(W, o.table), VW.crowd(W, o.table)) : null;
     const p0 = o.pitch != null ? o.pitch : FR.TILT.print;
     const cands = [];
     const ys = o.yaws ? o.yaws.map((y, i) => ({ yaw: y, cost: i * 0.018 })) : yaws(res, o.side || 0);

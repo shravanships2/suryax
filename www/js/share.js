@@ -407,6 +407,14 @@
     const k = RP.linkui.status().key;
     if (['none', 'off', 'made', 'changed', 'stale'].includes(k)) RP.linkui.send(); else RP.doc.open();
   }
+  // a point of the design: to what it is about, the door of a headroom with its sheet open. false: it is about nothing one can go to
+  function toPoint(i, look) {
+    const r = i.ref; if (!r) return false;
+    const to = r.faces ? { faces: 1 } : r.door ? { block: r.block, cell: 'door' } : r.dish ? { block: r.dish } : r.table ? { table: r.table } : r.block ? { block: r.block } : null;
+    if (look) return !!(to || r.elec);
+    if (r.elec) { A.setTab('elec'); A.select(r.part ? { kind: 'part', id: r.part } : r.cable ? { kind: 'cable', id: r.cable } : null); } else if (to) A.goTo(to);
+    return true;
+  }
   function beforeShare() {
     const st = A.state, res = st.res, P = A.needs(), faults = A.faults();
     // no panels: nothing to send, and why
@@ -420,7 +428,7 @@
     // (the fourth improvement round: every point by its name, not the first alone)
     const names = rev.map((i) => i.short), two = names.length > 3 ? names.slice(0, 2).concat(names.length - 2 + ' more') : names;
     const sub = faults.length ? faults[0].text : rev.length ? (P.n ? 'To review: ' : '') + two.join('. ') : P.n ? stdText : std ? stdText.replace(/ others?$/, std === 1 ? ' measurement' : ' measurements') : 'All measurements complete';
-    const line = h('button', { class: 'bshare ' + (state === 'review' ? 'todo' : state), data: { state }, onclick: () => (faults.length || state === 'review' ? H.checks() : std ? H.toMeasure() : H.checks()) },
+    const line = h('button', { class: 'bshare ' + (state === 'review' ? 'todo' : state), data: { state }, onclick: () => (state === 'review' && rev.length === 1 ? toPoint(rev[0]) : faults.length || state === 'review' ? H.checks() : std ? H.toMeasure() : H.checks()) },
       h('span', { class: 'it', html: icon(state === 'ok' ? 'check' : state === 'todo' ? 'ruler' : 'alert', 18, state === 'ok' ? 3 : 2) }),
       h('span', { class: 'm' }, h('b', { text: head }), sub ? h('span', { class: 's', text: sub }) : null),
       h('span', { class: 'chv', html: icon('chev', 18) }));
@@ -477,7 +485,7 @@
         x.go ? h('span', { class: 'chv', html: icon('chev', 16) }) : null))),
       nx.left ? h('div', { class: 'acts pad', style: { marginTop: '12px' } }, h('button', { class: 'bt tn bl', data: { act: 'tomeasure' }, onclick: () => { api.close(); RP.adding.measure(); } }, ic('ruler', 18), 'Measure now · ' + nx.left + ' required')) : null,
       st.res.issues.length ? h('div', { class: 'lbl', text: 'To review' }) : null,
-      st.res.issues.length ? h('div', { class: 'g' }, st.res.issues.map((i) => h('div', { class: 'issue', onclick: () => { if (!i.ref) return; api.close(); if (i.ref.faces) A.goTo({ faces: 1 }); else if (i.ref.elec) { A.setTab('elec'); A.select(i.ref.part ? { kind: 'part', id: i.ref.part } : i.ref.cable ? { kind: 'cable', id: i.ref.cable } : null); } else if (i.ref.table || i.ref.block) A.select(i.ref.table ? { kind: 'table', id: i.ref.table } : { kind: 'block', id: i.ref.block }); } }, h('span', { class: 'it ' + (i.level === 'stop' ? 'rd' : i.level === 'warn' ? 'yl' : 'gr'), html: icon(i.level === 'note' ? 'info' : 'alert', 16) }), h('p', { text: i.text })))) : null,
+      st.res.issues.length ? h('div', { class: 'g' }, st.res.issues.map((i) => h('div', { class: 'issue', data: toPoint(i, true) ? { go: 1 } : {}, onclick: () => { if (toPoint(i, true)) { api.close(); toPoint(i); } } }, h('span', { class: 'it ' + (i.level === 'stop' ? 'rd' : i.level === 'warn' ? 'yl' : 'gr'), html: icon(i.level === 'note' ? 'info' : 'alert', 16) }), h('p', { text: i.text }), toPoint(i, true) ? h('span', { class: 'chv', html: icon('chev', 16) }) : null))) : null,
       h('div', { class: 'acts pad', style: { marginTop: '14px' } },
         p.verify && p.verify.done ? h('div', { class: 'nt mint' }, 'Verified by ' + (p.verify.by || 'the executive') + ' on ' + new Date(p.verify.at).toLocaleDateString('en-IN')) :
           h('button', { class: 'bt ' + (ready ? 'f' : 'gy') + ' bl', text: ready ? 'Mark as verified' : 'Mark as verified anyway', onclick: () => { api.close(); A.change((pp) => { pp.verify = { done: true, at: new Date().toISOString(), by: pp.site.executive || A.S.executive || '' }; }, { keepPanels: true }); toast('Marked as verified'); } })),
@@ -566,7 +574,7 @@
           mrow('tune', 'Plan settings', 'Clearances, tolerance', null, go(() => RP.settings.plan()), { key: 'settings' })),
         h('div', { class: 'gap' }),
         h('div', { class: 'g ii' },
-          mrow('copy', 'Duplicate', 'Another option', null, go(H.copyPlan)),
+          mrow('copy', 'Duplicate', 'A second plan for this customer', null, go(H.copyPlan)),
           // 6.11 (Bharat, 10 Dec: "if we wanna start over everything is gone")
           mrow('restart', 'Start over', 'House outline, roof or whole site', null, go(H.startOver), { key: 'over' }),
           mrow('training', 'Training', 'Sample plans and guides', null, go(() => RP.trainui.open()))),

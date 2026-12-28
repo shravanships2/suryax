@@ -2155,6 +2155,7 @@
     exRes = []; exTags = []; workMarks = [];
     res.W.elec = res.elec || null;   // 6.21.0: the meter board and an inverter outside keep the windows of the look away (look/details.js)
     for (const w of res.W.list) {
+      if (o.alone && !w.own) continue;   // (7.0.0: our house alone: the picture of the steel in its colours)
       const grp = blockGroup(w, res.W);
       groups.set('b:' + w.id, grp);
       world.add(grp);

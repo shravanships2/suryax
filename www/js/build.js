@@ -1354,7 +1354,7 @@
   function aboveHeight(w, run) {
     const id = w.id, now = () => A.block(id) || w, H = () => A.state.res.W.house, after = run && run.then ? { after: run.then } : undefined, par = (x) => (x.par ? x.par.h : 0), name = 'Top of ' + PL.bareName(w.label) + ' above roof';
     const over = (v, how) => setBlock(id, (x, p) => { delete x.above; x.over = Math.round(v - par(now())); x.how = how; x.m = Object.assign({}, x.m, { h: 1 }); PL.syncAbove(p, A.S); }, after);
-    pad({ run: run ? Object.assign({}, run, { name }) : null, known: known(w, 'h'), signed: true, title: name, sub: 'This roof to the top of its parapet. Below this roof: minus.', value: PL.topOver(now(), H()), min: -H().top, max: 200000, grid: true,
+    pad({ run: run ? Object.assign({}, run, { name }) : null, known: known(w, 'h'), signed: true, minus: (w.b.above || 0) < 0, title: name, sub: 'This roof to the top of its parapet. Below this roof: minus.', value: PL.topOver(now(), H()), min: -H().top, max: 200000, grid: true,
       valueOf: () => PL.topOver(now(), H()),
       dim: () => { const x = now(), t = H().top, v = nearestTo(ringOf(x), camXY()), z = x.z1 + par(x); return { a: [v[0], v[1], t], b: [v[0], v[1], z], frame: frameOf(x), body: frameOf(x) }; },
       presets: () => [[0, 'Same'], [1, '+1 floor'], [2, '+2'], [3, '+3'], [4, '+4']].map(([n, label]) => ({ label, value: 'f' + n, on: b0(now()) === n })),

@@ -129,7 +129,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .row+.row{margin-top:8px}
 .row.acts2{margin-top:10px}
 .cd{flex:0 0 auto;min-width:92px;background:var(--card);border-radius:14px;padding:8px 12px 9px;text-align:left}
-.cd small{display:block;font-size:12px;line-height:16px;color:var(--ink2);white-space:nowrap}
+.cd small{display:block;font-size:12px;line-height:16px;color:var(--ink2);text-wrap:balance}
 .cd b{display:block;font-size:16px;line-height:21px;font-weight:600;white-space:nowrap}
 .cd.ask b{color:var(--ink3)}
 /* 6.15.1: a number the app put there and nobody measured: grey, and said under it (the seventh paper, P4) */
@@ -229,6 +229,7 @@ body{overflow:hidden;position:fixed;top:0;right:0;bottom:0;left:0}
 .issue+.issue::before{content:"";position:absolute;top:0;right:0;left:52px;height:1px;background:var(--sep)}
 .issue .it{width:26px;height:26px;border-radius:13px}
 .issue p{flex:1;font-size:14px;line-height:20px}
+.issue .chv{align-self:center}
 .msg{white-space:pre-wrap;font:inherit;font-size:14px;line-height:20px;-webkit-user-select:text;user-select:text}
 .sheet .chips+.lbl{padding-top:16px}
 

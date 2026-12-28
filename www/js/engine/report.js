@@ -307,8 +307,8 @@
     // 6.10: the door of our mumty, where it opens out onto the roof: what stands in its swing
     for (const w of W.list) {
       if (!w.own || w.kind !== 'mumty') continue;
-      const D = PL.doorOf(w, W), why = doorBlocks(W, res, w, D);
-      if (why.length) add('warn', 'Door of ' + PL.theName(w.label) + ' cannot open fully: ' + why.slice(0, 2).join('; ') + (why.length > 2 ? '; and ' + (why.length - 2) + ' more' : '') + '. Move the door or the object.', { block: w.id, door: 1 }, 'Door blocked by ' + ((res.tables.find((g) => new RegExp('\\b' + g.name + '\\b').test(why[0])) || {}).name || 'an object'));
+      const D = PL.doorOf(w, W), why = doorBlocks(W, res, w, D), byTable = (s) => res.tables.find((g) => new RegExp('\\b' + g.name + '\\b').test(s));
+      if (why.length) add('warn', 'Door of ' + PL.theName(w.label) + ' cannot open fully: ' + why.slice(0, 2).join('; ') + (why.length > 2 ? '; and ' + (why.length - 2) + ' more' : '') + '. Move the door or the object.', ((g) => Object.assign({ block: w.id, door: 1 }, g ? { by: g.id } : {}))(byTable(why[0])), 'Door blocked by ' + ((byTable(why[0]) || {}).name || 'an object'));
     }
     // 6.5: placed against required, both ways (a table added or panels put on by hand)
     if (res.want !== Infinity && res.count !== res.want && res.count > 0) add('warn', res.count + ' panels placed; ' + res.want + ' needed for ' + targetText(plan) + '.', { count: 1 });

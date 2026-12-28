@@ -299,6 +299,7 @@
       const lim = (x) => (!len ? x + (o.unit ? (o.unit === '°' ? '' : ' ') + o.unit : '') : unit === 'm' ? String(Math.round(x / 10) / 100) + ' m' : unit === 'ft' ? U.ft(x) : U.mm(x) + ' mm');
       const range = 'From ' + U.mmSigned(o.min) + ' to ' + U.mmSigned(o.max) + ' mm';
       if (raw && v == null) msg = len && unit === 'ft' ? 'Not a valid length. Inches: 0 to 11.' : 'Not a valid number.';
+      else if (!raw && !fresh && rested && !o.allowEmpty) msg = 'Number not entered.';
       else if (raw && o.min != null && v < o.min) msg = o.signed ? range : 'At least ' + lim(o.min);
       else if (raw && o.max != null && v > o.max) msg = o.signed ? range : 'At most ' + lim(o.max);
       // 6.14.1: o.check(v) says why a number cannot be kept ("At most 975: wall 2"), or nothing when it can. 7.0.0: it is worked out on a copy of the site, so not between two keys:

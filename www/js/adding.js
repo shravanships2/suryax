@@ -722,7 +722,7 @@
     sheet({ title: 'Columns in a grid', sub: 'Same size, starting from this column.', onClose: () => { if (!kept && run && run.stop) run.stop(); }, content: (api) => {
       const num = (k, label, o) => h('button', { class: 'kv', data: { kv: k }, onclick: () => pad(Object.assign({ back: api, title: label, value: v[k], onDone: (x) => { v[k] = x; } }, o)) }, h('span', { class: 'k', text: label }), h('span', { class: 'vv', text: k[0] === 'n' ? String(v[k]) : mm(v[k]) + ' mm' }));
       const skip = () => { kept = true; api.close(); if (run) run.skip(); };
-      return [h('div', { class: 'g' }, num('nx', 'Columns along the front', { kind: 'int', min: 1, max: 8 }), num('ny', 'Columns front to rear', { kind: 'int', min: 1, max: 8 }), num('sx', 'Spacing along the front', { min: 500, max: 12000 }), num('sy', 'Spacing front to rear', { min: 500, max: 12000 })),
+      return [h('div', { class: 'g' }, num('nx', 'Columns along the front', { kind: 'int', min: 1, max: 8 }), num('ny', 'Columns front to rear', { kind: 'int', min: 1, max: 8 }), v.nx > 1 ? num('sx', 'Spacing along the front', { min: 500, max: 12000 }) : null, v.ny > 1 ? num('sy', 'Spacing front to rear', { min: 500, max: 12000 }) : null),
         h('div', { class: 'acts pad', style: { marginTop: '14px' } }, h('button', { class: 'bt f bl', data: { act: 'grid' }, text: 'Place the grid', onclick: () => { kept = true; api.close(); grid(w.id, v); if (run) run.then(); } }), h('button', { class: 'bt gy bl', data: { act: 'one' }, text: 'This column only', onclick: skip }))];
     } });
   }
@@ -822,7 +822,7 @@
   // (as on its card: to the top of its parapet, the usual one until it is said)
   function heightAt(i) {
     const at = sideAt(i), H = house(), par = at && at.w ? (at.w.par ? at.w.par.h : 0) : A.S.parapetH, now = at && at.w ? PL.topOver(at.w, H) : 3200 + par;
-    pad({ title: 'Top of building above roof, ' + low1(sideTitle(i)), sub: 'This roof to the top of its parapet' + (par ? ', its parapet ' + mm(par) : '') + '. Below this roof: minus.', known: !!(at && at.w && at.w.b.m && at.w.b.m.h), signed: true, value: Math.round(now), min: -H.top, max: 100000, onDone: (v) => answer(i, { kind: 'building', over: v - par }) });
+    pad({ title: 'Top of building above roof, ' + low1(sideTitle(i)), sub: 'This roof to the top of its parapet' + (par ? ', its parapet ' + mm(par) : '') + '. Below this roof: minus.', known: !!(at && at.w && at.w.b.m && at.w.b.m.h), signed: true, minus: !!(at && at.w && (at.w.b.above || 0) < 0), value: Math.round(now), min: -H.top, max: 100000, onDone: (v) => answer(i, { kind: 'building', over: v - par }) });
   }
   function gapPad(i) {
     const at = sideAt(i);
